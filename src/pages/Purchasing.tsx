@@ -227,6 +227,41 @@ export function Purchasing() {
       const { error: itemsError } = await supabase.from('purchase_items').insert(purchaseItems)
       if (itemsError) throw itemsError
 
+      // ── Auto-update shop_rates for the selected shop ──────────────────────────
+      // Build updated rates object from ALL current items (not just validItems),
+      // so that manually-zeroed items still get their rate saved if the user changed it.
+      const currentShop = shops.find(s => s.id === selectedShopId)
+      if (currentShop) {
+        const existingRates: Record<string, number> = (currentShop.shop_rates as Record<string, number>) || {}
+        // Merge: only update rates for items that appear in this bill's active item list.
+        const updatedRates: Record<string, number> = { ...existingRates }
+        items.forEach(item => {
+          // Skip Beer in Iron tab if not shown
+          if (activeTab === 'Iron' && item.name === 'Beer' && !showBeerRow) return
+          // Only update if the user actually set a rate (rate > 0 or rate was explicitly changed)
+          if (item.rate !== undefined && item.rate !== null) {
+            updatedRates[item.name] = item.rate
+          }
+        })
+
+        const { error: rateUpdateError } = await supabase
+          .from('shops')
+          .update({ shop_rates: updatedRates })
+          .eq('id', selectedShopId)
+
+        if (rateUpdateError) {
+          // Non-fatal: bill was saved, just log the rate update failure
+          console.warn('Rate update failed (bill was saved):', rateUpdateError.message)
+          toast.warning('Bill saved, but rate update to Shop Details failed: ' + rateUpdateError.message)
+        } else {
+          // Refresh local shops state so next shop selection loads the new rates
+          setShops(prev => prev.map(s =>
+            s.id === selectedShopId ? { ...s, shop_rates: updatedRates } : s
+          ))
+        }
+      }
+      // ─────────────────────────────────────────────────────────────────────────
+
       toast.success(t("billSaved", lang))
       setSavedBillId(purchaseData.id)
     } catch (err: any) {
@@ -429,25 +464,19 @@ export function Purchasing() {
                             </div>
                           </td>
                           <td className="px-3 py-2">
-                            {activeTab === 'Iron' && item.name === 'Beer' ? (
-                              <input 
-                                type="number" 
-                                className="w-full border p-2 rounded text-sm bg-background font-medium focus:outline-none focus:ring-2 focus:ring-primary/50" 
-                                value={item.rate !== undefined && item.rate !== null ? item.rate : ""} 
-                                onChange={e => updateItem(originalIndex, 'rate', Number(e.target.value))}
-                                disabled={!!savedBillId}
-                                placeholder="0.00" 
-                              />
-                            ) : (
-                              <input 
-                                type="number" 
-                                className="w-full border p-2 rounded text-sm bg-muted/50 cursor-not-allowed text-muted-foreground" 
-                                value={item.rate !== undefined && item.rate !== null ? item.rate : ""} 
-                                readOnly 
-                                disabled 
-                                placeholder="0.00" 
-                              />
-                            )}
+                            <input 
+                              type="number" 
+                              className={`w-full border p-2 rounded text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400/60 ${
+                                savedBillId 
+                                  ? 'bg-muted/50 cursor-not-allowed text-muted-foreground' 
+                                  : 'bg-amber-50 border-amber-200 text-amber-900 hover:border-amber-400'
+                              }`}
+                              value={item.rate !== undefined && item.rate !== null ? item.rate : ""} 
+                              onChange={e => updateItem(originalIndex, 'rate', Number(e.target.value))}
+                              disabled={!!savedBillId}
+                              placeholder="0.00"
+                              title={savedBillId ? '' : 'Rate is editable — changes save automatically to Shop Details on bill save'}
+                            />
                           </td>
                           <td className="px-3 py-2 text-right font-medium">₹{formatInr(item.total)}</td>
                         </tr>

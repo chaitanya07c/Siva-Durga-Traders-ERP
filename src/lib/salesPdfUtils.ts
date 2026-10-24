@@ -301,3 +301,134 @@ export const shareSalesWhatsApp = async (
     toast.error("Error sharing PDF")
   }
 }
+
+export type InstantBillData = {
+  id?: string
+  invoiceNumber: string
+  customerName: string
+  customerPhone?: string | null
+  date: string
+  items: { name: string, name_te?: string | null, quantity: number, rate: number, total: number, unit?: string }[]
+  itemsTotal: number
+  additionalExpenses?: { name: string, amount: number }[]
+  additionalExpensesTotal?: number
+  grandTotal: number
+  advance: number
+  remainingBalance: number
+  paymentStatus: 'Pending' | 'Partial Payment' | 'Completed'
+  paymentHistory?: { id?: string, date: string, amount: number, remainingBalance?: number, remarks?: string | null }[]
+  remarks?: string | null
+}
+
+export const generateInstantBillPDF = async (
+  bill: InstantBillData,
+  action: 'download' | 'print' | 'blob',
+  lang: 'en' | 'te' = 'en'
+): Promise<Blob | undefined> => {
+  const toastId = toast.loading("Generating Instant Bill PDF...")
+  try {
+    const metadataLeft: string[] = [
+      `${lang === 'te' ? "కస్టమర్ పేరు" : "Customer"}: ${bill.customerName}`
+    ]
+    if (bill.customerPhone && bill.customerPhone.trim()) {
+      metadataLeft.push(`${lang === 'te' ? "ఫోన్ నంబరు" : "Phone"}: ${bill.customerPhone.trim()}`)
+    }
+    metadataLeft.push(`${lang === 'te' ? "రకం" : "Type"}: ${lang === 'te' ? "ఇన్‌స్టంట్ బిల్లు" : "Instant Bill"}`)
+    if (bill.remarks && bill.remarks.trim()) {
+      const cleanRemarks = bill.remarks.replace(/^\[INSTANT_BILL\]\s*/, '').trim()
+      if (cleanRemarks) metadataLeft.push(`${lang === 'te' ? "రిమార్క్స్" : "Remarks"}: ${cleanRemarks}`)
+    }
+
+    const metadataRight: string[] = [
+      `Bill No: #${bill.invoiceNumber}`,
+      `Date: ${formatDate(bill.date)}`
+    ]
+
+    const displayItems = (bill.items || [])
+      .filter(i => i && Number(i.quantity) > 0 && Number(i.total) > 0)
+      .map(i => ({
+        name: lang === 'te' && i.name_te ? i.name_te : i.name,
+        quantity: i.quantity,
+        rate: i.rate,
+        total: i.total,
+        unit: i.unit
+      }))
+
+    const documentData: PDFDocumentData = {
+      title: lang === 'te' ? "ఇన్‌స్టంట్ సేల్స్ బిల్లు" : "INSTANT SALES BILL",
+      subHeader: lang === 'te' ? "విస్సాకోడేరు బ్రిడ్జ్ దగ్గర, భీమవరం[534201]." : "NEAR VISSAKODERU BRIDGE, BHIMAVARAM[534201].",
+      filename: `Instant_Bill_${bill.invoiceNumber}_${bill.customerName.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`,
+      bills: [
+        {
+          metadataLeft,
+          metadataRight,
+          items: displayItems,
+          itemsTotal: bill.itemsTotal,
+          additionalExpenses: bill.additionalExpenses,
+          additionalExpensesTotal: bill.additionalExpensesTotal,
+          grandTotal: bill.grandTotal
+        }
+      ],
+      paymentSummary: {
+        overallAmount: bill.grandTotal,
+        advanceAmount: bill.advance,
+        balanceAmount: Math.max(0, bill.remainingBalance),
+        partialPaid: bill.advance,
+        status: bill.paymentStatus,
+        paymentDate: bill.date,
+        completedDate: bill.paymentStatus === 'Completed' ? bill.date : null,
+        paymentHistory: bill.paymentHistory
+      }
+    }
+
+    toast.dismiss(toastId)
+    return await generateProfessionalPDF(documentData, action)
+  } catch (err) {
+    console.error("Failed to generate Instant Bill PDF:", err)
+    toast.dismiss(toastId)
+    toast.error("Error generating Instant Bill PDF")
+  }
+}
+
+export const shareInstantBillWhatsApp = async (
+  bill: InstantBillData,
+  lang: 'en' | 'te' = 'en'
+) => {
+  const toastId = toast.loading("Preparing PDF for sharing...")
+  try {
+    const pdfBlob = await generateInstantBillPDF(bill, 'blob', lang)
+    if (!pdfBlob) {
+      toast.dismiss(toastId)
+      toast.error("Failed to generate PDF")
+      return
+    }
+
+    const file = new File(
+      [pdfBlob],
+      `Instant_Bill_${bill.invoiceNumber}.pdf`,
+      { type: "application/pdf" }
+    )
+
+    toast.dismiss(toastId)
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] })
+      } catch (shareErr: any) {
+        if (shareErr.name !== 'AbortError') {
+          console.error("WhatsApp share failed:", shareErr)
+          toast.error("Sharing failed. Downloading instead.")
+          await generateInstantBillPDF(bill, 'download', lang)
+        }
+      }
+    } else {
+      await generateInstantBillPDF(bill, 'download', lang)
+      alert("Your browser doesn't support direct PDF sharing.")
+    }
+  } catch (error) {
+    console.error("Failed to share Instant Bill via WhatsApp:", error)
+    toast.dismiss(toastId)
+    toast.error("Error sharing PDF")
+  }
+}
+

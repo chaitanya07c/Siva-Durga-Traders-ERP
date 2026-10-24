@@ -1,14 +1,15 @@
 import { useEffect, useState, useRef } from "react"
 import { supabase } from "@/lib/supabase"
 import type { Sale, Buyer, Material } from "@/types/database"
-import { Save, Banknote, List, ChevronDown, Plus, Edit2, Trash2, Search, X, Printer, Download, Share2, CheckCircle2 } from "lucide-react"
+import { Save, Banknote, List, ChevronDown, Plus, Edit2, Trash2, Search, X, Printer, Download, Share2, CheckCircle2, Zap } from "lucide-react"
 import { toast } from "sonner"
-import { useOutletContext } from "react-router-dom"
+import { useOutletContext, useSearchParams } from "react-router-dom"
 import { t } from "@/lib/i18n"
 import { formatVehicleNumber, isValidVehicleNumber, isValidDriverName, isValidDriverPhone, getItemUnit } from "@/lib/utils"
 import { generateSalesCombinedPDF, shareSalesWhatsApp } from "@/lib/salesPdfUtils"
 import type { GroupedSaleSession } from "@/lib/salesPdfUtils"
 import { addToRecycleBin } from "@/lib/recycleBin"
+import { InstantBill } from "./InstantBill"
 
 type SalesItem = { name: string, quantity: number, rate: number, total: number, unit?: string }
 
@@ -18,6 +19,20 @@ const formatInr = (value: number) => {
 
 export function Sales() {
   const { lang } = useOutletContext<{ lang: "en" | "te" }>()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [activeSection, setActiveSection] = useState<"regular" | "instant">(
+    searchParams.get("tab") === "instant" ? "instant" : "regular"
+  )
+
+  useEffect(() => {
+    const tab = searchParams.get("tab")
+    if (tab === "instant") {
+      setActiveSection("instant")
+    } else if (tab === "regular") {
+      setActiveSection("regular")
+    }
+  }, [searchParams])
+
   const [salesList, setSalesList] = useState<Sale[]>([])
   
   // Buyer state
@@ -205,6 +220,40 @@ export function Sales() {
   const advanceVal = Number(advance || 0)
   const remainingBalance = Math.max(0, Number((grandTotal - advanceVal).toFixed(2)))
 
+  // ── Auto-update material default_cost in Settings → Sales Items on successful save ─
+  const updateMaterialRates = async (itemsSaved: SalesItem[]) => {
+    const itemsWithRates = itemsSaved.filter(i => i.quantity > 0 && i.rate > 0)
+    if (itemsWithRates.length === 0) return
+
+    const updateErrors: string[] = []
+    for (const item of itemsWithRates) {
+      const mat = availableMaterials.find(m => m.name.toLowerCase() === item.name.toLowerCase())
+      if (!mat) continue
+      // Only update if the rate actually differs from the current default_cost
+      if (Number(mat.default_cost) === Number(item.rate)) continue
+
+      const { error } = await supabase
+        .from('materials')
+        .update({ default_cost: item.rate })
+        .eq('id', mat.id)
+
+      if (error) {
+        updateErrors.push(`${item.name}: ${error.message}`)
+      } else {
+        // Keep local availableMaterials in sync so future adds use the new rate
+        setAvailableMaterials(prev => prev.map(m =>
+          m.id === mat.id ? { ...m, default_cost: item.rate } : m
+        ))
+      }
+    }
+
+    if (updateErrors.length > 0) {
+      console.warn('Some material rates failed to update:', updateErrors)
+      toast.warning('Invoice saved, but some item rates could not be updated in Settings: ' + updateErrors.join('; '))
+    }
+  }
+  // ───────────────────────────────────────────────────────────────────────────────
+
   const handleSaveSale = async () => {
     if (!factoryName) return toast.error("Please select a Buyer / Factory")
     if (selectedItems.length === 0) return toast.error("Please add at least one item")
@@ -309,6 +358,8 @@ export function Sales() {
         if (updateErr) throw updateErr
 
         toast.success("Sales Invoice updated successfully!")
+        // Update material rates in Settings → Sales Items for items in this invoice
+        await updateMaterialRates(itemsToSave as SalesItem[])
         setSavedSaleId(editingSaleId)
         setEditingSaleId(null)
         setEditingInvoiceNumber(null)
@@ -363,6 +414,8 @@ export function Sales() {
         if (saleError) throw saleError
 
         toast.success("Sales Invoice recorded successfully!")
+        // Update material rates in Settings → Sales Items for items in this invoice
+        await updateMaterialRates(itemsToSave as SalesItem[])
         setSavedSaleId(saleData.id)
         loadSales()
       }
@@ -479,9 +532,52 @@ export function Sales() {
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold">Sales & Dispatch</h1>
+        <div>
+          <h1 className="text-2xl font-bold">Sales & Dispatch</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {lang === 'te' ? "అమ్మకాలు మరియు ఇన్‌స్టంట్ బిల్లింగ్ నిర్వహణ" : "Manage regular sales invoices and instant walk-in bills"}
+          </p>
+        </div>
       </div>
 
+      <div className="flex border-b overflow-x-auto">
+        <button
+          onClick={() => {
+            setActiveSection("regular")
+            setSearchParams({})
+          }}
+          className={`px-6 py-3 font-medium text-sm whitespace-nowrap transition-colors flex items-center gap-2 ${
+            activeSection === "regular"
+              ? "border-b-2 border-primary text-primary font-bold"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Banknote className="w-4 h-4" />
+          {lang === "te" ? "సాధారణ అమ్మకాలు" : "Regular Sales"}
+        </button>
+        <button
+          onClick={() => {
+            setActiveSection("instant")
+            setSearchParams({ tab: "instant" })
+          }}
+          className={`px-6 py-3 font-medium text-sm whitespace-nowrap transition-colors flex items-center gap-2 ${
+            activeSection === "instant"
+              ? "border-b-2 border-primary text-primary font-bold text-amber-600 dark:text-amber-400"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Zap className="w-4 h-4 text-amber-500" />
+          {lang === "te" ? "ఇన్‌స్టంట్ బిల్లు" : "Instant Bill"}
+        </button>
+      </div>
+
+      {activeSection === "instant" ? (
+        <InstantBill onBackToSales={() => {
+          setActiveSection("regular")
+          setSearchParams({})
+        }} />
+      ) : (
+        <>
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {/* Sales Form */}
         <div className="bg-card p-6 rounded-xl border shadow-sm md:col-span-3 space-y-4 min-h-[500px]">
@@ -995,6 +1091,8 @@ export function Sales() {
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   )
