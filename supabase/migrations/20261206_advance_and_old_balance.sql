@@ -35,3 +35,21 @@ CREATE TABLE IF NOT EXISTS public.buyer_old_balances (
 
 CREATE INDEX IF NOT EXISTS idx_buyer_old_balances_buyer_name
   ON public.buyer_old_balances (buyer_name);
+
+ALTER TABLE public.buyer_advance_transactions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow all access to buyer_advance_transactions" ON public.buyer_advance_transactions;
+CREATE POLICY "Allow all access to buyer_advance_transactions"
+  ON public.buyer_advance_transactions
+  FOR ALL
+  TO anon, authenticated
+  USING (true)
+  WITH CHECK (true);
+
+ALTER TABLE public.buyer_old_balances ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow all access to buyer_old_balances" ON public.buyer_old_balances;
+CREATE POLICY "Allow all access to buyer_old_balances"
+  ON public.buyer_old_balances
+  FOR ALL
+  TO anon, authenticated
+  USING (true)
+  WITH CHECK (true);
