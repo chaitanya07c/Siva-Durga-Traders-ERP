@@ -545,6 +545,65 @@ export function SalesPayments() {
     }
   }
 
+  const handleDeletePaymentHistory = async (idx: number) => {
+    if (!detailsModal) return
+    const session = detailsModal.session
+    const rawHistory = Array.isArray(session.payment_history) ? [...session.payment_history] : []
+    const target = rawHistory[idx]
+    if (!target) return
+    if (!confirm(`Delete payment entry of ₹${formatInr(target.amount)} on ${formatDate(target.date)}?`)) return
+
+    try {
+      rawHistory.splice(idx, 1)
+      let cumulative = 0
+      const overallTotal = Number(session.overallTotal || 0)
+      const recalculatedHistory = rawHistory.map((h) => {
+        cumulative += Number(h.amount || 0)
+        return {
+          ...h,
+          remainingBalance: Math.max(0, Number((overallTotal - cumulative).toFixed(2))),
+        }
+      })
+
+      const newTotalPaid = Math.min(overallTotal, cumulative)
+      const newRemaining = Math.max(0, Number((overallTotal - newTotalPaid).toFixed(2)))
+      const newStatus: 'Pending' | 'Partial Payment' | 'Completed' =
+        newRemaining === 0 ? 'Completed' : (newTotalPaid > 0 ? 'Partial Payment' : 'Pending')
+      const latestDate = recalculatedHistory.length > 0
+        ? recalculatedHistory[recalculatedHistory.length - 1].date
+        : null
+
+      const { error } = await supabase
+        .from('sales')
+        .update({
+          payment_history: recalculatedHistory,
+          partial_payment: newTotalPaid,
+          payment_status: newStatus,
+          payment_date: latestDate,
+        })
+        .in('id', session.bill_ids)
+
+      if (error) throw error
+
+      toast.success("Payment history entry deleted!")
+      if (editingPaymentHistoryIdx === idx) setEditingPaymentHistoryIdx(null)
+      setDetailsModal({
+        ...detailsModal,
+        session: {
+          ...session,
+          advance: newTotalPaid,
+          partial_payment: newTotalPaid,
+          status: newStatus,
+          payment_date: latestDate,
+          payment_history: recalculatedHistory,
+        },
+      })
+      await loadSessions()
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete payment history entry")
+    }
+  }
+
   const handleViewDetails = async (session: GroupedSaleSession) => {
     try {
       const bills = await fetchSalesBillBreakdowns(session, lang)
@@ -1478,17 +1537,26 @@ export function SalesPayments() {
                                           </button>
                                         </div>
                                       ) : (
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setEditingPaymentHistoryIdx(hIdx)
-                                            setEditHistDate(h.date)
-                                            setEditHistAmount(Number(h.amount || 0))
-                                          }}
-                                          className="text-blue-600 hover:underline font-semibold"
-                                        >
-                                          {t("edit", lang)}
-                                        </button>
+                                        <div className="flex items-center justify-end gap-2">
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setEditingPaymentHistoryIdx(hIdx)
+                                              setEditHistDate(h.date)
+                                              setEditHistAmount(Number(h.amount || 0))
+                                            }}
+                                            className="text-blue-600 hover:underline font-semibold"
+                                          >
+                                            {t("edit", lang)}
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleDeletePaymentHistory(hIdx)}
+                                            className="text-red-600 hover:underline font-semibold"
+                                          >
+                                            {t("delete", lang)}
+                                          </button>
+                                        </div>
                                       )}
                                     </td>
                                   </tr>
