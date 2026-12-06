@@ -204,7 +204,9 @@ const translations = {
     remainingAdvance: "Remaining Advance",
     editOldBalance: "Edit Old Balance",
     settleOldBalance: "Settle Old Balance",
-    oldBalanceHistory: "Old Balance History"
+    oldBalanceHistory: "Old Balance History",
+    advanceReceived: "Advance Received",
+    advanceAdjustments: "Advance Adjustments"
   },
   te: {
     // Sidebar & Layout
@@ -411,7 +413,9 @@ const translations = {
     remainingAdvance: "మిగిలిన అడ్వాన్స్",
     editOldBalance: "పాత బ్యాలెన్స్ సవరించండి",
     settleOldBalance: "పాత బ్యాలెన్స్ చెల్లించండి",
-    oldBalanceHistory: "పాత బ్యాలెన్స్ చరిత్ర"
+    oldBalanceHistory: "పాత బ్యాలెన్స్ చరిత్ర",
+    advanceReceived: "స్వీకరించిన అడ్వాన్స్",
+    advanceAdjustments: "అడ్వాన్స్ సర్దుబాట్లు"
   }
 }
 

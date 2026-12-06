@@ -2147,7 +2147,10 @@ export function SalesPayments() {
                     <th className="px-3 py-2 text-right">{t("oldBalance", lang)}</th>
                     <th className="px-3 py-2 text-right">{t("currentBills", lang)}</th>
                     <th className="px-3 py-2 text-right">{t("outstandingAmount", lang)}</th>
+                    <th className="px-3 py-2 text-right">{t("advanceReceived", lang)}</th>
+                    <th className="px-3 py-2 text-right">{t("advanceApplied", lang)}</th>
                     <th className="px-3 py-2 text-right">{t("availableAdvance", lang)}</th>
+                    <th className="px-3 py-2 text-right">{t("amountReceived", lang)}</th>
                     <th className="px-3 py-2 text-right">{t("totalDue", lang)}</th>
                   </tr>
                 </thead>
@@ -2157,15 +2160,22 @@ export function SalesPayments() {
                     const pendingSess = groupedSessions.find(s => (s.raw_buyer_name || s.buyer_name) === b.name && s.status !== 'Completed')
                     const currentRem = pendingSess ? Math.max(0, Number((pendingSess.overallTotal - (pendingSess.advance || 0)).toFixed(2))) : 0
                     const totalOut = Number((ob + currentRem).toFixed(2))
-                    const availAdv = computeAvailableAdvance(advanceTransactions.filter(tx => tx.buyer_name === b.name))
-                    if (ob === 0 && currentRem === 0 && availAdv === 0) return null
+                    const buyerTxs = advanceTransactions.filter(tx => tx.buyer_name === b.name)
+                    const advReceived = buyerTxs.filter(tx => tx.transaction_type === "received").reduce((s, tx) => s + Number(tx.amount || 0), 0)
+                    const advApplied = buyerTxs.filter(tx => tx.transaction_type === "applied").reduce((s, tx) => s + Number(tx.amount || 0), 0)
+                    const availAdv = computeAvailableAdvance(buyerTxs)
+                    const paymentsRec = pendingSess ? Number(pendingSess.advance || 0) : 0
+                    if (ob === 0 && currentRem === 0 && availAdv === 0 && advReceived === 0) return null
                     return (
                       <tr key={b.name} className="border-b">
                         <td className="px-3 py-2 font-semibold">{lang === 'te' && b.name_te ? b.name_te : b.name}</td>
                         <td className="px-3 py-2 text-right text-amber-700 font-semibold">₹{formatInr(ob)}</td>
                         <td className="px-3 py-2 text-right">₹{formatInr(currentRem)}</td>
                         <td className="px-3 py-2 text-right font-bold">₹{formatInr(totalOut)}</td>
+                        <td className="px-3 py-2 text-right text-purple-600">₹{formatInr(advReceived)}</td>
+                        <td className="px-3 py-2 text-right text-blue-600">₹{formatInr(advApplied)}</td>
                         <td className="px-3 py-2 text-right text-purple-700 font-semibold">₹{formatInr(availAdv)}</td>
+                        <td className="px-3 py-2 text-right text-green-600">₹{formatInr(paymentsRec)}</td>
                         <td className="px-3 py-2 text-right text-red-600 font-bold">₹{formatInr(totalOut)}</td>
                       </tr>
                     )
