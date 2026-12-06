@@ -67,6 +67,7 @@ export type PDFDocumentData = {
   bills: PDFBillData[]
   paymentSummary: {
     overallAmount: number
+    previousBalance?: number
     advanceAmount?: number
     balanceAmount: number
     partialPaid: number
@@ -347,6 +348,7 @@ export const generateProfessionalPDF = async (
     const isCompleted = statusStr === 'Completed' || statusStr === 'Completed Paid'
     
     const advance = data.paymentSummary.advanceAmount || 0
+    const previousBalance = data.paymentSummary.previousBalance || 0
     const balance = Math.max(0, data.paymentSummary.balanceAmount || 0)
     const overall = data.paymentSummary.overallAmount || 0
     const rawHistory = (data.paymentSummary.paymentHistory || []).filter(h => h && Number(h.amount) > 0)
@@ -367,7 +369,7 @@ export const generateProfessionalPDF = async (
 
     interface SummaryRow {
       label: string
-      type: 'status' | 'date' | 'overall' | 'advance' | 'balance'
+      type: 'status' | 'date' | 'overall' | 'previous' | 'advance' | 'balance'
       val?: any
       dividerAfter?: boolean
     }
@@ -379,7 +381,10 @@ export const generateProfessionalPDF = async (
       // 1. COMPLETED
       rows.push({ label: "Status", type: 'status', val: "Completed" })
       rows.push({ label: "Payment Date", type: 'date', val: formatDate(effectiveDateStr), dividerAfter: true })
-      rows.push({ label: "Overall Bill Amount", type: 'overall', val: overall, dividerAfter: advance <= 0 && paymentHistory.length === 0 })
+      rows.push({ label: "Overall Bill Amount", type: 'overall', val: overall, dividerAfter: previousBalance <= 0 && advance <= 0 && paymentHistory.length === 0 })
+      if (previousBalance > 0) {
+        rows.push({ label: "Previous Balance", type: 'previous', val: previousBalance, dividerAfter: advance <= 0 && paymentHistory.length === 0 })
+      }
       if (advance > 0) {
         rows.push({ label: "Advance Amount", type: 'advance', val: advance, dividerAfter: paymentHistory.length === 0 })
       }
@@ -387,7 +392,10 @@ export const generateProfessionalPDF = async (
     } else if (isPending && totalReceivedSoFar === 0) {
       // 2. PENDING
       rows.push({ label: "Status", type: 'status', val: "Pending", dividerAfter: true })
-      rows.push({ label: "Overall Bill Amount", type: 'overall', val: overall, dividerAfter: advance <= 0 })
+      rows.push({ label: "Overall Bill Amount", type: 'overall', val: overall, dividerAfter: previousBalance <= 0 && advance <= 0 })
+      if (previousBalance > 0) {
+        rows.push({ label: "Previous Balance", type: 'previous', val: previousBalance, dividerAfter: advance <= 0 })
+      }
       if (advance > 0) {
         rows.push({ label: "Advance Amount", type: 'advance', val: advance, dividerAfter: true })
       }
@@ -396,7 +404,10 @@ export const generateProfessionalPDF = async (
       // 3. PARTIAL PAYMENT
       rows.push({ label: "Status", type: 'status', val: "Partial Payment" })
       rows.push({ label: "Payment Date", type: 'date', val: formatDate(effectiveDateStr), dividerAfter: true })
-      rows.push({ label: "Overall Bill Amount", type: 'overall', val: overall, dividerAfter: advance <= 0 && paymentHistory.length === 0 })
+      rows.push({ label: "Overall Bill Amount", type: 'overall', val: overall, dividerAfter: previousBalance <= 0 && advance <= 0 && paymentHistory.length === 0 })
+      if (previousBalance > 0) {
+        rows.push({ label: "Previous Balance", type: 'previous', val: previousBalance, dividerAfter: advance <= 0 && paymentHistory.length === 0 })
+      }
       if (advance > 0) {
         rows.push({ label: "Advance Amount", type: 'advance', val: advance, dividerAfter: paymentHistory.length === 0 })
       }
@@ -451,6 +462,8 @@ export const generateProfessionalPDF = async (
         doc.text(row.val, 160, curY + 4.5, { align: "right" })
       } else if (row.type === 'overall') {
         drawRupeeValue(doc, row.val, 160, curY + 4.5, 30, 30, 30)
+      } else if (row.type === 'previous') {
+        drawRupeeValue(doc, row.val, 160, curY + 4.5, 180, 100, 0)
       } else if (row.type === 'advance') {
         drawRupeeValue(doc, row.val, 160, curY + 4.5, 109, 40, 217)
       } else if (row.type === 'balance') {

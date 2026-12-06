@@ -225,12 +225,25 @@ export const generateSalesCombinedPDF = async (
     const latestDateFromHistory = sortedHistory.length > 0 ? sortedHistory[sortedHistory.length - 1].date : null
     const effectivePaymentDate = session.payment_date || latestDateFromHistory || latestDateFromBills || session.date
 
-    // Fetch buyer phone number if available
+    // Fetch buyer phone number and old/previous balance if available
     let buyerMobile: string | null = null
-    if (isValidFieldValue(session.buyer_name)) {
-      const { data: bData } = await supabase.from('buyers').select('mobile').eq('name', session.buyer_name.trim()).maybeSingle()
+    let previousBalance = 0
+    const rawBuyer = isValidFieldValue(session.raw_buyer_name)
+      ? session.raw_buyer_name.trim()
+      : (isValidFieldValue(session.buyer_name) ? session.buyer_name.trim() : '')
+    if (rawBuyer) {
+      const { data: bData } = await supabase.from('buyers').select('mobile').eq('name', rawBuyer).maybeSingle()
       if (bData && isValidFieldValue(bData.mobile)) {
         buyerMobile = bData.mobile.trim()
+      }
+      if (session.status !== 'Completed') {
+        const { data: obRows } = await supabase
+          .from('buyer_old_balances')
+          .select('remaining_amount')
+          .eq('buyer_name', rawBuyer)
+        if (obRows) {
+          previousBalance = obRows.reduce((s, r: any) => s + Number(r.remaining_amount || 0), 0)
+        }
       }
     }
 
@@ -290,8 +303,9 @@ export const generateSalesCombinedPDF = async (
       }),
       paymentSummary: {
         overallAmount: session.overallTotal || 0,
+        previousBalance,
         advanceAmount: totalPaid,
-        balanceAmount: balance,
+        balanceAmount: Math.max(0, Number((balance + previousBalance).toFixed(2))),
         partialPaid: totalPaid,
         status: paymentStatus,
         paymentDate: effectivePaymentDate,

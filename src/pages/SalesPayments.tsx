@@ -1297,10 +1297,13 @@ export function SalesPayments() {
                   const buyerAvailAdv = detailsModal.session.status !== 'Completed'
                     ? computeAvailableAdvance(advanceTransactions.filter(tx => tx.buyer_name === rawKey))
                     : 0
+                  const oldBal = detailsModal.session.status !== 'Completed'
+                    ? (oldBalanceByBuyer.get(rawKey) || 0)
+                    : 0
                   const recordedAdv = Number(detailsModal.session.advance || 0)
                   const grandTotal = Number(detailsModal.session.overallTotal || 0)
                   const totalAdv = recordedAdv > 0 ? recordedAdv : Math.min(buyerAvailAdv, grandTotal)
-                  const balance = Math.max(0, Number((grandTotal - totalAdv).toFixed(2)))
+                  const balance = Math.max(0, Number((grandTotal + oldBal - totalAdv).toFixed(2)))
                   const status = detailsModal.session.status
 
                   return (
@@ -1318,11 +1321,17 @@ export function SalesPayments() {
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                      <div className={`grid grid-cols-2 ${oldBal > 0 ? 'sm:grid-cols-5' : 'sm:grid-cols-4'} gap-3 text-center`}>
                         <div className="bg-slate-50 p-2.5 rounded-lg border">
                           <span className="text-xs text-muted-foreground block">{t("overallTotal", lang)}</span>
                           <span className="font-bold text-sm text-foreground">₹{formatInr(grandTotal)}</span>
                         </div>
+                        {oldBal > 0 && (
+                          <div className="bg-amber-50 p-2.5 rounded-lg border border-amber-200">
+                            <span className="text-xs text-amber-800 block">{t("previousBalance", lang)}</span>
+                            <span className="font-bold text-sm text-amber-700">₹{formatInr(oldBal)}</span>
+                          </div>
+                        )}
                         <div className="bg-slate-50 p-2.5 rounded-lg border">
                           <span className="text-xs text-muted-foreground block">{t("advance", lang)}</span>
                           <span className="font-bold text-sm text-purple-600">₹{formatInr(totalAdv)}</span>
@@ -1405,8 +1414,9 @@ export function SalesPayments() {
         const appliedAdvInput = Math.min(Number(applyAdvanceInPayment || 0), buyerAvailAdv, Math.max(0, Number(paymentModal.overallTotal || 0) - effectiveAdv))
         const additionalInput = Number(paymentInputAmount || 0)
         const grandTotal = Number(paymentModal.overallTotal || 0)
-        const totalPaid = Math.min(grandTotal, effectiveAdv + appliedAdvInput + additionalInput)
-        const remainingBalance = Math.max(0, Number((grandTotal - totalPaid).toFixed(2)))
+        const totalDueWithPrev = Number((grandTotal + Number(previousBalanceInput || 0)).toFixed(2))
+        const totalPaid = Math.min(totalDueWithPrev, effectiveAdv + appliedAdvInput + additionalInput)
+        const remainingBalance = Math.max(0, Number((totalDueWithPrev - totalPaid).toFixed(2)))
 
         let statusText = 'Pending'
         if (remainingBalance === 0) statusText = 'Completed'
