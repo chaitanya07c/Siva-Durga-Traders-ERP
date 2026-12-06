@@ -84,6 +84,7 @@ export function SalesPayments() {
   const [advanceInputAmount, setAdvanceInputAmount] = useState<number>(0)
   const [previousBalanceInput, setPreviousBalanceInput] = useState<number>(0)
   const [paymentRemarksInput, setPaymentRemarksInput] = useState<string>("")
+  const [applyAdvanceInPayment, setApplyAdvanceInPayment] = useState<number>(0)
 
   const [buyerMobileMap, setBuyerMobileMap] = useState<Map<string, string>>(new Map())
 
@@ -322,6 +323,7 @@ export function SalesPayments() {
     const rawKey = session.raw_buyer_name || session.buyer_name
     setPreviousBalanceInput(oldBalanceByBuyer.get(rawKey) || 0)
     setPaymentRemarksInput("")
+    setApplyAdvanceInPayment(0)
   }
 
   const handleSavePaymentWithHistory = async (isFinalComplete: boolean = false) => {
@@ -337,20 +339,22 @@ export function SalesPayments() {
       const existingReceived = Math.max(existingAdv, newAdvInput, historyPaid, Number(paymentModal.partial_payment || 0))
 
       const currentBalance = Math.max(0, Number((overallTotal - existingReceived).toFixed(2)))
+      const appliedAdvPay = Math.min(Number(applyAdvanceInPayment || 0), currentBalance)
+      const remainingAfterAdv = Math.max(0, Number((currentBalance - appliedAdvPay).toFixed(2)))
 
       const enteredPay = isFinalComplete
-        ? (Number(paymentInputAmount || 0) > currentBalance ? Number(paymentInputAmount) : currentBalance)
+        ? (Number(paymentInputAmount || 0) > remainingAfterAdv ? Number(paymentInputAmount) : remainingAfterAdv)
         : Number(paymentInputAmount || 0)
-      if (enteredPay <= 0 && newAdvInput <= existingAdv && !isFinalComplete) {
+      if (enteredPay <= 0 && appliedAdvPay <= 0 && newAdvInput <= existingAdv && !isFinalComplete) {
         toast.error("Please enter a valid payment amount")
         return
       }
-      const actualPay = Math.min(enteredPay, currentBalance)
-      const extraAdvance = enteredPay > currentBalance
-        ? Number((enteredPay - currentBalance).toFixed(2))
+      const actualPay = Math.min(enteredPay, remainingAfterAdv)
+      const extraAdvance = enteredPay > remainingAfterAdv
+        ? Number((enteredPay - remainingAfterAdv).toFixed(2))
         : 0
 
-      const totalNewAdditional = existingReceived + actualPay
+      const totalNewAdditional = existingReceived + appliedAdvPay + actualPay
       const newTotalPaid = Math.min(overallTotal, totalNewAdditional)
       const newRemainingBalance = Math.max(0, Number((overallTotal - newTotalPaid).toFixed(2)))
 
@@ -362,15 +366,18 @@ export function SalesPayments() {
       }
 
       // Create a single session-level payment transaction entry
+      const totalAppliedAndPaid = Number((appliedAdvPay + actualPay).toFixed(2))
       const newEntry = {
         id: crypto.randomUUID(),
         date: today,
-        amount: actualPay,
+        amount: totalAppliedAndPaid,
         remainingBalance: newRemainingBalance,
-        remarks: paymentRemarksInput.trim() || undefined
+        remarks: appliedAdvPay > 0 && actualPay === 0
+          ? "Advance Applied"
+          : (paymentRemarksInput.trim() || undefined)
       }
 
-      const updatedHistory = actualPay > 0 
+      const updatedHistory = totalAppliedAndPaid > 0 
         ? [...existingHistory.map((h: any) => ({ id: h.id || crypto.randomUUID(), date: h.date, amount: Number(h.amount), remarks: h.remarks })), newEntry]
         : existingHistory
 
@@ -391,6 +398,19 @@ export function SalesPayments() {
         .in('id', paymentModal.bill_ids)
 
       if (updateError) throw updateError
+
+      if (appliedAdvPay > 0) {
+        const rawBuyer = paymentModal.raw_buyer_name || paymentModal.buyer_name
+        await recordAdvanceTransaction({
+          buyer_name: rawBuyer,
+          transaction_type: "applied",
+          amount: appliedAdvPay,
+          transaction_date: today,
+          sale_id: paymentModal.bill_ids[0] || null,
+          invoice_number: null,
+          remarks: "Advance applied in Sales Payments",
+        })
+      }
 
       if (extraAdvance > 0) {
         const rawBuyer = paymentModal.raw_buyer_name || paymentModal.buyer_name
@@ -1375,9 +1395,12 @@ export function SalesPayments() {
         const existingAdv = Number(paymentModal.advance || 0)
         const hasExistingAdv = existingAdv > 0
         const effectiveAdv = hasExistingAdv ? existingAdv : Number(advanceInputAmount || 0)
+        const rawBuyerKey = paymentModal.raw_buyer_name || paymentModal.buyer_name
+        const buyerAvailAdv = computeAvailableAdvance(advanceTransactions.filter(tx => tx.buyer_name === rawBuyerKey))
+        const appliedAdvInput = Math.min(Number(applyAdvanceInPayment || 0), buyerAvailAdv, Math.max(0, Number(paymentModal.overallTotal || 0) - effectiveAdv))
         const additionalInput = Number(paymentInputAmount || 0)
         const grandTotal = Number(paymentModal.overallTotal || 0)
-        const totalPaid = Math.min(grandTotal, effectiveAdv + additionalInput)
+        const totalPaid = Math.min(grandTotal, effectiveAdv + appliedAdvInput + additionalInput)
         const remainingBalance = Math.max(0, Number((grandTotal - totalPaid).toFixed(2)))
 
         let statusText = 'Pending'
@@ -1497,6 +1520,41 @@ export function SalesPayments() {
                     placeholder="Enter remarks..."
                   />
                 </div>
+
+                {/* Apply Available Advance (if buyer has advance balance) */}
+                {buyerAvailAdv > 0 && (
+                  <div className="bg-purple-50 border border-purple-200 rounded-xl p-3 space-y-2">
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="font-semibold text-purple-900">{t("availableAdvance", lang)}:</span>
+                      <span className="font-bold text-purple-700">₹{formatInr(buyerAvailAdv)}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-medium text-slate-700">{t("applyAdvance", lang)} (₹)</label>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="number"
+                          min="0"
+                          max={Math.min(buyerAvailAdv, Math.max(0, grandTotal - effectiveAdv))}
+                          step="0.01"
+                          className="w-28 border p-1.5 rounded text-xs text-right font-bold bg-background"
+                          value={applyAdvanceInPayment || ''}
+                          onChange={e => {
+                            const maxApp = Math.min(buyerAvailAdv, Math.max(0, grandTotal - effectiveAdv))
+                            setApplyAdvanceInPayment(Math.min(Math.max(0, Number(e.target.value) || 0), maxApp))
+                          }}
+                          placeholder="0.00"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setApplyAdvanceInPayment(Math.min(buyerAvailAdv, Math.max(0, grandTotal - effectiveAdv)))}
+                          className="px-2.5 py-1.5 text-[11px] font-semibold bg-purple-600 text-white rounded hover:bg-purple-700"
+                        >
+                          {t("applyMax", lang)}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {/* Additional Payment Field */}
                 <div className="space-y-1">
