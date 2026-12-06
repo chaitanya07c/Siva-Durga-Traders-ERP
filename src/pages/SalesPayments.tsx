@@ -85,6 +85,9 @@ export function SalesPayments() {
   const [previousBalanceInput, setPreviousBalanceInput] = useState<number>(0)
   const [paymentRemarksInput, setPaymentRemarksInput] = useState<string>("")
   const [applyAdvanceInPayment, setApplyAdvanceInPayment] = useState<number>(0)
+  const [editingPaymentHistoryIdx, setEditingPaymentHistoryIdx] = useState<number | null>(null)
+  const [editHistDate, setEditHistDate] = useState<string>("")
+  const [editHistAmount, setEditHistAmount] = useState<number>(0)
 
   const [buyerMobileMap, setBuyerMobileMap] = useState<Map<string, string>>(new Map())
 
@@ -473,6 +476,72 @@ export function SalesPayments() {
       await shareSalesWhatsApp(session, lang, preloadedBills, selectedBillFormat)
     } else {
       await generateSalesBillPDF(session, action, lang, preloadedBills, selectedBillFormat)
+    }
+  }
+
+  const handleSaveEditedPaymentHistory = async (idx: number) => {
+    if (!detailsModal) return
+    const newAmt = Number(editHistAmount || 0)
+    if (newAmt <= 0) return toast.error("Amount must be greater than 0")
+    if (!editHistDate) return toast.error("Date is required")
+
+    try {
+      const session = detailsModal.session
+      const rawHistory = Array.isArray(session.payment_history) ? [...session.payment_history] : []
+      rawHistory[idx] = {
+        ...rawHistory[idx],
+        date: editHistDate,
+        amount: newAmt,
+      }
+
+      // Sort by date and recalculate running balances
+      rawHistory.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+      let cumulative = 0
+      const overallTotal = Number(session.overallTotal || 0)
+      const recalculatedHistory = rawHistory.map((h) => {
+        cumulative += Number(h.amount || 0)
+        return {
+          ...h,
+          remainingBalance: Math.max(0, Number((overallTotal - cumulative).toFixed(2))),
+        }
+      })
+
+      const newTotalPaid = Math.min(overallTotal, cumulative)
+      const newRemaining = Math.max(0, Number((overallTotal - newTotalPaid).toFixed(2)))
+      const newStatus: 'Pending' | 'Partial Payment' | 'Completed' =
+        newRemaining === 0 ? 'Completed' : (newTotalPaid > 0 ? 'Partial Payment' : 'Pending')
+      const latestDate = recalculatedHistory.length > 0
+        ? recalculatedHistory[recalculatedHistory.length - 1].date
+        : session.payment_date
+
+      const { error } = await supabase
+        .from('sales')
+        .update({
+          payment_history: recalculatedHistory,
+          partial_payment: newTotalPaid,
+          payment_status: newStatus,
+          payment_date: latestDate,
+        })
+        .in('id', session.bill_ids)
+
+      if (error) throw error
+
+      toast.success("Payment history updated!")
+      setEditingPaymentHistoryIdx(null)
+      setDetailsModal({
+        ...detailsModal,
+        session: {
+          ...session,
+          advance: newTotalPaid,
+          partial_payment: newTotalPaid,
+          status: newStatus,
+          payment_date: latestDate,
+          payment_history: recalculatedHistory,
+        },
+      })
+      await loadSessions()
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update payment history")
     }
   }
 
@@ -1360,15 +1429,68 @@ export function SalesPayments() {
                                   <th className="p-2">Date</th>
                                   <th className="p-2 text-right">Amount Paid</th>
                                   <th className="p-2 text-right">Running Balance</th>
+                                  <th className="p-2 text-right">Actions</th>
                                 </tr>
                               </thead>
                               <tbody>
                                 {detailsModal.session.payment_history.map((h, hIdx) => (
                                   <tr key={hIdx} className="border-t">
                                     <td className="p-2 text-muted-foreground">{hIdx + 1}</td>
-                                    <td className="p-2">{formatDate(h.date)}</td>
-                                    <td className="p-2 text-right font-bold text-green-600">₹{formatInr(h.amount)}</td>
+                                    <td className="p-2">
+                                      {editingPaymentHistoryIdx === hIdx ? (
+                                        <input
+                                          type="date"
+                                          className="border p-1 rounded text-xs bg-background"
+                                          value={editHistDate}
+                                          onChange={e => setEditHistDate(e.target.value)}
+                                        />
+                                      ) : formatDate(h.date)}
+                                    </td>
+                                    <td className="p-2 text-right font-bold text-green-600">
+                                      {editingPaymentHistoryIdx === hIdx ? (
+                                        <input
+                                          type="number"
+                                          min="0.01"
+                                          step="0.01"
+                                          className="border p-1 rounded text-xs text-right w-24 bg-background"
+                                          value={editHistAmount || ''}
+                                          onChange={e => setEditHistAmount(Number(e.target.value))}
+                                        />
+                                      ) : `₹${formatInr(h.amount)}`}
+                                    </td>
                                     <td className="p-2 text-right font-medium text-slate-700">₹{formatInr(h.remainingBalance || 0)}</td>
+                                    <td className="p-2 text-right">
+                                      {editingPaymentHistoryIdx === hIdx ? (
+                                        <div className="flex items-center justify-end gap-1">
+                                          <button
+                                            type="button"
+                                            onClick={() => handleSaveEditedPaymentHistory(hIdx)}
+                                            className="px-2 py-0.5 bg-green-600 text-white rounded text-[11px] font-semibold hover:bg-green-700"
+                                          >
+                                            {t("save", lang)}
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => setEditingPaymentHistoryIdx(null)}
+                                            className="px-2 py-0.5 border rounded text-[11px] hover:bg-muted"
+                                          >
+                                            {t("cancel", lang)}
+                                          </button>
+                                        </div>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setEditingPaymentHistoryIdx(hIdx)
+                                            setEditHistDate(h.date)
+                                            setEditHistAmount(Number(h.amount || 0))
+                                          }}
+                                          className="text-blue-600 hover:underline font-semibold"
+                                        >
+                                          {t("edit", lang)}
+                                        </button>
+                                      )}
+                                    </td>
                                   </tr>
                                 ))}
                               </tbody>
