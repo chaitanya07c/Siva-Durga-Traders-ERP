@@ -338,13 +338,15 @@ export function SalesPayments() {
 
       const currentBalance = Math.max(0, Number((overallTotal - existingReceived).toFixed(2)))
 
-      const enteredPay = isFinalComplete ? currentBalance : Number(paymentInputAmount || 0)
+      const enteredPay = isFinalComplete
+        ? (Number(paymentInputAmount || 0) > currentBalance ? Number(paymentInputAmount) : currentBalance)
+        : Number(paymentInputAmount || 0)
       if (enteredPay <= 0 && newAdvInput <= existingAdv && !isFinalComplete) {
         toast.error("Please enter a valid payment amount")
         return
       }
       const actualPay = Math.min(enteredPay, currentBalance)
-      const extraAdvance = !isFinalComplete && enteredPay > currentBalance
+      const extraAdvance = enteredPay > currentBalance
         ? Number((enteredPay - currentBalance).toFixed(2))
         : 0
 
@@ -1430,6 +1432,11 @@ export function SalesPayments() {
                       {statusText}
                     </span>
                   </div>
+                  {additionalInput > Math.max(0, grandTotal - effectiveAdv) && (
+                    <div className="col-span-2 sm:col-span-3 bg-purple-50 border border-purple-200 rounded-lg p-2 text-xs font-semibold text-purple-800">
+                      Excess ₹{formatInr(Number((additionalInput - Math.max(0, grandTotal - effectiveAdv)).toFixed(2)))} will be added to Advance Payments
+                    </div>
+                  )}
                 </div>
                 
                 {/* Previous Balance & Advance Amount (2-column layout) */}
