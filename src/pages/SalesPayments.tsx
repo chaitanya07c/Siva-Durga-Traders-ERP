@@ -2,8 +2,17 @@ import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
 import { Printer, Download, Share2, CheckCircle2, Eye, Clock, Search, Wallet, Trash2, Edit2, Plus } from "lucide-react"
 import { toast } from "sonner"
-import { fetchSalesBillBreakdowns, generateSalesCombinedPDF, shareSalesWhatsApp, formatQuantity } from "@/lib/salesPdfUtils"
-import type { GroupedSaleSession, SalesBillBreakdown } from "@/lib/salesPdfUtils"
+import {
+  fetchSalesBillBreakdowns,
+  generateSalesBillPDF,
+  shareSalesWhatsApp,
+  formatQuantity,
+  getBuyerBillFormatPreference,
+  setBuyerBillFormatPreference,
+  hasBuyerBillFormatPreference,
+} from "@/lib/salesPdfUtils"
+import type { GroupedSaleSession, SalesBillBreakdown, SalesBillFormat } from "@/lib/salesPdfUtils"
+import { BillFormatSelector } from "@/components/BillFormatSelector"
 import { useOutletContext } from "react-router-dom"
 import { t } from "@/lib/i18n"
 import { formatDate, formatVehicleNumber, isValidVehicleNumber, isValidDriverName, isValidDriverPhone } from "@/lib/utils"
@@ -25,6 +34,10 @@ export function SalesPayments() {
   const [paymentModal, setPaymentModal] = useState<GroupedSaleSession | null>(null)
   const [exportPromptSession, setExportPromptSession] = useState<GroupedSaleSession | null>(null)
   const [salesGroupExportPrompt, setSalesGroupExportPrompt] = useState<{ session: GroupedSaleSession, label: string } | null>(null)
+  const [shareBillContext, setShareBillContext] = useState<{ session: GroupedSaleSession, bills?: SalesBillBreakdown[] } | null>(null)
+  const [selectedBillFormat, setSelectedBillFormat] = useState<SalesBillFormat>("detailed")
+  const [rememberFormatPreference, setRememberFormatPreference] = useState<boolean>(true)
+  const [hasSavedBuyerPref, setHasSavedBuyerPref] = useState<boolean>(false)
 
   // Edit Invoice states
   const [editingInvoice, setEditingInvoice] = useState<SalesBillBreakdown | null>(null)
@@ -76,6 +89,7 @@ export function SalesPayments() {
       const pendingMap = new Map<string, {
         id: string;
         buyer_name: string;
+        raw_buyer_name: string;
         date: string;
         billsCount: number;
         overallTotal: number;
@@ -93,6 +107,7 @@ export function SalesPayments() {
       const completedMap = new Map<string, {
         id: string;
         buyer_name: string;
+        raw_buyer_name: string;
         date: string;
         billsCount: number;
         overallTotal: number;
@@ -125,6 +140,7 @@ export function SalesPayments() {
             completedMap.set(key, {
               id: key,
               buyer_name: displayName,
+              raw_buyer_name: rawName,
               date: d.date,
               billsCount: 0,
               overallTotal: 0,
@@ -171,6 +187,7 @@ export function SalesPayments() {
             pendingMap.set(key, {
               id: key,
               buyer_name: displayName,
+              raw_buyer_name: rawName,
               date: d.date,
               billsCount: 0,
               overallTotal: 0,
@@ -347,6 +364,7 @@ export function SalesPayments() {
       setAdvanceInputAmount(0)
 
       if (newStatus === 'Completed') {
+        initBillFormatForSession(sessionToExport)
         setExportPromptSession(sessionToExport)
       }
 
@@ -356,9 +374,34 @@ export function SalesPayments() {
     }
   }
 
+  const initBillFormatForSession = (session: GroupedSaleSession) => {
+    const buyerKey = session.raw_buyer_name || session.buyer_name
+    setSelectedBillFormat(getBuyerBillFormatPreference(buyerKey))
+    setHasSavedBuyerPref(hasBuyerBillFormatPreference(buyerKey))
+    setRememberFormatPreference(true)
+  }
+
+  const executeBillExportAction = async (
+    session: GroupedSaleSession,
+    action: 'download' | 'print' | 'whatsapp',
+    preloadedBills?: SalesBillBreakdown[]
+  ) => {
+    const buyerKey = session.raw_buyer_name || session.buyer_name
+    if (rememberFormatPreference) {
+      setBuyerBillFormatPreference(buyerKey, selectedBillFormat)
+      setHasSavedBuyerPref(true)
+    }
+    if (action === 'whatsapp') {
+      await shareSalesWhatsApp(session, lang, preloadedBills, selectedBillFormat)
+    } else {
+      await generateSalesBillPDF(session, action, lang, preloadedBills, selectedBillFormat)
+    }
+  }
+
   const handleViewDetails = async (session: GroupedSaleSession) => {
     try {
       const bills = await fetchSalesBillBreakdowns(session, lang)
+      initBillFormatForSession(session)
       setDetailsModal({ session, bills })
     } catch (err: any) {
       toast.error("Failed to load details")
@@ -702,6 +745,7 @@ export function SalesPayments() {
                         {session.status !== 'Completed' && session.billsCount >= 2 && (
                           <button 
                             onClick={() => {
+                              initBillFormatForSession(session)
                               setSalesGroupExportPrompt({
                                 session,
                                 label: lang === 'te' ? "కంబైన్డ్ ఇన్వాయిస్" : "Combined Invoice"
@@ -919,33 +963,22 @@ export function SalesPayments() {
               </div>
             </div>
 
-            <div className="p-4 border-t bg-background flex items-center justify-end gap-3 sticky bottom-0 z-10">
+            <div className="p-4 border-t bg-background flex items-center justify-end gap-3 sticky bottom-0 z-10 flex-wrap">
               <button
-                onClick={() => generateSalesCombinedPDF(detailsModal.session, 'download', lang, detailsModal.bills)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg font-medium text-sm flex items-center transition-colors border"
+                onClick={() => {
+                  initBillFormatForSession(detailsModal.session)
+                  setShareBillContext({ session: detailsModal.session, bills: detailsModal.bills })
+                }}
+                className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium text-sm flex items-center transition-colors shadow-sm"
               >
-                <Download className="w-4 h-4 mr-1.5" /> Download PDF
-              </button>
-
-              <button
-                onClick={() => generateSalesCombinedPDF(detailsModal.session, 'print', lang, detailsModal.bills)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg font-medium text-sm flex items-center transition-colors border"
-              >
-                <Printer className="w-4 h-4 mr-1.5" /> Print Bill
-              </button>
-
-              <button
-                onClick={() => shareSalesWhatsApp(detailsModal.session, lang, detailsModal.bills)}
-                className="px-4 py-2 bg-green-50 text-green-700 hover:bg-green-100 rounded-lg font-medium text-sm flex items-center transition-colors border border-green-200"
-              >
-                <Share2 className="w-4 h-4 mr-1.5" /> Share via WhatsApp
+                <Share2 className="w-4 h-4 mr-1.5" /> {t("shareBill", lang)}
               </button>
 
               <button 
                 onClick={() => setDetailsModal(null)} 
-                className="px-6 py-2 border rounded-lg font-medium hover:bg-muted ml-2"
+                className="px-6 py-2 border rounded-lg font-medium hover:bg-muted"
               >
-                Close
+                {t("close", lang)}
               </button>
             </div>
           </div>
@@ -1129,24 +1162,35 @@ export function SalesPayments() {
       {/* Post-Completion Export Prompt */}
       {exportPromptSession && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-sm rounded-2xl shadow-xl overflow-hidden flex flex-col items-center p-8 text-center">
-            <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-4">
-              <CheckCircle2 className="w-8 h-8" />
+          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col items-center p-6 text-center max-h-[90vh] overflow-y-auto">
+            <div className="w-14 h-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-3">
+              <CheckCircle2 className="w-7 h-7" />
             </div>
-            <h2 className="text-2xl font-bold mb-2">Payment Completed!</h2>
-            <p className="text-muted-foreground text-sm mb-8">The payment has been marked as completed successfully.</p>
+            <h2 className="text-2xl font-bold mb-1">Payment Completed!</h2>
+            <p className="text-muted-foreground text-sm mb-5">The payment has been marked as completed successfully.</p>
+
+            <div className="w-full mb-5">
+              <BillFormatSelector
+                lang={lang}
+                value={selectedBillFormat}
+                onChange={setSelectedBillFormat}
+                rememberPreference={rememberFormatPreference}
+                onRememberChange={setRememberFormatPreference}
+                hasSavedPreference={hasSavedBuyerPref}
+              />
+            </div>
             
-            <div className="w-full flex flex-col gap-3">
-              <button onClick={() => generateSalesCombinedPDF(exportPromptSession, 'download', lang)} className="w-full flex items-center justify-center py-3 bg-slate-100 hover:bg-slate-200 rounded-xl font-medium transition-colors">
+            <div className="w-full flex flex-col gap-2.5">
+              <button onClick={() => executeBillExportAction(exportPromptSession, 'download')} className="w-full flex items-center justify-center py-3 bg-slate-100 hover:bg-slate-200 rounded-xl font-medium transition-colors">
                 <Download className="w-5 h-5 mr-2" /> {t("downloadPdf", lang)}
               </button>
-              <button onClick={() => generateSalesCombinedPDF(exportPromptSession, 'print', lang)} className="w-full flex items-center justify-center py-3 bg-slate-100 hover:bg-slate-200 rounded-xl font-medium transition-colors">
-                <Printer className="w-5 h-5 mr-2" /> {t("print", lang)}
+              <button onClick={() => executeBillExportAction(exportPromptSession, 'print')} className="w-full flex items-center justify-center py-3 bg-slate-100 hover:bg-slate-200 rounded-xl font-medium transition-colors">
+                <Printer className="w-5 h-5 mr-2" /> {t("printBill", lang)}
               </button>
-              <button onClick={() => shareSalesWhatsApp(exportPromptSession, lang)} className="w-full flex items-center justify-center py-3 bg-green-50 text-green-700 hover:bg-green-100 rounded-xl font-medium transition-colors">
+              <button onClick={() => executeBillExportAction(exportPromptSession, 'whatsapp')} className="w-full flex items-center justify-center py-3 bg-green-50 text-green-700 hover:bg-green-100 rounded-xl font-medium transition-colors">
                 <Share2 className="w-5 h-5 mr-2" /> {t("whatsAppShare", lang)}
               </button>
-              <button onClick={() => setExportPromptSession(null)} className="w-full py-2 text-sm text-slate-500 hover:text-slate-700 font-medium mt-2">
+              <button onClick={() => setExportPromptSession(null)} className="w-full py-2 text-sm text-slate-500 hover:text-slate-700 font-medium mt-1">
                 {t("close", lang)}
               </button>
             </div>
@@ -1388,41 +1432,106 @@ export function SalesPayments() {
       {/* Sales Combined Export Prompt Modal */}
       {salesGroupExportPrompt && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-sm rounded-2xl shadow-xl overflow-hidden flex flex-col items-center p-8 text-center">
-            <div className="w-16 h-16 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center mb-4">
-              <Printer className="w-8 h-8" />
+          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col items-center p-6 text-center max-h-[90vh] overflow-y-auto">
+            <div className="w-14 h-14 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center mb-3">
+              <Printer className="w-7 h-7" />
             </div>
-            <h2 className="text-2xl font-bold mb-2">{salesGroupExportPrompt.label}</h2>
-            <p className="text-muted-foreground text-sm mb-8">
-              {lang === 'te' 
-                ? "కంబైన్డ్ పిడిఎఫ్ ని డౌన్‌లోడ్ చేయండి, ప్రింట్ చేయండి లేదా షేర్ చేయండి." 
-                : "Download, print, or share the combined PDF for this customer."}
+            <h2 className="text-2xl font-bold mb-1">{salesGroupExportPrompt.label}</h2>
+            <p className="text-muted-foreground text-sm mb-5">
+              {salesGroupExportPrompt.session.buyer_name} • {formatDate(salesGroupExportPrompt.session.date)}
             </p>
+
+            <div className="w-full mb-5">
+              <BillFormatSelector
+                lang={lang}
+                value={selectedBillFormat}
+                onChange={setSelectedBillFormat}
+                rememberPreference={rememberFormatPreference}
+                onRememberChange={setRememberFormatPreference}
+                hasSavedPreference={hasSavedBuyerPref}
+              />
+            </div>
             
-            <div className="w-full flex flex-col gap-3">
+            <div className="w-full flex flex-col gap-2.5">
               <button 
-                onClick={() => generateSalesCombinedPDF(salesGroupExportPrompt.session, 'download', lang)} 
+                onClick={() => executeBillExportAction(salesGroupExportPrompt.session, 'download')} 
                 className="w-full flex items-center justify-center py-3 bg-slate-100 hover:bg-slate-200 rounded-xl font-medium transition-colors"
               >
-                <Download className="w-5 h-5 mr-2" /> {lang === 'te' ? "డౌన్‌లోడ్ PDF" : "Download PDF"}
+                <Download className="w-5 h-5 mr-2" /> {t("downloadPdf", lang)}
               </button>
               <button 
-                onClick={() => generateSalesCombinedPDF(salesGroupExportPrompt.session, 'print', lang)} 
+                onClick={() => executeBillExportAction(salesGroupExportPrompt.session, 'print')} 
                 className="w-full flex items-center justify-center py-3 bg-slate-100 hover:bg-slate-200 rounded-xl font-medium transition-colors"
               >
-                <Printer className="w-5 h-5 mr-2" /> {lang === 'te' ? "ప్రింట్ బిల్" : "Print Bill"}
+                <Printer className="w-5 h-5 mr-2" /> {t("printBill", lang)}
               </button>
               <button 
-                onClick={() => shareSalesWhatsApp(salesGroupExportPrompt.session, lang)} 
+                onClick={() => executeBillExportAction(salesGroupExportPrompt.session, 'whatsapp')} 
                 className="w-full flex items-center justify-center py-3 bg-green-50 text-green-700 hover:bg-green-100 rounded-xl font-medium transition-colors"
               >
-                <Share2 className="w-5 h-5 mr-2" /> {lang === 'te' ? "వాట్సాప్ ద్వారా షేర్ చేయండి" : "Share via WhatsApp"}
+                <Share2 className="w-5 h-5 mr-2" /> {t("whatsAppShare", lang)}
               </button>
               <button 
                 onClick={() => setSalesGroupExportPrompt(null)} 
-                className="w-full py-2 text-sm text-slate-500 hover:text-slate-700 font-medium mt-2"
+                className="w-full py-2 text-sm text-slate-500 hover:text-slate-700 font-medium mt-1"
               >
-                {lang === 'te' ? "మూసివేయండి" : "Close"}
+                {t("close", lang)}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Share Bill Modal (opened from View Details) */}
+      {shareBillContext && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col items-center p-6 text-center max-h-[90vh] overflow-y-auto">
+            <div className="w-14 h-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-3">
+              <Share2 className="w-7 h-7" />
+            </div>
+            <h2 className="text-2xl font-bold mb-1">{t("shareBill", lang)}</h2>
+            <p className="text-muted-foreground text-sm mb-1">
+              {shareBillContext.session.buyer_name} • {formatDate(shareBillContext.session.date)}
+            </p>
+            <p className="text-muted-foreground text-xs mb-5">
+              {t("shareBillSubtitle", lang)}
+            </p>
+
+            <div className="w-full mb-5">
+              <BillFormatSelector
+                lang={lang}
+                value={selectedBillFormat}
+                onChange={setSelectedBillFormat}
+                rememberPreference={rememberFormatPreference}
+                onRememberChange={setRememberFormatPreference}
+                hasSavedPreference={hasSavedBuyerPref}
+              />
+            </div>
+
+            <div className="w-full flex flex-col gap-2.5">
+              <button
+                onClick={() => executeBillExportAction(shareBillContext.session, 'download', shareBillContext.bills)}
+                className="w-full flex items-center justify-center py-3 bg-slate-100 hover:bg-slate-200 rounded-xl font-medium transition-colors"
+              >
+                <Download className="w-5 h-5 mr-2" /> {t("downloadPdf", lang)}
+              </button>
+              <button
+                onClick={() => executeBillExportAction(shareBillContext.session, 'print', shareBillContext.bills)}
+                className="w-full flex items-center justify-center py-3 bg-slate-100 hover:bg-slate-200 rounded-xl font-medium transition-colors"
+              >
+                <Printer className="w-5 h-5 mr-2" /> {t("printBill", lang)}
+              </button>
+              <button
+                onClick={() => executeBillExportAction(shareBillContext.session, 'whatsapp', shareBillContext.bills)}
+                className="w-full flex items-center justify-center py-3 bg-green-50 text-green-700 hover:bg-green-100 rounded-xl font-medium transition-colors"
+              >
+                <Share2 className="w-5 h-5 mr-2" /> {t("whatsAppShare", lang)}
+              </button>
+              <button
+                onClick={() => setShareBillContext(null)}
+                className="w-full py-2 text-sm text-slate-500 hover:text-slate-700 font-medium mt-1"
+              >
+                {t("close", lang)}
               </button>
             </div>
           </div>

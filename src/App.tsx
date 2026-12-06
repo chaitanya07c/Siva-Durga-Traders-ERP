@@ -6,7 +6,6 @@ import { Shops } from "./pages/Shops"
 import { Purchasing } from "./pages/Purchasing"
 import { Payments } from "./pages/Payments"
 import { Sales } from "./pages/Sales"
-import { InstantBill } from "./pages/InstantBill"
 import { Workers } from "./pages/Workers"
 import { Expenses } from "./pages/Expenses"
 import { Stock } from "./pages/Stock"
@@ -25,7 +24,6 @@ function App() {
           <Route path="purchasing" element={<Purchasing />} />
           <Route path="payments" element={<Payments />} />
           <Route path="sales" element={<Sales />} />
-          <Route path="instant-bill" element={<InstantBill />} />
           <Route path="sales-payments" element={<SalesPayments />} />
           <Route path="loading" element={<Loading />} />
           <Route path="workers" element={<Workers />} />

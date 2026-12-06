@@ -1,6 +1,6 @@
 import { Outlet, Link, useLocation } from "react-router-dom"
 import { useState, useEffect } from "react"
-import { LayoutDashboard, Store, ShoppingCart, Banknote, Users, FileText, Settings as SettingsIcon, Truck, Search, Mic, CreditCard, Menu, X, Receipt, Boxes, Zap } from "lucide-react"
+import { LayoutDashboard, Store, ShoppingCart, Banknote, Users, FileText, Settings as SettingsIcon, Truck, Search, Mic, CreditCard, Menu, X, Receipt, Boxes } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const navItems = [
@@ -10,7 +10,6 @@ const navItems = [
   { name: "Purchasing Payments", te: "కొనుగోళ్ల చెల్లింపులు", path: "/payments", icon: CreditCard },
   { name: "Loading", te: "లోడింగ్", path: "/loading", icon: Truck },
   { name: "Sales", te: "అమ్మకాలు", path: "/sales", icon: Banknote },
-  { name: "Instant Bill", te: "ఇన్‌స్టంట్ బిల్లు", path: "/instant-bill", icon: Zap },
   { name: "Sales Payments", te: "అమ్మకాల చెల్లింపులు", path: "/sales-payments", icon: CreditCard },
   { name: "Workers", te: "పనివారు", path: "/workers", icon: Users },
   { name: "Expenses", te: "ఖర్చులు", path: "/expenses", icon: Receipt },

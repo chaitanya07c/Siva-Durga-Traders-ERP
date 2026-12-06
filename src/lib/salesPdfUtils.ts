@@ -1,13 +1,67 @@
 import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
-import { formatDate, formatFilenameDate } from "./utils"
+import { formatDate, formatFilenameDate, getItemUnit } from "./utils"
 
-import { formatQuantity, generateProfessionalPDF, type PDFDocumentData } from "./pdfTemplate"
+import {
+  formatQuantity,
+  generateProfessionalPDF,
+  generateQuantityOnlyPDF,
+  type PDFDocumentData,
+  type QuantityOnlyPDFDocumentData,
+} from "./pdfTemplate"
 export { formatQuantity }
+
+export type SalesBillFormat = 'detailed' | 'quantity_only'
+
+const BUYER_BILL_FORMAT_STORAGE_KEY = 'sdt_buyer_bill_format_prefs'
+
+const normalizeBuyerPrefKey = (buyerName?: string | null): string => {
+  return (buyerName || '').trim().toLowerCase()
+}
+
+export const getBuyerBillFormatPreference = (buyerName?: string | null): SalesBillFormat => {
+  const key = normalizeBuyerPrefKey(buyerName)
+  if (!key) return 'detailed'
+  try {
+    const raw = localStorage.getItem(BUYER_BILL_FORMAT_STORAGE_KEY)
+    if (!raw) return 'detailed'
+    const parsed = JSON.parse(raw)
+    return parsed?.[key] === 'quantity_only' ? 'quantity_only' : 'detailed'
+  } catch {
+    return 'detailed'
+  }
+}
+
+export const setBuyerBillFormatPreference = (buyerName: string | null | undefined, format: SalesBillFormat): void => {
+  const key = normalizeBuyerPrefKey(buyerName)
+  if (!key) return
+  try {
+    const raw = localStorage.getItem(BUYER_BILL_FORMAT_STORAGE_KEY)
+    const parsed = raw ? JSON.parse(raw) : {}
+    parsed[key] = format
+    localStorage.setItem(BUYER_BILL_FORMAT_STORAGE_KEY, JSON.stringify(parsed))
+  } catch (err) {
+    console.warn("Failed to save buyer bill format preference:", err)
+  }
+}
+
+export const hasBuyerBillFormatPreference = (buyerName?: string | null): boolean => {
+  const key = normalizeBuyerPrefKey(buyerName)
+  if (!key) return false
+  try {
+    const raw = localStorage.getItem(BUYER_BILL_FORMAT_STORAGE_KEY)
+    if (!raw) return false
+    const parsed = JSON.parse(raw)
+    return parsed?.[key] === 'detailed' || parsed?.[key] === 'quantity_only'
+  } catch {
+    return false
+  }
+}
 
 export type GroupedSaleSession = {
   id: string
   buyer_name: string
+  raw_buyer_name?: string
   date: string
   billsCount: number
   overallTotal: number
@@ -255,27 +309,98 @@ export const generateSalesCombinedPDF = async (
   }
 }
 
+export const generateSalesQuantityOnlyPDF = async (
+  session: GroupedSaleSession,
+  action: 'download' | 'print' | 'blob',
+  lang: 'en' | 'te' = 'en',
+  preloadedBills?: SalesBillBreakdown[]
+): Promise<Blob | undefined> => {
+  const toastId = toast.loading(
+    lang === 'te' ? "క్వాంటిటీ స్టేట్‌మెంట్ PDF తయారవుతోంది..." : "Generating Quantity-Only PDF..."
+  )
+  try {
+    let bills = preloadedBills
+    if (!bills) {
+      bills = await fetchSalesBillBreakdowns(session, lang)
+    }
+
+    const rawBuyerName = isValidFieldValue(session.raw_buyer_name)
+      ? session.raw_buyer_name.trim()
+      : (isValidFieldValue(session.buyer_name) ? session.buyer_name.trim() : 'Buyer')
+
+    const documentData: QuantityOnlyPDFDocumentData = {
+      title: "QUANTITY STATEMENT",
+      subHeader: "NEAR VISSAKODERU BRIDGE, BHIMAVARAM[534201].",
+      filename: `${rawBuyerName}_Quantity_Statement_${formatFilenameDate(session.date || session.payment_date)}.pdf`,
+      bills: bills.map((bill) => {
+        const cleanItems = (bill.items || [])
+          .filter((item) => item && Number(item.quantity) > 0)
+          .map((item) => ({
+            name: String(item.name || '').trim(),
+            quantity: Number(item.quantity),
+            unit: (item.unit && item.unit.trim())
+              ? item.unit.trim()
+              : getItemUnit(item.name, 'sales', undefined, item.unit)
+          }))
+
+        return {
+          buyerName: rawBuyerName,
+          billNumber: isValidFieldValue(bill.invoiceNumber) ? bill.invoiceNumber.trim() : null,
+          date: isValidFieldValue(bill.date) ? formatDate(bill.date) : formatDate(session.date),
+          items: cleanItems
+        }
+      })
+    }
+
+    toast.dismiss(toastId)
+    return await generateQuantityOnlyPDF(documentData, action)
+  } catch (error) {
+    console.error("Failed to generate Quantity-Only Sales PDF:", error)
+    toast.dismiss(toastId)
+    toast.error(lang === 'te' ? "PDF తయారీలో లోపం" : "Error generating Quantity-Only PDF")
+  }
+}
+
+export const generateSalesBillPDF = async (
+  session: GroupedSaleSession,
+  action: 'download' | 'print' | 'blob',
+  lang: 'en' | 'te' = 'en',
+  preloadedBills?: SalesBillBreakdown[],
+  format: SalesBillFormat = 'detailed'
+): Promise<Blob | undefined> => {
+  if (format === 'quantity_only') {
+    return generateSalesQuantityOnlyPDF(session, action, lang, preloadedBills)
+  }
+  return generateSalesCombinedPDF(session, action, lang, preloadedBills)
+}
+
 export const shareSalesWhatsApp = async (
   session: GroupedSaleSession, 
   lang: 'en' | 'te' = 'en',
-  preloadedBills?: SalesBillBreakdown[]
+  preloadedBills?: SalesBillBreakdown[],
+  format: SalesBillFormat = 'detailed'
 ) => {
-  const toastId = toast.loading("Preparing PDF for sharing...")
+  const toastId = toast.loading(
+    lang === 'te' ? "షేర్ చేయడానికి PDF తయారవుతోంది..." : "Preparing PDF for sharing..."
+  )
   try {
-    const pdfBlob = await generateSalesCombinedPDF(session, 'blob', lang, preloadedBills)
+    const pdfBlob = await generateSalesBillPDF(session, 'blob', lang, preloadedBills, format)
     
     if (!pdfBlob) {
       toast.dismiss(toastId)
-      toast.error("Failed to generate PDF")
+      toast.error(lang === 'te' ? "PDF తయారు చేయడంలో విఫలమైంది" : "Failed to generate PDF")
       return
     }
 
-    const safeBuyerName = isValidFieldValue(session?.buyer_name) ? session.buyer_name.trim() : 'Buyer'
-    const file = new File(
-      [pdfBlob],
-      `${safeBuyerName}_${formatFilenameDate(session.date || session.payment_date)}.pdf`,
-      { type: "application/pdf" }
-    )
+    const buyerForFilename = isValidFieldValue(session?.raw_buyer_name)
+      ? session.raw_buyer_name.trim()
+      : (isValidFieldValue(session?.buyer_name) ? session.buyer_name.trim() : 'Buyer')
+    const datePart = formatFilenameDate(session.date || session.payment_date)
+    const filename = format === 'quantity_only'
+      ? `${buyerForFilename}_Quantity_Statement_${datePart}.pdf`
+      : `${buyerForFilename}_${datePart}.pdf`
+
+    const file = new File([pdfBlob], filename, { type: "application/pdf" })
 
     toast.dismiss(toastId)
 
@@ -287,148 +412,23 @@ export const shareSalesWhatsApp = async (
       } catch (shareErr: any) {
         if (shareErr.name !== 'AbortError') {
           console.error("WhatsApp share failed:", shareErr)
-          toast.error("Sharing failed. Downloading instead.")
-          await generateSalesCombinedPDF(session, 'download', lang, preloadedBills)
+          toast.error(lang === 'te' ? "షేరింగ్ విఫలమైంది. బదులుగా డౌన్‌లోడ్ చేస్తోంది." : "Sharing failed. Downloading selected PDF instead.")
+          await generateSalesBillPDF(session, 'download', lang, preloadedBills, format)
         }
       }
     } else {
-      await generateSalesCombinedPDF(session, 'download', lang, preloadedBills)
-      alert("Your browser doesn't support direct PDF sharing.")
+      await generateSalesBillPDF(session, 'download', lang, preloadedBills, format)
+      toast.info(
+        lang === 'te'
+          ? "ఈ బ్రౌజర్‌లో వాట్సాప్‌కు నేరుగా PDF అటాచ్ చేయడం సాధ్యం కాదు. ఎంచుకున్న PDF డౌన్‌లోడ్ చేయబడింది — దయచేసి వాట్సాప్‌లో మాన్యువల్‌గా అటాచ్ చేసి పంపండి."
+          : "Direct PDF attachment to WhatsApp is not supported in this browser. The selected PDF has been downloaded so you can attach and send it manually in WhatsApp.",
+        { duration: 7000 }
+      )
     }
   } catch (error) {
     console.error("Failed to share Sales PDF via WhatsApp:", error)
     toast.dismiss(toastId)
-    toast.error("Error sharing PDF")
-  }
-}
-
-export type InstantBillData = {
-  id?: string
-  invoiceNumber: string
-  customerName: string
-  customerPhone?: string | null
-  date: string
-  items: { name: string, name_te?: string | null, quantity: number, rate: number, total: number, unit?: string }[]
-  itemsTotal: number
-  additionalExpenses?: { name: string, amount: number }[]
-  additionalExpensesTotal?: number
-  grandTotal: number
-  advance: number
-  remainingBalance: number
-  paymentStatus: 'Pending' | 'Partial Payment' | 'Completed'
-  paymentHistory?: { id?: string, date: string, amount: number, remainingBalance?: number, remarks?: string | null }[]
-  remarks?: string | null
-}
-
-export const generateInstantBillPDF = async (
-  bill: InstantBillData,
-  action: 'download' | 'print' | 'blob',
-  lang: 'en' | 'te' = 'en'
-): Promise<Blob | undefined> => {
-  const toastId = toast.loading("Generating Instant Bill PDF...")
-  try {
-    const metadataLeft: string[] = [
-      `${lang === 'te' ? "కస్టమర్ పేరు" : "Customer"}: ${bill.customerName}`
-    ]
-    if (bill.customerPhone && bill.customerPhone.trim()) {
-      metadataLeft.push(`${lang === 'te' ? "ఫోన్ నంబరు" : "Phone"}: ${bill.customerPhone.trim()}`)
-    }
-    metadataLeft.push(`${lang === 'te' ? "రకం" : "Type"}: ${lang === 'te' ? "ఇన్‌స్టంట్ బిల్లు" : "Instant Bill"}`)
-    if (bill.remarks && bill.remarks.trim()) {
-      const cleanRemarks = bill.remarks.replace(/^\[INSTANT_BILL\]\s*/, '').trim()
-      if (cleanRemarks) metadataLeft.push(`${lang === 'te' ? "రిమార్క్స్" : "Remarks"}: ${cleanRemarks}`)
-    }
-
-    const metadataRight: string[] = [
-      `Bill No: #${bill.invoiceNumber}`,
-      `Date: ${formatDate(bill.date)}`
-    ]
-
-    const displayItems = (bill.items || [])
-      .filter(i => i && Number(i.quantity) > 0 && Number(i.total) > 0)
-      .map(i => ({
-        name: lang === 'te' && i.name_te ? i.name_te : i.name,
-        quantity: i.quantity,
-        rate: i.rate,
-        total: i.total,
-        unit: i.unit
-      }))
-
-    const documentData: PDFDocumentData = {
-      title: lang === 'te' ? "ఇన్‌స్టంట్ సేల్స్ బిల్లు" : "INSTANT SALES BILL",
-      subHeader: lang === 'te' ? "విస్సాకోడేరు బ్రిడ్జ్ దగ్గర, భీమవరం[534201]." : "NEAR VISSAKODERU BRIDGE, BHIMAVARAM[534201].",
-      filename: `Instant_Bill_${bill.invoiceNumber}_${bill.customerName.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`,
-      bills: [
-        {
-          metadataLeft,
-          metadataRight,
-          items: displayItems,
-          itemsTotal: bill.itemsTotal,
-          additionalExpenses: bill.additionalExpenses,
-          additionalExpensesTotal: bill.additionalExpensesTotal,
-          grandTotal: bill.grandTotal
-        }
-      ],
-      paymentSummary: {
-        overallAmount: bill.grandTotal,
-        advanceAmount: bill.advance,
-        balanceAmount: Math.max(0, bill.remainingBalance),
-        partialPaid: bill.advance,
-        status: bill.paymentStatus,
-        paymentDate: bill.date,
-        completedDate: bill.paymentStatus === 'Completed' ? bill.date : null,
-        paymentHistory: bill.paymentHistory
-      }
-    }
-
-    toast.dismiss(toastId)
-    return await generateProfessionalPDF(documentData, action)
-  } catch (err) {
-    console.error("Failed to generate Instant Bill PDF:", err)
-    toast.dismiss(toastId)
-    toast.error("Error generating Instant Bill PDF")
-  }
-}
-
-export const shareInstantBillWhatsApp = async (
-  bill: InstantBillData,
-  lang: 'en' | 'te' = 'en'
-) => {
-  const toastId = toast.loading("Preparing PDF for sharing...")
-  try {
-    const pdfBlob = await generateInstantBillPDF(bill, 'blob', lang)
-    if (!pdfBlob) {
-      toast.dismiss(toastId)
-      toast.error("Failed to generate PDF")
-      return
-    }
-
-    const file = new File(
-      [pdfBlob],
-      `Instant_Bill_${bill.invoiceNumber}.pdf`,
-      { type: "application/pdf" }
-    )
-
-    toast.dismiss(toastId)
-
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file] })
-      } catch (shareErr: any) {
-        if (shareErr.name !== 'AbortError') {
-          console.error("WhatsApp share failed:", shareErr)
-          toast.error("Sharing failed. Downloading instead.")
-          await generateInstantBillPDF(bill, 'download', lang)
-        }
-      }
-    } else {
-      await generateInstantBillPDF(bill, 'download', lang)
-      alert("Your browser doesn't support direct PDF sharing.")
-    }
-  } catch (error) {
-    console.error("Failed to share Instant Bill via WhatsApp:", error)
-    toast.dismiss(toastId)
-    toast.error("Error sharing PDF")
+    toast.error(lang === 'te' ? "PDF షేర్ చేయడంలో లోపం" : "Error sharing PDF")
   }
 }
 

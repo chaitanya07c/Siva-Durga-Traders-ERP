@@ -10,6 +10,45 @@ export const formatQuantity = (name: string, quantity: number, unit?: string, co
   return `${quantity} ${u}`
 }
 
+export type QuantityOnlyPDFItem = {
+  name: string
+  quantity: number
+  unit: string
+}
+
+export type QuantityOnlyPDFBill = {
+  buyerName: string
+  billNumber?: string | null
+  date: string
+  items: QuantityOnlyPDFItem[]
+}
+
+export type QuantityOnlyPDFDocumentData = {
+  title: string
+  subHeader: string
+  filename: string
+  bills: QuantityOnlyPDFBill[]
+}
+
+const formatQtyNumber = (value: number): string => {
+  const rounded = Number((value || 0).toFixed(2))
+  return Number.isInteger(rounded) ? String(rounded) : String(rounded)
+}
+
+export const summarizeQuantitiesByUnit = (items: QuantityOnlyPDFItem[]): string => {
+  const totalsByUnit = new Map<string, number>()
+  items.forEach((item) => {
+    const qty = Number(item.quantity || 0)
+    if (qty <= 0) return
+    const unit = (item.unit && item.unit.trim()) ? item.unit.trim() : 'Nos'
+    totalsByUnit.set(unit, (totalsByUnit.get(unit) || 0) + qty)
+  })
+  if (totalsByUnit.size === 0) return '0'
+  return Array.from(totalsByUnit.entries())
+    .map(([unit, total]) => `${formatQtyNumber(total)} ${unit}`)
+    .join(', ')
+}
+
 export type PDFItem = { name: string, quantity: number, rate: number, total: number, unit?: string }
 
 export type PDFBillData = {
@@ -582,5 +621,207 @@ export const generateTablePDF = async (
     console.error("Failed to generate Table PDF:", error)
     toast.dismiss(toastId)
     toast.error("Error generating document")
+  }
+}
+
+/**
+ * Generates a strict Quantity-Only PDF statement with zero monetary values
+ * (no rates, line totals, expenses, advances, balances, or payment history).
+ */
+export const generateQuantityOnlyPDF = async (
+  data: QuantityOnlyPDFDocumentData,
+  action: 'download' | 'print' | 'blob'
+): Promise<Blob | undefined> => {
+  try {
+    const doc = new jsPDF()
+    let y = 42
+
+    const drawHeader = () => {
+      doc.setFont("helvetica", "bold")
+      doc.setFontSize(22)
+      doc.setTextColor(30, 60, 90)
+      doc.text("SIVA DURGA TRADERS", 15, 20)
+
+      doc.setFontSize(8.5)
+      doc.setTextColor(100, 110, 120)
+      doc.text(data.subHeader, 15, 25)
+
+      doc.setFontSize(10)
+      doc.setFont("helvetica", "normal")
+      doc.setTextColor(60, 70, 80)
+      doc.text("G.Ravi Kumar(Chinni) | Ph.No: 9949835054", 15, 30)
+
+      doc.setFont("helvetica", "bold")
+      doc.setFontSize(15)
+      doc.setTextColor(30, 60, 150)
+      doc.text(data.title, 195, 20, { align: "right" })
+
+      doc.setDrawColor(200, 205, 210)
+      doc.setLineWidth(0.8)
+      doc.line(15, 33, 195, 33)
+    }
+
+    const drawTableHeader = (tableTopY: number) => {
+      doc.setFillColor(65, 80, 100)
+      doc.rect(15, tableTopY, 180, 8, "F")
+      doc.setFont("helvetica", "bold")
+      doc.setFontSize(9)
+      doc.setTextColor(255, 255, 255)
+      doc.text("No", 17, tableTopY + 5.5)
+      doc.text("ITEM NAME", 28, tableTopY + 5.5)
+      doc.text("QUANTITY", 156, tableTopY + 5.5, { align: "right" })
+      doc.text("UNIT", 192, tableTopY + 5.5, { align: "right" })
+    }
+
+    const closeTableBorders = (startY: number, endY: number) => {
+      doc.setDrawColor(210, 215, 220)
+      doc.setLineWidth(0.3)
+      doc.line(15, startY, 15, endY)
+      doc.line(25, startY, 25, endY)
+      doc.line(130, startY, 130, endY)
+      doc.line(164, startY, 164, endY)
+      doc.line(195, startY, 195, endY)
+      doc.line(15, startY, 195, startY)
+      doc.line(15, endY, 195, endY)
+    }
+
+    drawHeader()
+
+    const allItems: QuantityOnlyPDFItem[] = []
+
+    data.bills.forEach((bill) => {
+      const displayItems = (bill.items || []).filter(
+        (item) => item && Number(item.quantity) > 0
+      )
+      displayItems.forEach((item) => allItems.push(item))
+
+      const rightMeta: string[] = []
+      if (bill.billNumber && bill.billNumber.trim()) {
+        rightMeta.push(`Bill No: #${bill.billNumber.trim()}`)
+      }
+      if (bill.date && bill.date.trim()) {
+        rightMeta.push(`Date: ${bill.date.trim()}`)
+      }
+
+      const metaHeight = Math.max(1, rightMeta.length) * 5.5 + 4
+      const minBlockHeight = metaHeight + 8 + Math.min(displayItems.length, 3) * 7 + 14
+
+      if (y + minBlockHeight > 275) {
+        doc.addPage()
+        drawHeader()
+        y = 42
+      }
+
+      // Bill metadata
+      doc.setFont("helvetica", "bold")
+      doc.setFontSize(11)
+      doc.setTextColor(30, 30, 30)
+      doc.text(`Buyer: ${bill.buyerName}`, 15, y)
+
+      if (rightMeta.length > 0) {
+        doc.text(rightMeta[0], 195, y, { align: "right" })
+      }
+      if (rightMeta.length > 1) {
+        doc.setFont("helvetica", "normal")
+        doc.setFontSize(9.5)
+        doc.setTextColor(90, 100, 110)
+        for (let i = 1; i < rightMeta.length; i++) {
+          doc.text(rightMeta[i], 195, y + i * 5.2, { align: "right" })
+        }
+      }
+
+      let tableStartY = y + metaHeight
+      drawTableHeader(tableStartY)
+      let currentRowY = tableStartY + 8
+
+      if (displayItems.length === 0) {
+        doc.setFont("helvetica", "normal")
+        doc.setFontSize(9.5)
+        doc.setTextColor(120, 120, 120)
+        doc.text("No items", 105, currentRowY + 5, { align: "center" })
+        currentRowY += 7
+      } else {
+        displayItems.forEach((item, idx) => {
+          if (currentRowY + 7 > 272) {
+            closeTableBorders(tableStartY, currentRowY)
+            doc.addPage()
+            drawHeader()
+            tableStartY = 42
+            drawTableHeader(tableStartY)
+            currentRowY = tableStartY + 8
+          }
+
+          if (idx % 2 === 1) {
+            doc.setFillColor(248, 250, 252)
+            doc.rect(15, currentRowY, 180, 7, "F")
+          }
+
+          doc.setDrawColor(230, 235, 240)
+          doc.setLineWidth(0.3)
+          doc.line(15, currentRowY + 7, 195, currentRowY + 7)
+
+          doc.setFont("helvetica", "normal")
+          doc.setFontSize(9.5)
+          doc.setTextColor(50, 50, 50)
+          doc.text(String(idx + 1), 17, currentRowY + 5)
+          doc.text(item.name, 28, currentRowY + 5)
+          doc.text(formatQtyNumber(item.quantity), 156, currentRowY + 5, { align: "right" })
+          doc.text(item.unit || 'Nos', 192, currentRowY + 5, { align: "right" })
+
+          currentRowY += 7
+        })
+      }
+
+      closeTableBorders(tableStartY, currentRowY)
+
+      // Total Quantity row for this bill
+      if (currentRowY + 12 > 278) {
+        doc.addPage()
+        drawHeader()
+        currentRowY = 42
+      }
+
+      const billQtySummary = summarizeQuantitiesByUnit(displayItems)
+      const totalBarY = currentRowY + 2
+      doc.setFillColor(241, 245, 249)
+      doc.roundedRect(15, totalBarY, 180, 8, 1.5, 1.5, "F")
+      doc.setFont("helvetica", "bold")
+      doc.setFontSize(10)
+      doc.setTextColor(30, 60, 90)
+      doc.text(`Total Quantity: ${billQtySummary}`, 192, totalBarY + 5.5, { align: "right" })
+
+      y = totalBarY + 16
+    })
+
+    // Overall Total Quantity across multiple bills (if combined)
+    if (data.bills.length > 1) {
+      if (y + 14 > 278) {
+        doc.addPage()
+        drawHeader()
+        y = 42
+      }
+      const overallQtySummary = summarizeQuantitiesByUnit(allItems)
+      doc.setDrawColor(200, 210, 225)
+      doc.setFillColor(245, 247, 250)
+      doc.setLineWidth(0.4)
+      doc.roundedRect(15, y, 180, 10, 2, 2, "FD")
+      doc.setFont("helvetica", "bold")
+      doc.setFontSize(10.5)
+      doc.setTextColor(30, 60, 150)
+      doc.text("OVERALL TOTAL QUANTITY:", 20, y + 6.5)
+      doc.text(overallQtySummary, 190, y + 6.5, { align: "right" })
+    }
+
+    if (action === 'download') {
+      doc.save(data.filename)
+    } else if (action === 'print') {
+      doc.autoPrint()
+      window.open(doc.output('bloburl'), '_blank')
+    } else if (action === 'blob') {
+      return doc.output('blob')
+    }
+  } catch (error) {
+    console.error("Failed to generate Quantity-Only PDF:", error)
+    throw error
   }
 }
