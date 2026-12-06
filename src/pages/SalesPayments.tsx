@@ -1293,8 +1293,13 @@ export function SalesPayments() {
 
                 {/* Session Payment Summary & Payment History */}
                 {(() => {
-                  const totalAdv = Number(detailsModal.session.advance || 0)
+                  const rawKey = detailsModal.session.raw_buyer_name || detailsModal.session.buyer_name
+                  const buyerAvailAdv = detailsModal.session.status !== 'Completed'
+                    ? computeAvailableAdvance(advanceTransactions.filter(tx => tx.buyer_name === rawKey))
+                    : 0
+                  const recordedAdv = Number(detailsModal.session.advance || 0)
                   const grandTotal = Number(detailsModal.session.overallTotal || 0)
+                  const totalAdv = recordedAdv > 0 ? recordedAdv : Math.min(buyerAvailAdv, grandTotal)
                   const balance = Math.max(0, Number((grandTotal - totalAdv).toFixed(2)))
                   const status = detailsModal.session.status
 

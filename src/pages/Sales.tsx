@@ -85,7 +85,11 @@ export function Sales() {
     }
     try {
       const { data } = await fetchBuyerAdvanceTransactions(buyerName)
-      setAvailableBuyerAdvance(computeAvailableAdvance(data))
+      const avail = computeAvailableAdvance(data)
+      setAvailableBuyerAdvance(avail)
+      if (!editingSaleId && avail > 0) {
+        setAppliedAdvance(avail)
+      }
     } catch {
       setAvailableBuyerAdvance(0)
     }
