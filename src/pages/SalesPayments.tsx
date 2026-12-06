@@ -82,6 +82,8 @@ export function SalesPayments() {
 
   const [paymentInputAmount, setPaymentInputAmount] = useState<number>(0)
   const [advanceInputAmount, setAdvanceInputAmount] = useState<number>(0)
+  const [previousBalanceInput, setPreviousBalanceInput] = useState<number>(0)
+  const [paymentRemarksInput, setPaymentRemarksInput] = useState<string>("")
 
   const [buyerMobileMap, setBuyerMobileMap] = useState<Map<string, string>>(new Map())
 
@@ -317,6 +319,9 @@ export function SalesPayments() {
     setPaymentModal(session)
     setPaymentInputAmount(0)
     setAdvanceInputAmount(session.advance || 0)
+    const rawKey = session.raw_buyer_name || session.buyer_name
+    setPreviousBalanceInput(oldBalanceByBuyer.get(rawKey) || 0)
+    setPaymentRemarksInput("")
   }
 
   const handleSavePaymentWithHistory = async (isFinalComplete: boolean = false) => {
@@ -359,7 +364,8 @@ export function SalesPayments() {
         id: crypto.randomUUID(),
         date: today,
         amount: actualPay,
-        remainingBalance: newRemainingBalance
+        remainingBalance: newRemainingBalance,
+        remarks: paymentRemarksInput.trim() || undefined
       }
 
       const updatedHistory = actualPay > 0 
@@ -1385,39 +1391,63 @@ export function SalesPayments() {
                   </div>
                 </div>
                 
-                {/* Advance Amount Field */}
-                <div className="space-y-1">
-                  <div className="flex justify-between items-center">
-                    <label className="block font-medium text-xs text-slate-700">Advance Amount (₹)</label>
-                    {hasExistingAdv && (
-                      <span className="bg-purple-100 text-purple-700 text-[10px] font-bold px-1.5 py-0.5 rounded">
-                        Recorded (Read-Only)
-                      </span>
+                {/* Previous Balance & Advance Amount (2-column layout) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="block font-medium text-xs text-slate-700">
+                      {t("previousBalance", lang)} (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      className="w-full border p-2.5 rounded-lg text-base font-semibold bg-background"
+                      value={previousBalanceInput || ''}
+                      onChange={e => setPreviousBalanceInput(Math.max(0, Number(e.target.value) || 0))}
+                      placeholder="0.00"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex justify-between items-center">
+                      <label className="block font-medium text-xs text-slate-700">{t("advance", lang)} (₹)</label>
+                      {hasExistingAdv && (
+                        <span className="bg-purple-100 text-purple-700 text-[10px] font-bold px-1.5 py-0.5 rounded">
+                          Recorded
+                        </span>
+                      )}
+                    </div>
+                    {hasExistingAdv ? (
+                      <input 
+                        type="number" 
+                        className="w-full border p-2.5 rounded-lg text-base font-semibold bg-slate-100 text-purple-800"
+                        value={existingAdv}
+                        disabled
+                        readOnly
+                      />
+                    ) : (
+                      <input 
+                        type="number"
+                        step="0.01" 
+                        className="w-full border p-2.5 rounded-lg text-base font-semibold bg-background"
+                        value={advanceInputAmount || ''}
+                        onChange={e => setAdvanceInputAmount(Number(e.target.value))}
+                        placeholder="0.00"
+                      />
                     )}
                   </div>
-                  {hasExistingAdv ? (
-                    <input 
-                      type="number" 
-                      className="w-full border p-2.5 rounded-lg text-base font-semibold bg-slate-100 text-purple-800"
-                      value={existingAdv}
-                      disabled
-                      readOnly
-                    />
-                  ) : (
-                    <input 
-                      type="number"
-                      step="0.01" 
-                      className="w-full border p-2.5 rounded-lg text-base font-semibold bg-background"
-                      value={advanceInputAmount || ''}
-                      onChange={e => setAdvanceInputAmount(Number(e.target.value))}
-                      placeholder="Enter advance amount (optional)"
-                    />
-                  )}
-                  {hasExistingAdv && (
-                    <p className="text-[11px] text-muted-foreground italic">
-                      Advance payment already recorded. Only additional partial payments are allowed.
-                    </p>
-                  )}
+                </div>
+
+                {/* Remarks */}
+                <div className="space-y-1">
+                  <label className="block font-medium text-xs text-slate-700">{t("remarks", lang)}</label>
+                  <textarea
+                    rows={2}
+                    className="w-full border p-2.5 rounded-lg text-sm bg-background"
+                    value={paymentRemarksInput}
+                    onChange={e => setPaymentRemarksInput(e.target.value)}
+                    placeholder="Enter remarks..."
+                  />
                 </div>
 
                 {/* Additional Payment Field */}
