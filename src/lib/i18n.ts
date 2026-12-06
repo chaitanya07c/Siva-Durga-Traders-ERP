@@ -185,7 +185,26 @@ const translations = {
     savedBuyerPreference: "Saved preference for this buyer",
     rememberBuyerPreference: "Remember selected format for this buyer",
     shareBillSubtitle: "Choose a format to download, print, or share with the buyer.",
-    totalQuantity: "Total Quantity"
+    totalQuantity: "Total Quantity",
+    advancePayments: "Advance Payments",
+    advanceAmount: "Advance Amount",
+    advanceReceivedDate: "Advance Received Date",
+    availableAdvance: "Available Advance",
+    applyAdvance: "Apply Advance",
+    advanceHistory: "Advance History",
+    oldBalance: "Old Balance",
+    addOldBalance: "Add Old Balance",
+    outstandingAmount: "Outstanding Amount",
+    totalDue: "Total Due",
+    recordAdvance: "Record Advance",
+    buyerSummary: "Buyer Summary",
+    currentBills: "Current Bills",
+    advanceApplied: "Advance Applied",
+    applyMax: "Apply Max",
+    remainingAdvance: "Remaining Advance",
+    editOldBalance: "Edit Old Balance",
+    settleOldBalance: "Settle Old Balance",
+    oldBalanceHistory: "Old Balance History"
   },
   te: {
     // Sidebar & Layout
@@ -373,7 +392,26 @@ const translations = {
     savedBuyerPreference: "ఈ కొనుగోలుదారునికి సేవ్ చేసిన ప్రాధాన్యత",
     rememberBuyerPreference: "ఈ కొనుగోలుదారుని కోసం ఎంచుకున్న ఫార్మాట్‌ను గుర్తుంచుకోండి",
     shareBillSubtitle: "కొనుగోలుదారునికి డౌన్‌లోడ్, ప్రింట్ లేదా షేర్ చేయడానికి ఫార్మాట్‌ను ఎంచుకోండి.",
-    totalQuantity: "మొత్తం పరిమాణం"
+    totalQuantity: "మొత్తం పరిమాణం",
+    advancePayments: "అడ్వాన్స్ చెల్లింపులు",
+    advanceAmount: "అడ్వాన్స్ మొత్తం",
+    advanceReceivedDate: "అడ్వాన్స్ స్వీకరించిన తేదీ",
+    availableAdvance: "అందుబాటులో ఉన్న అడ్వాన్స్",
+    applyAdvance: "అడ్వాన్స్ వర్తింపజేయండి",
+    advanceHistory: "అడ్వాన్స్ చరిత్ర",
+    oldBalance: "పాత బ్యాలెన్స్",
+    addOldBalance: "పాత బ్యాలెన్స్ జోడించండి",
+    outstandingAmount: "బాకీ మొత్తం",
+    totalDue: "మొత్తం బాకీ",
+    recordAdvance: "అడ్వాన్స్ నమోదు చేయండి",
+    buyerSummary: "కొనుగోలుదారు సారాంశం",
+    currentBills: "ప్రస్తుత బిల్లులు",
+    advanceApplied: "వర్తింపజేసిన అడ్వాన్స్",
+    applyMax: "గరిష్టం వర్తింపజేయి",
+    remainingAdvance: "మిగిలిన అడ్వాన్స్",
+    editOldBalance: "పాత బ్యాలెన్స్ సవరించండి",
+    settleOldBalance: "పాత బ్యాలెన్స్ చెల్లించండి",
+    oldBalanceHistory: "పాత బ్యాలెన్స్ చరిత్ర"
   }
 }
 

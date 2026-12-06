@@ -9,6 +9,12 @@ import { formatVehicleNumber, isValidVehicleNumber, isValidDriverName, isValidDr
 import { generateSalesCombinedPDF, shareSalesWhatsApp } from "@/lib/salesPdfUtils"
 import type { GroupedSaleSession } from "@/lib/salesPdfUtils"
 import { addToRecycleBin } from "@/lib/recycleBin"
+import {
+  computeAvailableAdvance,
+  fetchBuyerAdvanceTransactions,
+  getSaleAppliedAdvanceNet,
+  recordAdvanceTransaction,
+} from "@/lib/buyerLedger"
 
 type SalesItem = { name: string, quantity: number, rate: number, total: number, unit?: string }
 
@@ -50,6 +56,9 @@ export function Sales() {
   const [driverPhone, setDriverPhone] = useState("")
   const [remarks, setRemarks] = useState("")
   const [advance, setAdvance] = useState<number>(0)
+  const [availableBuyerAdvance, setAvailableBuyerAdvance] = useState<number>(0)
+  const [appliedAdvance, setAppliedAdvance] = useState<number>(0)
+  const [originalAppliedAdvance, setOriginalAppliedAdvance] = useState<number>(0)
 
   const [loading, setLoading] = useState(false)
   const [savedSaleId, setSavedSaleId] = useState<string | null>(null)
@@ -68,6 +77,27 @@ export function Sales() {
     document.addEventListener("mousedown", handleClickOutside)
     return () => document.removeEventListener("mousedown", handleClickOutside)
   }, [])
+
+  const loadBuyerAdvance = async (buyerName: string) => {
+    if (!buyerName.trim()) {
+      setAvailableBuyerAdvance(0)
+      return
+    }
+    try {
+      const { data } = await fetchBuyerAdvanceTransactions(buyerName)
+      setAvailableBuyerAdvance(computeAvailableAdvance(data))
+    } catch {
+      setAvailableBuyerAdvance(0)
+    }
+  }
+
+  useEffect(() => {
+    loadBuyerAdvance(factoryName)
+    if (!editingSaleId) {
+      setAppliedAdvance(0)
+      setOriginalAppliedAdvance(0)
+    }
+  }, [factoryName])
 
   const loadSales = async () => {
     const { data } = await supabase.from('sales').select('*').order('date', { ascending: false }).limit(10)
@@ -203,7 +233,7 @@ export function Sales() {
   const itemsTotal = selectedItems.reduce((sum, i) => sum + i.total, 0)
   const additionalExpensesTotal = additionalExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0)
   const grandTotal = Number((itemsTotal + additionalExpensesTotal).toFixed(2))
-  const advanceVal = Number(advance || 0)
+  const advanceVal = Number(advance || 0) + Number(appliedAdvance || 0)
   const remainingBalance = Math.max(0, Number((grandTotal - advanceVal).toFixed(2)))
 
   // ── Auto-update material default_cost in Settings → Sales Items on successful save ─
@@ -262,6 +292,20 @@ export function Sales() {
       return toast.error("Driver Phone Number must be exactly 10 digits")
     }
 
+    const appliedAdvNum = Number(appliedAdvance || 0)
+    const maxAllowedAdv = editingSaleId
+      ? Number((availableBuyerAdvance + originalAppliedAdvance).toFixed(2))
+      : availableBuyerAdvance
+    if (appliedAdvNum < 0) {
+      return toast.error("Applied advance cannot be negative")
+    }
+    if (appliedAdvNum > maxAllowedAdv) {
+      return toast.error("Cannot apply more advance than available balance")
+    }
+    if (appliedAdvNum > grandTotal) {
+      return toast.error("Applied advance cannot exceed grand total")
+    }
+
     setLoading(true)
     try {
       const itemsToSave = selectedItems.filter(i => i.quantity > 0).map(i => ({
@@ -275,7 +319,7 @@ export function Sales() {
         .map(e => ({ name: e.name.trim() || 'Expense', amount: Number(e.amount) || 0 }))
 
       const formattedVehicle = vehicleNumber.trim() ? formatVehicleNumber(vehicleNumber) : null
-      const advanceNumber = Number(advance || 0)
+      const advanceNumber = Number(advance || 0) + Number(appliedAdvance || 0)
 
       if (editingSaleId) {
         // Update existing sale
@@ -343,6 +387,31 @@ export function Sales() {
 
         if (updateErr) throw updateErr
 
+        const advDelta = Number((Number(appliedAdvance || 0) - originalAppliedAdvance).toFixed(2))
+        if (advDelta > 0) {
+          await recordAdvanceTransaction({
+            buyer_name: factoryName,
+            transaction_type: "applied",
+            amount: advDelta,
+            transaction_date: date,
+            sale_id: editingSaleId,
+            invoice_number: editingInvoiceNumber,
+            remarks: "Additional advance applied on invoice edit",
+          })
+        } else if (advDelta < 0) {
+          await recordAdvanceTransaction({
+            buyer_name: factoryName,
+            transaction_type: "reversal",
+            amount: Math.abs(advDelta),
+            transaction_date: date,
+            sale_id: editingSaleId,
+            invoice_number: editingInvoiceNumber,
+            remarks: "Advance reversed on invoice edit",
+          })
+        }
+        setOriginalAppliedAdvance(Number(appliedAdvance || 0))
+        await loadBuyerAdvance(factoryName)
+
         toast.success("Sales Invoice updated successfully!")
         // Update material rates in Settings → Sales Items for items in this invoice
         await updateMaterialRates(itemsToSave as SalesItem[])
@@ -399,6 +468,20 @@ export function Sales() {
 
         if (saleError) throw saleError
 
+        if (Number(appliedAdvance || 0) > 0) {
+          await recordAdvanceTransaction({
+            buyer_name: factoryName,
+            transaction_type: "applied",
+            amount: Number(appliedAdvance || 0),
+            transaction_date: date,
+            sale_id: saleData.id,
+            invoice_number: invoiceNumber,
+            remarks: "Applied to sales invoice",
+          })
+          setOriginalAppliedAdvance(Number(appliedAdvance || 0))
+          await loadBuyerAdvance(factoryName)
+        }
+
         toast.success("Sales Invoice recorded successfully!")
         // Update material rates in Settings → Sales Items for items in this invoice
         await updateMaterialRates(itemsToSave as SalesItem[])
@@ -412,7 +495,7 @@ export function Sales() {
     }
   }
 
-  const handleEditSale = (sale: Sale) => {
+  const handleEditSale = async (sale: Sale) => {
     setEditingSaleId(sale.id)
     setEditingInvoiceNumber(sale.invoice_number || null)
     setFactoryName(sale.buyer_name || "")
@@ -421,7 +504,10 @@ export function Sales() {
     setDriverName(sale.driver_name || "")
     setDriverPhone(sale.driver_phone || "")
     setRemarks(sale.remarks || "")
-    setAdvance(sale.advance || 0)
+    const netApplied = await getSaleAppliedAdvanceNet(sale.id)
+    setAppliedAdvance(netApplied)
+    setOriginalAppliedAdvance(netApplied)
+    setAdvance(Math.max(0, Number((Number(sale.advance || 0) - netApplied).toFixed(2))))
     
     // Load items (ignoring internal metadata keys like _additional_expenses)
     const itemsJson = sale.items || {}
@@ -460,12 +546,15 @@ export function Sales() {
     setAdditionalExpenses([])
     setRemarks("")
     setAdvance(0)
+    setAppliedAdvance(0)
+    setOriginalAppliedAdvance(0)
     setVehicleNumber("")
     setDriverName("")
     setDriverPhone("")
     setSavedSaleId(null)
     setEditingSaleId(null)
     setEditingInvoiceNumber(null)
+    if (factoryName) loadBuyerAdvance(factoryName)
   }
 
   const handlePdfAction = async (action: 'download' | 'print') => {
@@ -810,6 +899,51 @@ export function Sales() {
                   placeholder="0.00"
                 />
               </div>
+              {factoryName && (availableBuyerAdvance > 0 || appliedAdvance > 0) && (() => {
+                const maxAvail = editingSaleId ? (availableBuyerAdvance + originalAppliedAdvance) : availableBuyerAdvance
+                const maxApplicable = Math.min(maxAvail, grandTotal)
+                const remainingAdv = Math.max(0, Number((maxAvail - Number(appliedAdvance || 0)).toFixed(2)))
+                return (
+                  <div className="bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 rounded-lg p-2.5 space-y-2">
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="font-semibold text-purple-800 dark:text-purple-300">{t("availableAdvance", lang)}:</span>
+                      <span className="font-bold text-purple-700 dark:text-purple-200">₹{formatInr(maxAvail)}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-slate-700 dark:text-slate-300">{t("applyAdvance", lang)} (₹):</span>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="number"
+                          min="0"
+                          max={maxApplicable}
+                          step="0.01"
+                          className="w-28 border p-1 rounded text-xs text-right font-bold bg-background"
+                          value={appliedAdvance || ''}
+                          onChange={e => {
+                            const val = Math.max(0, Number(e.target.value) || 0)
+                            setAppliedAdvance(Math.min(val, maxApplicable))
+                          }}
+                          disabled={!!savedSaleId}
+                          placeholder="0.00"
+                        />
+                        {!savedSaleId && maxApplicable > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setAppliedAdvance(maxApplicable)}
+                            className="px-2 py-1 text-[11px] font-semibold bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors"
+                          >
+                            {t("applyMax", lang)}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex justify-between items-center text-[11px] text-purple-700 dark:text-purple-300">
+                      <span>{t("remainingAdvance", lang)}:</span>
+                      <span className="font-bold">₹{formatInr(remainingAdv)}</span>
+                    </div>
+                  </div>
+                )
+              })()}
               {advanceVal > 0 && (
                 <div className="flex justify-between items-center text-xs">
                   <span className="text-muted-foreground">{t("balance", lang)}:</span>

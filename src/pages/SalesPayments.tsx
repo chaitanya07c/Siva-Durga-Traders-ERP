@@ -17,13 +17,39 @@ import { useOutletContext } from "react-router-dom"
 import { t } from "@/lib/i18n"
 import { formatDate, formatVehicleNumber, isValidVehicleNumber, isValidDriverName, isValidDriverPhone } from "@/lib/utils"
 import { addToRecycleBin } from "@/lib/recycleBin"
+import {
+  computeAvailableAdvance,
+  fetchBuyerAdvanceTransactions,
+  fetchBuyerOldBalances,
+  recordAdvanceTransaction,
+  type BuyerAdvanceTransaction,
+  type BuyerOldBalance,
+  type OldBalanceHistoryEntry,
+} from "@/lib/buyerLedger"
 
 const formatInr = (value: number) => new Intl.NumberFormat('en-IN').format(value)
 
 export function SalesPayments() {
   const { lang } = useOutletContext<{ lang: "en" | "te" }>()
-  const [activeTab, setActiveTab] = useState<'Pending' | 'Completed'>('Pending')
+  const [activeTab, setActiveTab] = useState<'Pending' | 'Completed' | 'Advance'>('Pending')
   const [groupedSessions, setGroupedSessions] = useState<GroupedSaleSession[]>([])
+  const [advanceTransactions, setAdvanceTransactions] = useState<BuyerAdvanceTransaction[]>([])
+  const [oldBalancesList, setOldBalancesList] = useState<BuyerOldBalance[]>([])
+  const [allBuyersList, setAllBuyersList] = useState<{ name: string; name_te?: string | null }[]>([])
+  const [ledgerTableMissing, setLedgerTableMissing] = useState(false)
+  const [recordAdvanceModalOpen, setRecordAdvanceModalOpen] = useState(false)
+  const [advBuyerName, setAdvBuyerName] = useState("")
+  const [advAmountInput, setAdvAmountInput] = useState<number>(0)
+  const [advDateInput, setAdvDateInput] = useState(new Date().toISOString().split('T')[0])
+  const [advRemarksInput, setAdvRemarksInput] = useState("")
+  const [oldBalanceModalOpen, setOldBalanceModalOpen] = useState(false)
+  const [editingOldBalance, setEditingOldBalance] = useState<BuyerOldBalance | null>(null)
+  const [obBuyerName, setObBuyerName] = useState("")
+  const [obAmountInput, setObAmountInput] = useState<number>(0)
+  const [obPayInput, setObPayInput] = useState<number>(0)
+  const [obDateInput, setObDateInput] = useState(new Date().toISOString().split('T')[0])
+  const [obRemarksInput, setObRemarksInput] = useState("")
+  const [buyerSummaryOpen, setBuyerSummaryOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [overallPending, setOverallPending] = useState(0)
   const [overallCompleted, setOverallCompleted] = useState(0)
@@ -68,12 +94,21 @@ export function SalesPayments() {
     const buyerMap = new Map<string, string>()
     const mobileMap = new Map<string, string>()
     if (buyersData) {
+      setAllBuyersList(buyersData)
       buyersData.forEach(b => {
         if (b.name_te) buyerMap.set(b.name, b.name_te)
         if (b.mobile) mobileMap.set(b.name, b.mobile)
       })
     }
     setBuyerMobileMap(mobileMap)
+
+    const [advRes, obRes] = await Promise.all([
+      fetchBuyerAdvanceTransactions(),
+      fetchBuyerOldBalances(),
+    ])
+    setAdvanceTransactions(advRes.data)
+    setOldBalancesList(obRes.data)
+    setLedgerTableMissing(advRes.tableMissing || obRes.tableMissing)
 
     const { data } = await supabase
       .from('sales')
@@ -298,14 +333,15 @@ export function SalesPayments() {
 
       const currentBalance = Math.max(0, Number((overallTotal - existingReceived).toFixed(2)))
 
-      let actualPay = isFinalComplete ? currentBalance : Number(paymentInputAmount || 0)
-      if (actualPay <= 0 && newAdvInput <= existingAdv && !isFinalComplete) {
+      const enteredPay = isFinalComplete ? currentBalance : Number(paymentInputAmount || 0)
+      if (enteredPay <= 0 && newAdvInput <= existingAdv && !isFinalComplete) {
         toast.error("Please enter a valid payment amount")
         return
       }
-      if (actualPay > currentBalance) {
-        actualPay = currentBalance
-      }
+      const actualPay = Math.min(enteredPay, currentBalance)
+      const extraAdvance = !isFinalComplete && enteredPay > currentBalance
+        ? Number((enteredPay - currentBalance).toFixed(2))
+        : 0
 
       const totalNewAdditional = existingReceived + actualPay
       const newTotalPaid = Math.min(overallTotal, totalNewAdditional)
@@ -348,7 +384,21 @@ export function SalesPayments() {
 
       if (updateError) throw updateError
 
-      toast.success(newStatus === 'Completed' ? "Payment marked as Completed!" : "Payment saved successfully!")
+      if (extraAdvance > 0) {
+        const rawBuyer = paymentModal.raw_buyer_name || paymentModal.buyer_name
+        await recordAdvanceTransaction({
+          buyer_name: rawBuyer,
+          transaction_type: "received",
+          amount: extraAdvance,
+          transaction_date: today,
+          sale_id: null,
+          invoice_number: null,
+          remarks: "Advance received from overpayment",
+        })
+        toast.success(`Payment completed! Extra ₹${formatInr(extraAdvance)} recorded as Advance.`)
+      } else {
+        toast.success(newStatus === 'Completed' ? "Payment marked as Completed!" : "Payment saved successfully!")
+      }
       
       const sessionToExport: GroupedSaleSession = { 
         ...paymentModal, 
@@ -618,11 +668,186 @@ export function SalesPayments() {
     s.buyer_name.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
+  const oldBalanceByBuyer = new Map<string, number>()
+  oldBalancesList.forEach(ob => {
+    oldBalanceByBuyer.set(ob.buyer_name, Number(((oldBalanceByBuyer.get(ob.buyer_name) || 0) + Number(ob.remaining_amount || 0)).toFixed(2)))
+  })
+
+  const advanceSummaryByBuyer = (() => {
+    const map = new Map<string, { buyer_name: string; txs: BuyerAdvanceTransaction[]; latestReceivedDate: string | null }>()
+    advanceTransactions.forEach(tx => {
+      if (!map.has(tx.buyer_name)) {
+        map.set(tx.buyer_name, { buyer_name: tx.buyer_name, txs: [], latestReceivedDate: null })
+      }
+      const entry = map.get(tx.buyer_name)!
+      entry.txs.push(tx)
+      if (tx.transaction_type === "received") {
+        if (!entry.latestReceivedDate || new Date(tx.transaction_date) > new Date(entry.latestReceivedDate)) {
+          entry.latestReceivedDate = tx.transaction_date
+        }
+      }
+    })
+    return Array.from(map.values()).map(item => ({
+      buyer_name: item.buyer_name,
+      availableAdvance: computeAvailableAdvance(item.txs),
+      latestReceivedDate: item.latestReceivedDate,
+    })).filter(i => i.availableAdvance > 0)
+  })()
+
+  const handleSaveStandaloneAdvance = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!advBuyerName.trim()) return toast.error("Please select a buyer")
+    if (Number(advAmountInput) <= 0) return toast.error("Advance amount must be greater than 0")
+    try {
+      await recordAdvanceTransaction({
+        buyer_name: advBuyerName.trim(),
+        transaction_type: "received",
+        amount: Number(advAmountInput),
+        transaction_date: advDateInput,
+        sale_id: null,
+        invoice_number: null,
+        remarks: advRemarksInput.trim() || "Advance received",
+      })
+      toast.success("Advance recorded successfully!")
+      setRecordAdvanceModalOpen(false)
+      setAdvBuyerName("")
+      setAdvAmountInput(0)
+      setAdvRemarksInput("")
+      await loadSessions()
+    } catch (err: any) {
+      toast.error(err.message || "Failed to record advance")
+    }
+  }
+
+  const handleSaveOldBalance = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!obBuyerName.trim()) return toast.error("Please select a buyer")
+    if (Number(obAmountInput) < 0 || Number(obPayInput) < 0) return toast.error("Amounts cannot be negative")
+    try {
+      const today = obDateInput || new Date().toISOString().split('T')[0]
+      if (editingOldBalance) {
+        const newOrig = Number(obAmountInput)
+        const addPay = Number(obPayInput || 0)
+        const newPaid = Number((Number(editingOldBalance.paid_amount || 0) + addPay).toFixed(2))
+        const newRem = Math.max(0, Number((newOrig - newPaid).toFixed(2)))
+        const newStatus: "Pending" | "Partial Payment" | "Completed" =
+          newRem === 0 ? "Completed" : (newPaid > 0 ? "Partial Payment" : "Pending")
+        const hist: OldBalanceHistoryEntry[] = Array.isArray(editingOldBalance.history) ? [...editingOldBalance.history] : []
+        if (newOrig !== Number(editingOldBalance.original_amount)) {
+          hist.push({
+            id: crypto.randomUUID(),
+            date: today,
+            action: "Edited",
+            amount: newOrig,
+            remaining: newRem,
+            remarks: obRemarksInput.trim() || "Old balance updated",
+          })
+        }
+        if (addPay > 0) {
+          hist.push({
+            id: crypto.randomUUID(),
+            date: today,
+            action: "Payment",
+            amount: addPay,
+            remaining: newRem,
+            remarks: obRemarksInput.trim() || "Old balance payment",
+          })
+        }
+        const { error } = await supabase
+          .from("buyer_old_balances")
+          .update({
+            original_amount: newOrig,
+            paid_amount: newPaid,
+            remaining_amount: newRem,
+            status: newStatus,
+            remarks: obRemarksInput.trim() || editingOldBalance.remarks,
+            history: hist,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", editingOldBalance.id)
+        if (error) throw error
+        toast.success("Old balance updated!")
+      } else {
+        const orig = Number(obAmountInput)
+        if (orig <= 0) return toast.error("Old balance amount must be greater than 0")
+        const hist: OldBalanceHistoryEntry[] = [{
+          id: crypto.randomUUID(),
+          date: today,
+          action: "Added",
+          amount: orig,
+          remaining: orig,
+          remarks: obRemarksInput.trim() || "Old balance added",
+        }]
+        const { error } = await supabase
+          .from("buyer_old_balances")
+          .insert([{
+            buyer_name: obBuyerName.trim(),
+            original_amount: orig,
+            paid_amount: 0,
+            remaining_amount: orig,
+            status: "Pending",
+            entry_date: today,
+            remarks: obRemarksInput.trim() || null,
+            history: hist,
+          }])
+        if (error) throw error
+        toast.success("Old balance added!")
+      }
+      setOldBalanceModalOpen(false)
+      setEditingOldBalance(null)
+      setObBuyerName("")
+      setObAmountInput(0)
+      setObPayInput(0)
+      setObRemarksInput("")
+      await loadSessions()
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save old balance")
+    }
+  }
+
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-center flex-wrap gap-3">
         <h1 className="text-2xl font-bold">{t("salesPayments", lang)}</h1>
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            onClick={() => setBuyerSummaryOpen(true)}
+            className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-semibold border transition-colors"
+          >
+            {t("buyerSummary", lang)}
+          </button>
+          <button
+            onClick={() => {
+              setEditingOldBalance(null)
+              setObBuyerName("")
+              setObAmountInput(0)
+              setObPayInput(0)
+              setObRemarksInput("")
+              setOldBalanceModalOpen(true)
+            }}
+            className="px-3 py-2 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-lg text-xs font-semibold border border-amber-200 flex items-center gap-1 transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" /> {t("addOldBalance", lang)}
+          </button>
+          <button
+            onClick={() => {
+              setAdvBuyerName("")
+              setAdvAmountInput(0)
+              setAdvRemarksInput("")
+              setRecordAdvanceModalOpen(true)
+            }}
+            className="px-3 py-2 bg-purple-100 hover:bg-purple-200 text-purple-800 rounded-lg text-xs font-semibold border border-purple-200 flex items-center gap-1 transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" /> {t("recordAdvance", lang)}
+          </button>
+        </div>
       </div>
+
+      {ledgerTableMissing && (
+        <div className="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-xl text-xs">
+          Advance & Old Balance database tables (`buyer_advance_transactions`, `buyer_old_balances`) are not yet created in Supabase. Run the migration in `supabase/migrations/20261206_advance_and_old_balance.sql` to enable persistent Advance Payments & Old Balance tracking.
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-card p-6 rounded-xl border shadow-sm flex items-center space-x-4">
@@ -690,6 +915,16 @@ export function SalesPayments() {
           >
             <CheckCircle2 className="w-4 h-4 mr-2" /> {t("completedPayments", lang)}
           </button>
+          <button
+            onClick={() => setActiveTab('Advance')}
+            className={`px-5 py-2.5 rounded-lg font-medium text-sm flex items-center transition-colors ${
+              activeTab === 'Advance' 
+                ? 'bg-purple-100 text-purple-700' 
+                : 'text-muted-foreground hover:bg-muted'
+            }`}
+          >
+            <Wallet className="w-4 h-4 mr-2" /> {t("advancePayments", lang)}
+          </button>
         </div>
 
         <div className="relative">
@@ -704,6 +939,94 @@ export function SalesPayments() {
         </div>
       </div>
 
+      {activeTab === 'Advance' ? (
+        <div className="space-y-6">
+          {/* Available Advance by Buyer */}
+          <div className="bg-card border rounded-xl shadow-sm overflow-hidden">
+            <div className="p-4 border-b flex justify-between items-center bg-purple-50/50">
+              <h2 className="font-bold text-base text-purple-900">{t("availableAdvance", lang)}</h2>
+            </div>
+            <div className="overflow-x-auto p-4">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-muted">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">S.No.</th>
+                    <th className="px-4 py-3 font-semibold">{t("addBuyer", lang).replace("New ", "")}</th>
+                    <th className="px-4 py-3 font-semibold text-right">{t("advanceAmount", lang)}</th>
+                    <th className="px-4 py-3 font-semibold">{t("advanceReceivedDate", lang)}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {advanceSummaryByBuyer.filter(b => b.buyer_name.toLowerCase().includes(searchQuery.toLowerCase())).length === 0 ? (
+                    <tr><td colSpan={4} className="px-4 py-6 text-center text-muted-foreground">No available advance balances.</td></tr>
+                  ) : (
+                    advanceSummaryByBuyer
+                      .filter(b => b.buyer_name.toLowerCase().includes(searchQuery.toLowerCase()))
+                      .map((item, idx) => (
+                        <tr key={item.buyer_name} className="border-b hover:bg-muted/10">
+                          <td className="px-4 py-3 text-muted-foreground">{idx + 1}</td>
+                          <td className="px-4 py-3 font-semibold text-primary">{item.buyer_name}</td>
+                          <td className="px-4 py-3 text-right font-bold text-purple-700">₹{formatInr(item.availableAdvance)}</td>
+                          <td className="px-4 py-3">{item.latestReceivedDate ? formatDate(item.latestReceivedDate) : "-"}</td>
+                        </tr>
+                      ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Advance Transaction History */}
+          <div className="bg-card border rounded-xl shadow-sm overflow-hidden">
+            <div className="p-4 border-b bg-muted/20">
+              <h2 className="font-bold text-base">{t("advanceHistory", lang)}</h2>
+            </div>
+            <div className="overflow-x-auto p-4">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-muted">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">S.No.</th>
+                    <th className="px-4 py-3 font-semibold">{t("addBuyer", lang).replace("New ", "")}</th>
+                    <th className="px-4 py-3 font-semibold">{t("type", lang)}</th>
+                    <th className="px-4 py-3 font-semibold text-right">{t("amount", lang)}</th>
+                    <th className="px-4 py-3 font-semibold">{t("date", lang)}</th>
+                    <th className="px-4 py-3 font-semibold">{t("remarks", lang)}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {advanceTransactions.filter(tx => tx.buyer_name.toLowerCase().includes(searchQuery.toLowerCase())).length === 0 ? (
+                    <tr><td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">No advance transactions found.</td></tr>
+                  ) : (
+                    advanceTransactions
+                      .filter(tx => tx.buyer_name.toLowerCase().includes(searchQuery.toLowerCase()))
+                      .map((tx, idx) => (
+                        <tr key={tx.id} className="border-b hover:bg-muted/10">
+                          <td className="px-4 py-3 text-muted-foreground">{idx + 1}</td>
+                          <td className="px-4 py-3 font-semibold">{tx.buyer_name}</td>
+                          <td className="px-4 py-3">
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                              tx.transaction_type === "received" ? "bg-purple-100 text-purple-700" :
+                              tx.transaction_type === "applied" ? "bg-blue-100 text-blue-700" :
+                              "bg-amber-100 text-amber-700"
+                            }`}>
+                              {tx.transaction_type}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right font-bold">₹{formatInr(tx.amount)}</td>
+                          <td className="px-4 py-3">{formatDate(tx.transaction_date)}</td>
+                          <td className="px-4 py-3 text-xs text-muted-foreground">
+                            {tx.transaction_type !== "received" && tx.invoice_number ? `#${tx.invoice_number} • ` : ""}
+                            {tx.remarks || "-"}
+                          </td>
+                        </tr>
+                      ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      ) : (
       <div className="bg-card border rounded-xl shadow-sm overflow-hidden min-h-[500px]">
         <div className="overflow-x-auto p-4">
           <table className="w-full text-sm text-left">
@@ -713,16 +1036,23 @@ export function SalesPayments() {
                 <th className="px-4 py-3 font-semibold">{t("addBuyer", lang).replace("New ", "")}</th>
                 <th className="px-4 py-3 font-semibold text-center">{t("invoiceCount", lang)}</th>
                 <th className="px-4 py-3 font-semibold">{t("latestDate", lang)}</th>
+                <th className="px-4 py-3 font-semibold text-right">{t("oldBalance", lang)}</th>
                 <th className="px-4 py-3 font-semibold text-right">{t("overallAmount", lang)}</th>
+                <th className="px-4 py-3 font-semibold text-right">{t("totalDue", lang)}</th>
                 <th className="px-4 py-3 font-semibold text-center">{t("status", lang)}</th>
                 <th className="px-4 py-3 font-semibold text-right">{t("actions", lang)}</th>
               </tr>
             </thead>
             <tbody>
               {filteredSessions.length === 0 ? (
-                <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">No {activeTab.toLowerCase()} payments found.</td></tr>
+                <tr><td colSpan={9} className="px-4 py-8 text-center text-muted-foreground">No {activeTab.toLowerCase()} payments found.</td></tr>
               ) : (
-                filteredSessions.map((session, index) => (
+                filteredSessions.map((session, index) => {
+                  const rawKey = session.raw_buyer_name || session.buyer_name
+                  const obVal = activeTab === 'Pending' ? (oldBalanceByBuyer.get(rawKey) || 0) : 0
+                  const currentRem = activeTab === 'Pending' ? Math.max(0, Number((session.overallTotal - (session.advance || 0)).toFixed(2))) : 0
+                  const totalDue = Number((obVal + currentRem).toFixed(2))
+                  return (
                   <tr key={session.id} className="border-b hover:bg-muted/10 transition-colors">
                     <td className="px-4 py-4 text-muted-foreground">{index + 1}</td>
                     <td className="px-4 py-4 font-semibold text-primary">{session.buyer_name}</td>
@@ -730,7 +1060,11 @@ export function SalesPayments() {
                       <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold">{session.billsCount}</span>
                     </td>
                     <td className="px-4 py-4">{formatDate(session.date)}</td>
+                    <td className="px-4 py-4 text-right font-semibold text-amber-700">
+                      ₹{formatInr(obVal)}
+                    </td>
                     <td className="px-4 py-4 text-right font-bold text-[15px]">₹{formatInr(session.overallTotal)}</td>
+                    <td className="px-4 py-4 text-right font-bold text-red-600">₹{formatInr(activeTab === 'Pending' ? totalDue : 0)}</td>
                     <td className="px-4 py-4 text-center">
                       {session.status === 'Completed' ? (
                         <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-semibold">Completed</span>
@@ -775,12 +1109,14 @@ export function SalesPayments() {
                       </div>
                     </td>
                   </tr>
-                ))
+                  )
+                })
               )}
             </tbody>
           </table>
         </div>
       </div>
+      )}
 
       {/* Details Modal */}
       {detailsModal && (
@@ -1584,6 +1920,231 @@ export function SalesPayments() {
               >
                 Move to Recycle Bin
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Record Standalone Advance Modal */}
+      {recordAdvanceModalOpen && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden p-6 space-y-4">
+            <div className="flex justify-between items-center border-b pb-3">
+              <h3 className="text-lg font-bold">{t("recordAdvance", lang)}</h3>
+              <button onClick={() => setRecordAdvanceModalOpen(false)} className="text-muted-foreground hover:text-foreground">✕</button>
+            </div>
+            <form onSubmit={handleSaveStandaloneAdvance} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold mb-1">{t("addBuyer", lang).replace("New ", "")} *</label>
+                <select
+                  className="w-full border p-2 rounded-lg text-sm bg-background"
+                  value={advBuyerName}
+                  onChange={e => setAdvBuyerName(e.target.value)}
+                  required
+                >
+                  <option value="">Select Buyer</option>
+                  {allBuyersList.map(b => (
+                    <option key={b.name} value={b.name}>{lang === 'te' && b.name_te ? b.name_te : b.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">{t("advanceAmount", lang)} (₹) *</label>
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  className="w-full border p-2 rounded-lg text-sm bg-background font-semibold"
+                  value={advAmountInput || ''}
+                  onChange={e => setAdvAmountInput(Number(e.target.value))}
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">{t("advanceReceivedDate", lang)} *</label>
+                <input
+                  type="date"
+                  className="w-full border p-2 rounded-lg text-sm bg-background"
+                  value={advDateInput}
+                  onChange={e => setAdvDateInput(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">{t("remarks", lang)}</label>
+                <input
+                  type="text"
+                  className="w-full border p-2 rounded-lg text-sm bg-background"
+                  value={advRemarksInput}
+                  onChange={e => setAdvRemarksInput(e.target.value)}
+                  placeholder="Optional remarks"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setRecordAdvanceModalOpen(false)} className="px-4 py-2 border rounded-lg text-sm">{t("cancel", lang)}</button>
+                <button type="submit" className="px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-semibold hover:bg-purple-700">{t("save", lang)}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Old Balance Modal */}
+      {oldBalanceModalOpen && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-lg rounded-2xl shadow-xl overflow-hidden p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center border-b pb-3">
+              <h3 className="text-lg font-bold">{editingOldBalance ? t("editOldBalance", lang) : t("addOldBalance", lang)}</h3>
+              <button onClick={() => setOldBalanceModalOpen(false)} className="text-muted-foreground hover:text-foreground">✕</button>
+            </div>
+            <form onSubmit={handleSaveOldBalance} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold mb-1">{t("addBuyer", lang).replace("New ", "")} *</label>
+                <select
+                  className="w-full border p-2 rounded-lg text-sm bg-background"
+                  value={obBuyerName}
+                  onChange={e => setObBuyerName(e.target.value)}
+                  disabled={!!editingOldBalance}
+                  required
+                >
+                  <option value="">Select Buyer</option>
+                  {allBuyersList.map(b => (
+                    <option key={b.name} value={b.name}>{lang === 'te' && b.name_te ? b.name_te : b.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">{t("oldBalance", lang)} (₹) *</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    className="w-full border p-2 rounded-lg text-sm bg-background font-semibold"
+                    value={obAmountInput || ''}
+                    onChange={e => setObAmountInput(Number(e.target.value))}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">{t("date", lang)} *</label>
+                  <input
+                    type="date"
+                    className="w-full border p-2 rounded-lg text-sm bg-background"
+                    value={obDateInput}
+                    onChange={e => setObDateInput(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+              {editingOldBalance && (
+                <div>
+                  <label className="block text-xs font-semibold mb-1">{t("settleOldBalance", lang)} (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    className="w-full border p-2 rounded-lg text-sm bg-background font-semibold"
+                    value={obPayInput || ''}
+                    onChange={e => setObPayInput(Number(e.target.value))}
+                    placeholder="Payment received towards old balance"
+                  />
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold mb-1">{t("remarks", lang)}</label>
+                <input
+                  type="text"
+                  className="w-full border p-2 rounded-lg text-sm bg-background"
+                  value={obRemarksInput}
+                  onChange={e => setObRemarksInput(e.target.value)}
+                  placeholder="Optional remarks"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setOldBalanceModalOpen(false)} className="px-4 py-2 border rounded-lg text-sm">{t("cancel", lang)}</button>
+                <button type="submit" className="px-4 py-2 bg-amber-600 text-white rounded-lg text-sm font-semibold hover:bg-amber-700">{t("save", lang)}</button>
+              </div>
+            </form>
+
+            {oldBalancesList.length > 0 && (
+              <div className="border-t pt-3 space-y-2">
+                <h4 className="text-xs font-bold uppercase text-muted-foreground">{t("oldBalanceHistory", lang)}</h4>
+                <div className="max-h-44 overflow-y-auto space-y-2">
+                  {oldBalancesList.map(ob => (
+                    <div key={ob.id} className="border rounded-lg p-2.5 text-xs flex justify-between items-center bg-muted/20">
+                      <div>
+                        <div className="font-semibold">{ob.buyer_name}</div>
+                        <div className="text-muted-foreground">{formatDate(ob.entry_date)} • {ob.status}</div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-amber-700">₹{formatInr(ob.remaining_amount)}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingOldBalance(ob)
+                            setObBuyerName(ob.buyer_name)
+                            setObAmountInput(ob.original_amount)
+                            setObPayInput(0)
+                            setObRemarksInput(ob.remarks || "")
+                          }}
+                          className="text-blue-600 hover:underline font-semibold"
+                        >
+                          {t("edit", lang)}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Buyer-Wise Payment Summary Modal */}
+      {buyerSummaryOpen && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-4xl rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-5 border-b flex justify-between items-center">
+              <h3 className="text-lg font-bold">{t("buyerSummary", lang)}</h3>
+              <button onClick={() => setBuyerSummaryOpen(false)} className="text-muted-foreground hover:text-foreground">✕</button>
+            </div>
+            <div className="p-4 overflow-auto flex-1">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-muted">
+                  <tr>
+                    <th className="px-3 py-2">{t("addBuyer", lang).replace("New ", "")}</th>
+                    <th className="px-3 py-2 text-right">{t("oldBalance", lang)}</th>
+                    <th className="px-3 py-2 text-right">{t("currentBills", lang)}</th>
+                    <th className="px-3 py-2 text-right">{t("outstandingAmount", lang)}</th>
+                    <th className="px-3 py-2 text-right">{t("availableAdvance", lang)}</th>
+                    <th className="px-3 py-2 text-right">{t("totalDue", lang)}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {allBuyersList.map(b => {
+                    const ob = oldBalanceByBuyer.get(b.name) || 0
+                    const pendingSess = groupedSessions.find(s => (s.raw_buyer_name || s.buyer_name) === b.name && s.status !== 'Completed')
+                    const currentRem = pendingSess ? Math.max(0, Number((pendingSess.overallTotal - (pendingSess.advance || 0)).toFixed(2))) : 0
+                    const totalOut = Number((ob + currentRem).toFixed(2))
+                    const availAdv = computeAvailableAdvance(advanceTransactions.filter(tx => tx.buyer_name === b.name))
+                    if (ob === 0 && currentRem === 0 && availAdv === 0) return null
+                    return (
+                      <tr key={b.name} className="border-b">
+                        <td className="px-3 py-2 font-semibold">{lang === 'te' && b.name_te ? b.name_te : b.name}</td>
+                        <td className="px-3 py-2 text-right text-amber-700 font-semibold">₹{formatInr(ob)}</td>
+                        <td className="px-3 py-2 text-right">₹{formatInr(currentRem)}</td>
+                        <td className="px-3 py-2 text-right font-bold">₹{formatInr(totalOut)}</td>
+                        <td className="px-3 py-2 text-right text-purple-700 font-semibold">₹{formatInr(availAdv)}</td>
+                        <td className="px-3 py-2 text-right text-red-600 font-bold">₹{formatInr(totalOut)}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="p-4 border-t flex justify-end">
+              <button onClick={() => setBuyerSummaryOpen(false)} className="px-4 py-2 border rounded-lg text-sm">{t("close", lang)}</button>
             </div>
           </div>
         </div>
