@@ -1099,38 +1099,7 @@ export function SalesPayments() {
                   const obVal = activeTab === 'Pending' ? (oldBalanceByBuyer.get(rawKey) || 0) : 0
                   const currentRem = activeTab === 'Pending' ? Math.max(0, Number((session.overallTotal - (session.advance || 0)).toFixed(2))) : 0
                   const totalDue = Number((obVal + currentRem).toFixed(2))
-                  const handleDeleteOldBalance = async (ob: BuyerOldBalance) => {
-    if (!confirm(`Delete old balance entry for "${ob.buyer_name}" (₹${formatInr(ob.remaining_amount)})?`)) return
-    try {
-      const { error } = await supabase.from("buyer_old_balances").delete().eq("id", ob.id)
-      if (error) throw error
-      toast.success("Old balance deleted!")
-      if (editingOldBalance?.id === ob.id) {
-        setEditingOldBalance(null)
-        setObBuyerName("")
-        setObAmountInput(0)
-        setObPayInput(0)
-        setObRemarksInput("")
-      }
-      await loadSessions()
-    } catch (err: any) {
-      toast.error(err.message || "Failed to delete old balance")
-    }
-  }
-
-  const handleDeleteAdvanceTx = async (tx: BuyerAdvanceTransaction) => {
-    if (!confirm(`Delete advance transaction for "${tx.buyer_name}" (₹${formatInr(tx.amount)})?`)) return
-    try {
-      const { error } = await supabase.from("buyer_advance_transactions").delete().eq("id", tx.id)
-      if (error) throw error
-      toast.success("Advance transaction deleted!")
-      await loadSessions()
-    } catch (err: any) {
-      toast.error(err.message || "Failed to delete advance transaction")
-    }
-  }
-
-  return (
+                  return (
                   <tr key={session.id} className="border-b hover:bg-muted/10 transition-colors">
                     <td className="px-4 py-4 text-muted-foreground">{index + 1}</td>
                     <td className="px-4 py-4 font-semibold text-primary">{session.buyer_name}</td>
@@ -1307,38 +1276,7 @@ export function SalesPayments() {
                   const balance = Math.max(0, Number((grandTotal - totalAdv).toFixed(2)))
                   const status = detailsModal.session.status
 
-                  const handleDeleteOldBalance = async (ob: BuyerOldBalance) => {
-    if (!confirm(`Delete old balance entry for "${ob.buyer_name}" (₹${formatInr(ob.remaining_amount)})?`)) return
-    try {
-      const { error } = await supabase.from("buyer_old_balances").delete().eq("id", ob.id)
-      if (error) throw error
-      toast.success("Old balance deleted!")
-      if (editingOldBalance?.id === ob.id) {
-        setEditingOldBalance(null)
-        setObBuyerName("")
-        setObAmountInput(0)
-        setObPayInput(0)
-        setObRemarksInput("")
-      }
-      await loadSessions()
-    } catch (err: any) {
-      toast.error(err.message || "Failed to delete old balance")
-    }
-  }
-
-  const handleDeleteAdvanceTx = async (tx: BuyerAdvanceTransaction) => {
-    if (!confirm(`Delete advance transaction for "${tx.buyer_name}" (₹${formatInr(tx.amount)})?`)) return
-    try {
-      const { error } = await supabase.from("buyer_advance_transactions").delete().eq("id", tx.id)
-      if (error) throw error
-      toast.success("Advance transaction deleted!")
-      await loadSessions()
-    } catch (err: any) {
-      toast.error(err.message || "Failed to delete advance transaction")
-    }
-  }
-
-  return (
+                  return (
                     <div className="bg-card border rounded-lg overflow-hidden shadow-sm p-4 space-y-4">
                       <div className="flex justify-between items-center border-b pb-2">
                         <h3 className="font-bold text-sm text-foreground uppercase tracking-wider">
@@ -1444,38 +1382,7 @@ export function SalesPayments() {
         if (remainingBalance === 0) statusText = 'Completed'
         else if (totalPaid > 0) statusText = 'Partial Payment'
 
-        const handleDeleteOldBalance = async (ob: BuyerOldBalance) => {
-    if (!confirm(`Delete old balance entry for "${ob.buyer_name}" (₹${formatInr(ob.remaining_amount)})?`)) return
-    try {
-      const { error } = await supabase.from("buyer_old_balances").delete().eq("id", ob.id)
-      if (error) throw error
-      toast.success("Old balance deleted!")
-      if (editingOldBalance?.id === ob.id) {
-        setEditingOldBalance(null)
-        setObBuyerName("")
-        setObAmountInput(0)
-        setObPayInput(0)
-        setObRemarksInput("")
-      }
-      await loadSessions()
-    } catch (err: any) {
-      toast.error(err.message || "Failed to delete old balance")
-    }
-  }
-
-  const handleDeleteAdvanceTx = async (tx: BuyerAdvanceTransaction) => {
-    if (!confirm(`Delete advance transaction for "${tx.buyer_name}" (₹${formatInr(tx.amount)})?`)) return
-    try {
-      const { error } = await supabase.from("buyer_advance_transactions").delete().eq("id", tx.id)
-      if (error) throw error
-      toast.success("Advance transaction deleted!")
-      await loadSessions()
-    } catch (err: any) {
-      toast.error(err.message || "Failed to delete advance transaction")
-    }
-  }
-
-  return (
+        return (
           <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
             <div className="bg-background w-full max-w-lg rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
               <div className="p-5 border-b bg-slate-50 flex justify-between items-center sticky top-0 bg-background z-10">
@@ -1890,38 +1797,7 @@ export function SalesPayments() {
                 const editExpensesTotal = editInvoiceAdditionalExpenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0)
                 const editGrandTotal = Number((editItemsTotal + editExpensesTotal).toFixed(2))
 
-                const handleDeleteOldBalance = async (ob: BuyerOldBalance) => {
-    if (!confirm(`Delete old balance entry for "${ob.buyer_name}" (₹${formatInr(ob.remaining_amount)})?`)) return
-    try {
-      const { error } = await supabase.from("buyer_old_balances").delete().eq("id", ob.id)
-      if (error) throw error
-      toast.success("Old balance deleted!")
-      if (editingOldBalance?.id === ob.id) {
-        setEditingOldBalance(null)
-        setObBuyerName("")
-        setObAmountInput(0)
-        setObPayInput(0)
-        setObRemarksInput("")
-      }
-      await loadSessions()
-    } catch (err: any) {
-      toast.error(err.message || "Failed to delete old balance")
-    }
-  }
-
-  const handleDeleteAdvanceTx = async (tx: BuyerAdvanceTransaction) => {
-    if (!confirm(`Delete advance transaction for "${tx.buyer_name}" (₹${formatInr(tx.amount)})?`)) return
-    try {
-      const { error } = await supabase.from("buyer_advance_transactions").delete().eq("id", tx.id)
-      if (error) throw error
-      toast.success("Advance transaction deleted!")
-      await loadSessions()
-    } catch (err: any) {
-      toast.error(err.message || "Failed to delete advance transaction")
-    }
-  }
-
-  return (
+                return (
                   <div className="bg-slate-100 p-3 rounded-lg border space-y-1.5 text-sm font-semibold">
                     <div className="flex justify-between text-xs text-muted-foreground">
                       <span>{t("itemsTotal", lang)}:</span>
@@ -2349,38 +2225,7 @@ export function SalesPayments() {
                     const availAdv = computeAvailableAdvance(buyerTxs)
                     const paymentsRec = pendingSess ? Number(pendingSess.advance || 0) : 0
                     if (ob === 0 && currentRem === 0 && availAdv === 0 && advReceived === 0) return null
-                    const handleDeleteOldBalance = async (ob: BuyerOldBalance) => {
-    if (!confirm(`Delete old balance entry for "${ob.buyer_name}" (₹${formatInr(ob.remaining_amount)})?`)) return
-    try {
-      const { error } = await supabase.from("buyer_old_balances").delete().eq("id", ob.id)
-      if (error) throw error
-      toast.success("Old balance deleted!")
-      if (editingOldBalance?.id === ob.id) {
-        setEditingOldBalance(null)
-        setObBuyerName("")
-        setObAmountInput(0)
-        setObPayInput(0)
-        setObRemarksInput("")
-      }
-      await loadSessions()
-    } catch (err: any) {
-      toast.error(err.message || "Failed to delete old balance")
-    }
-  }
-
-  const handleDeleteAdvanceTx = async (tx: BuyerAdvanceTransaction) => {
-    if (!confirm(`Delete advance transaction for "${tx.buyer_name}" (₹${formatInr(tx.amount)})?`)) return
-    try {
-      const { error } = await supabase.from("buyer_advance_transactions").delete().eq("id", tx.id)
-      if (error) throw error
-      toast.success("Advance transaction deleted!")
-      await loadSessions()
-    } catch (err: any) {
-      toast.error(err.message || "Failed to delete advance transaction")
-    }
-  }
-
-  return (
+                    return (
                       <tr key={b.name} className="border-b">
                         <td className="px-3 py-2 font-semibold">{lang === 'te' && b.name_te ? b.name_te : b.name}</td>
                         <td className="px-3 py-2 text-right text-amber-700 font-semibold">₹{formatInr(ob)}</td>
