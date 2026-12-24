@@ -8,6 +8,7 @@ import jsPDF from "jspdf"
 import autoTable from "jspdf-autotable"
 import * as XLSX from "xlsx"
 import { toast } from "sonner"
+import { drawPdfLogo, PDF_HEADER_TEXT_X } from "@/lib/pdfLogo"
 
 const DEFAULT_PURCHASE_CATEGORIES = [
   "Beer",
@@ -293,19 +294,20 @@ export function Stock() {
     const doc = new jsPDF()
 
     // Business Header
+    drawPdfLogo(doc)
     doc.setFont("helvetica", "bold")
     doc.setFontSize(20)
     doc.setTextColor(30, 60, 90)
-    doc.text("SIVA DURGA TRADERS", 15, 20)
+    doc.text("SIVA DURGA TRADERS", PDF_HEADER_TEXT_X, 20)
 
     doc.setFontSize(8.5)
     doc.setTextColor(100, 110, 120)
-    doc.text(lang === 'te' ? "విస్సాకోడేరు బ్రిడ్జ్ దగ్గర, భీమవరం[534201]." : "NEAR VISSAKODERU BRIDGE, BHIMAVARAM[534201].", 15, 25)
+    doc.text(lang === 'te' ? "విస్సాకోడేరు బ్రిడ్జ్ దగ్గర, భీమవరం[534201]." : "NEAR VISSAKODERU BRIDGE, BHIMAVARAM[534201].", PDF_HEADER_TEXT_X, 25)
 
     doc.setFontSize(9.5)
     doc.setFont("helvetica", "normal")
     doc.setTextColor(60, 70, 80)
-    doc.text("G.Ravi Kumar(Chinni) | Ph.No: 9949835054", 15, 30)
+    doc.text("G.Ravi Kumar(Chinni) | Ph.No: 9949835054", PDF_HEADER_TEXT_X, 30)
 
     doc.setFont("helvetica", "bold")
     doc.setFontSize(14)

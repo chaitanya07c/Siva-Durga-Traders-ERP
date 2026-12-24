@@ -2,6 +2,7 @@ import jsPDF from "jspdf"
 import autoTable from "jspdf-autotable"
 import { toast } from "sonner"
 import { formatDate, getItemUnit } from "./utils"
+import { drawPdfLogo, PDF_HEADER_TEXT_X } from "./pdfLogo"
 
 const formatInr = (value: number) => new Intl.NumberFormat('en-IN').format(value)
 
@@ -160,19 +161,20 @@ export const generateProfessionalPDF = async (
     let y = 42
 
     const drawHeader = () => {
+      drawPdfLogo(doc)
       doc.setFont("helvetica", "bold")
       doc.setFontSize(22)
       doc.setTextColor(30, 60, 90)
-      doc.text("SIVA DURGA TRADERS", 15, 20)
+      doc.text("SIVA DURGA TRADERS", PDF_HEADER_TEXT_X, 20)
       
       doc.setFontSize(8.5)
       doc.setTextColor(100, 110, 120)
-      doc.text(data.subHeader, 15, 25)
+      doc.text(data.subHeader, PDF_HEADER_TEXT_X, 25)
       
       doc.setFontSize(10)
       doc.setFont("helvetica", "normal")
       doc.setTextColor(60, 70, 80)
-      doc.text("G.Ravi Kumar(Chinni) | Ph.No: 9949835054", 15, 30)
+      doc.text("G.Ravi Kumar(Chinni) | Ph.No: 9949835054", PDF_HEADER_TEXT_X, 30)
       
       doc.setFont("helvetica", "bold")
       doc.setFontSize(16)
@@ -552,19 +554,20 @@ export const generateTablePDF = async (
     const doc = new jsPDF({ orientation: data.orientation || 'portrait' })
     
     const drawHeader = () => {
+      drawPdfLogo(doc)
       doc.setFont("helvetica", "bold")
       doc.setFontSize(22)
       doc.setTextColor(30, 60, 90)
-      doc.text("SIVA DURGA TRADERS", 15, 20)
+      doc.text("SIVA DURGA TRADERS", PDF_HEADER_TEXT_X, 20)
       
       doc.setFontSize(8.5)
       doc.setTextColor(100, 110, 120)
-      doc.text(data.subHeader, 15, 25)
+      doc.text(data.subHeader, PDF_HEADER_TEXT_X, 25)
       
       doc.setFontSize(10)
       doc.setFont("helvetica", "normal")
       doc.setTextColor(60, 70, 80)
-      doc.text("G.Ravi Kumar(Chinni) | Ph.No: 9949835054", 15, 30)
+      doc.text("G.Ravi Kumar(Chinni) | Ph.No: 9949835054", PDF_HEADER_TEXT_X, 30)
       
       doc.setFont("helvetica", "bold")
       doc.setFontSize(16)
@@ -650,19 +653,20 @@ export const generateQuantityOnlyPDF = async (
     let y = 42
 
     const drawHeader = () => {
+      drawPdfLogo(doc)
       doc.setFont("helvetica", "bold")
       doc.setFontSize(22)
       doc.setTextColor(30, 60, 90)
-      doc.text("SIVA DURGA TRADERS", 15, 20)
+      doc.text("SIVA DURGA TRADERS", PDF_HEADER_TEXT_X, 20)
 
       doc.setFontSize(8.5)
       doc.setTextColor(100, 110, 120)
-      doc.text(data.subHeader, 15, 25)
+      doc.text(data.subHeader, PDF_HEADER_TEXT_X, 25)
 
       doc.setFontSize(10)
       doc.setFont("helvetica", "normal")
       doc.setTextColor(60, 70, 80)
-      doc.text("G.Ravi Kumar(Chinni) | Ph.No: 9949835054", 15, 30)
+      doc.text("G.Ravi Kumar(Chinni) | Ph.No: 9949835054", PDF_HEADER_TEXT_X, 30)
 
       doc.setFont("helvetica", "bold")
       doc.setFontSize(15)
