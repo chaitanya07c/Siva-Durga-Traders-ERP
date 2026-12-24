@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { supabase } from "@/lib/supabase"
+import { fetchAllRows } from "@/lib/fetchAllRows"
 import { useAuth } from "@/lib/auth"
 import { Printer, Download, Share2, CheckCircle2, Eye, Clock, Search, Wallet, Trash2, Edit2, Plus } from "lucide-react"
 import { toast } from "sonner"
@@ -54,6 +55,8 @@ export function SalesPayments() {
   const [activeTab, setActiveTab] = useState<'Pending' | 'Completed' | 'Advance'>(searchParams.get('tab') === 'Completed' ? 'Completed' : 'Pending')
   const { isOwner } = useAuth()
   const [groupedSessions, setGroupedSessions] = useState<GroupedSaleSession[]>([])
+  // Buyer Summary needs the pending invoices whichever tab is open
+  const [pendingSessions, setPendingSessions] = useState<GroupedSaleSession[]>([])
   const [advanceTransactions, setAdvanceTransactions] = useState<BuyerAdvanceTransaction[]>([])
   const [oldBalancesList, setOldBalancesList] = useState<BuyerOldBalance[]>([])
   const [allBuyersList, setAllBuyersList] = useState<{ name: string; name_te?: string | null }[]>([])
@@ -139,10 +142,14 @@ export function SalesPayments() {
     setOldBalancesList(obRes.data)
     setLedgerTableMissing(advRes.tableMissing || obRes.tableMissing)
 
-    const { data } = await supabase
-      .from('sales')
-      .select('id, date, total_amount, advance, payment_status, buyer_name, partial_payment, payment_date, payment_history')
-      .order('date', { ascending: false })
+    const { data } = await fetchAllRows((from, to) =>
+      supabase
+        .from('sales')
+        .select('id, date, total_amount, advance, payment_status, buyer_name, partial_payment, payment_date, payment_history', { count: 'exact' })
+        .order('date', { ascending: false })
+        .order('id')
+        .range(from, to)
+    )
 
     if (data) {
       let pendingSum = 0
@@ -333,6 +340,7 @@ export function SalesPayments() {
       setOverallCompleted(completedSum)
       setOverallAdvance(activeAdvanceSum)
 
+      setPendingSessions(pendingSessions)
       if (activeTab === 'Pending') {
         setGroupedSessions(pendingSessions)
       } else {
@@ -2554,7 +2562,7 @@ export function SalesPayments() {
                 <tbody>
                   {allBuyersList.map(b => {
                     const ob = oldBalanceByBuyer.get(b.name) || 0
-                    const pendingSess = groupedSessions.find(s => (s.raw_buyer_name || s.buyer_name) === b.name && s.status !== 'Completed')
+                    const pendingSess = pendingSessions.find(s => (s.raw_buyer_name || s.buyer_name) === b.name)
                     const currentRem = pendingSess ? Math.max(0, Number((pendingSess.overallTotal - (pendingSess.advance || 0)).toFixed(2))) : 0
                     const totalOut = Number((ob + currentRem).toFixed(2))
                     const buyerTxs = advanceTransactions.filter(tx => tx.buyer_name === b.name)

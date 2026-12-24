@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { fetchAllRows } from "@/lib/fetchAllRows"
 
 export type AdvanceTransactionType = "received" | "applied" | "reversal" | "refund"
 
@@ -64,17 +65,16 @@ export const computeAvailableAdvance = (transactions: BuyerAdvanceTransaction[])
 export const fetchBuyerAdvanceTransactions = async (
   buyerName?: string
 ): Promise<{ data: BuyerAdvanceTransaction[]; tableMissing: boolean }> => {
-  let query = supabase
-    .from("buyer_advance_transactions")
-    .select("*")
-    .order("transaction_date", { ascending: false })
-    .order("created_at", { ascending: false })
-
-  if (buyerName && buyerName.trim()) {
-    query = query.eq("buyer_name", buyerName.trim())
-  }
-
-  const { data, error } = await query
+  const { data, error } = await fetchAllRows((from, to) => {
+    const query = supabase
+      .from("buyer_advance_transactions")
+      .select("*", { count: "exact" })
+      .order("transaction_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to)
+    return buyerName && buyerName.trim() ? query.eq("buyer_name", buyerName.trim()) : query
+  })
   if (error) {
     if (isMissingLedgerTableError(error)) {
       return { data: [], tableMissing: true }
@@ -147,17 +147,16 @@ export const getSaleAppliedAdvanceNet = async (saleId: string): Promise<number> 
 export const fetchBuyerOldBalances = async (
   buyerName?: string
 ): Promise<{ data: BuyerOldBalance[]; tableMissing: boolean }> => {
-  let query = supabase
-    .from("buyer_old_balances")
-    .select("*")
-    .order("entry_date", { ascending: false })
-    .order("created_at", { ascending: false })
-
-  if (buyerName && buyerName.trim()) {
-    query = query.eq("buyer_name", buyerName.trim())
-  }
-
-  const { data, error } = await query
+  const { data, error } = await fetchAllRows((from, to) => {
+    const query = supabase
+      .from("buyer_old_balances")
+      .select("*", { count: "exact" })
+      .order("entry_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to)
+    return buyerName && buyerName.trim() ? query.eq("buyer_name", buyerName.trim()) : query
+  })
   if (error) {
     if (isMissingLedgerTableError(error)) {
       return { data: [], tableMissing: true }

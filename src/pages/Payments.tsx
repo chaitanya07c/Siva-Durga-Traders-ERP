@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
+import { fetchAllRows } from "@/lib/fetchAllRows"
 import { useAuth } from "@/lib/auth"
 import { Printer, Download, Share2, CheckCircle2, Eye, Clock, Search, Wallet, Trash2, Edit2, Plus } from "lucide-react"
 import { toast } from "sonner"
@@ -81,10 +82,14 @@ export function Payments() {
   }
 
   const loadSessions = async () => {
-    const { data } = await supabase
-      .from('purchases')
-      .select('id, date, grand_total, advance, payment_status, shop_id, shops(name, name_te, type), session_id, session_partial_payment, payment_date, payment_history')
-      .order('date', { ascending: false })
+    const { data } = await fetchAllRows((from, to) =>
+      supabase
+        .from('purchases')
+        .select('id, date, grand_total, advance, payment_status, shop_id, shops(name, name_te, type), session_id, session_partial_payment, payment_date, payment_history', { count: 'exact' })
+        .order('date', { ascending: false })
+        .order('id')
+        .range(from, to)
+    )
 
     if (data) {
       // Calculate overall pending, completed amounts, and active advance given

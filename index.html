@@ -5,6 +5,10 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // Use the theme chosen in Settings before anything is drawn
+      if (localStorage.getItem("app_theme") === "dark") document.documentElement.classList.add("dark")
+    </script>
     <title>siva-durga-traders</title>
   </head>
   <body>

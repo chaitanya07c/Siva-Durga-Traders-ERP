@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { fetchAllRows } from "@/lib/fetchAllRows"
 import { totalReceivedOnBills } from "@/lib/buyerLedger"
 import type { PaymentHistoryEntry, Sale } from "@/types/database"
 
@@ -41,7 +42,9 @@ export const groupFigures = (invoices: GroupInvoice[]) => {
 }
 
 const fetchBuyerInvoices = async (buyerName: string): Promise<GroupInvoice[]> => {
-  const { data, error } = await supabase.from("sales").select(GROUP_COLUMNS).eq("buyer_name", buyerName)
+  const { data, error } = await fetchAllRows((from, to) =>
+    supabase.from("sales").select(GROUP_COLUMNS, { count: "exact" }).eq("buyer_name", buyerName).order("id").range(from, to)
+  )
   if (error) throw error
   return data as GroupInvoice[]
 }

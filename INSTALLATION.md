@@ -103,6 +103,7 @@ If the app already has your records in it, **do not run `seed.sql`**.
 2. If Sales Payments says that the advance and old balance tables are not yet created, run [`supabase/advances_and_old_balances.sql`](supabase/advances_and_old_balances.sql).
 3. If the database has no login yet, create the logins, run `allow_people.sql`, publish the app, check that the owner can sign in, and then run [`supabase/lock.sql`](supabase/lock.sql).
 4. Run `lock.sql` again whenever a new table is added. It changes access only, not records.
+5. If the database has no daily backup yet, run [`supabase/backups.sql`](supabase/backups.sql) after `lock.sql`.
 
 ## If something goes wrong
 

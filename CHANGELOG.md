@@ -5,6 +5,7 @@
 This section was put together in December 2026 by comparing the app's code with the 1.0.0 notes and guides. Exact dates are not given, and some items listed as "Not covered in the 1.0.0 notes" may already have been in 1.0.0. The app's Settings screen still shows v1.0.0.
 
 ### Added
+- **Backups:** the database copies all business records every night, and the owner can save a copy with Settings > Data Backup > Download Backup. See `BACKUP_AND_RESTORE.md` and `supabase/backups.sql`.
 - **Login:** people must sign in, and only owners can delete. The database gives records only to people on its access list. See `allow_people.sql` and `lock.sql`.
 - **Top search bar:** finds shops, buyers, workers, purchase bills and sales bills by typing or voice, in English and Telugu, and opens the matching screen.
 - **Business logo** in the app header, the browser tab and all PDFs.
@@ -50,20 +51,14 @@ This section was put together in December 2026 by comparing the app's code with 
 - **Additional Paid** in Edit Invoice is saved.
 - Editing or deleting a payment in Payment History now takes the advance on the invoices into account.
 - **Dates between midnight and 5:30 AM** are today's date, not the previous day's.
-
-### Known problems
-Found while checking the guides against the app. None of these are fixed yet.
-
-**Can lose records or show wrong money**
-
-**Does not work as expected**
-- Print Report on the Stock screen does nothing.
-- Print on the Workers calendar and salary sheet downloads a PDF instead of printing.
-- The eye button in Completed Loading does nothing.
-- Save Bill on a Loading card opens the right tab but does not select the shop, except for Wine shops.
-- After Another Shop Bill on the Local Shops tab, 4 of the 11 items are missing until you switch tabs.
-- Buyer Summary shows current bills only when opened from the Pending Payments tab.
-- The dark theme is lost when the page is refreshed.
+- Print Report on the Stock screen, and Print on the Workers calendar and salary sheet, open the page for printing.
+- The eye button in Completed Loading shows the loading and, when the bill number matches, its purchase bill.
+- Save Bill on a Loading card selects the shop for every shop type.
+- All 11 Local Shop items stay after Another Shop Bill.
+- Buyer Summary shows current bills from every tab.
+- The dark theme is kept after a refresh.
+- Labels on the Loading screen and a few other places showed code words such as `pendingLoading`. They now have proper English and Telugu text.
+- Stock, Reports, Dashboard, Workers, Expenses, Completed Loading and both payment screens load every record. Before, totals would have become too low once a list passed 1,000 records.
 
 ## [1.0.0] - 2026-07-15
 

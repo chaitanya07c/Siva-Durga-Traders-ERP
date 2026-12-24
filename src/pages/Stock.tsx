@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
+import { fetchAllRows } from "@/lib/fetchAllRows"
 import { Calendar, Boxes, TrendingUp, AlertCircle, Info, Download, FileSpreadsheet, Printer } from "lucide-react"
 import { useOutletContext } from "react-router-dom"
 import { t } from "@/lib/i18n"
@@ -155,9 +156,13 @@ export function Stock() {
       })
       setShopUnitsMap(combinedUnits)
 
-      const { data: allPurchaseItems } = await supabase
-        .from('purchase_items')
-        .select('item_name, quantity, purchase_id, purchases(date), materials(name)')
+      const { data: allPurchaseItems } = await fetchAllRows((from, to) =>
+        supabase
+          .from('purchase_items')
+          .select('item_name, quantity, purchase_id, purchases(date), materials(name)', { count: 'exact' })
+          .order('id')
+          .range(from, to)
+      )
 
       const overallMap: Record<string, number> = {}
       const itemSet = new Set<string>(DEFAULT_PURCHASE_CATEGORIES)
@@ -222,9 +227,13 @@ export function Stock() {
       const { data: matsData } = await supabase.from('materials').select('*')
       if (matsData) setMaterialsList(matsData)
 
-      const { data: allSales } = await supabase
-        .from('sales')
-        .select('date, items')
+      const { data: allSales } = await fetchAllRows((from, to) =>
+        supabase
+          .from('sales')
+          .select('date, items', { count: 'exact' })
+          .order('id')
+          .range(from, to)
+      )
 
       const overallMap: Record<string, number> = {}
       const itemSet = new Set<string>()
@@ -401,6 +410,7 @@ export function Stock() {
       doc.save(filename)
     } else if (action === 'print') {
       doc.autoPrint()
+      window.open(doc.output('bloburl'), '_blank')
     }
   }
 

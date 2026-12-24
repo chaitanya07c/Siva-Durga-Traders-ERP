@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
+import { fetchAllRows } from "@/lib/fetchAllRows"
 import type { Shop, CompletedLoading as CompletedLoadingType } from "@/types/database"
 import { CheckCircle, XCircle, FileText, Store, Search, Printer, Download, Eye, Clock } from "lucide-react"
 import { toast } from "sonner"
@@ -7,6 +8,7 @@ import { useNavigate, useOutletContext } from "react-router-dom"
 import { t } from "@/lib/i18n"
 import { generateTablePDF } from "@/lib/pdfTemplate"
 import { formatDate, toLocalDateString } from "@/lib/utils"
+import { CompletedLoadingDetails } from "@/components/CompletedLoadingDetails"
 
 export function Loading() {
   const { lang } = useOutletContext<{ lang: "en" | "te" }>()
@@ -20,6 +22,8 @@ export function Loading() {
   const [loadings, setLoadings] = useState<CompletedLoadingType[]>([])
   const [completedLoading, setCompletedLoading] = useState(true)
   
+  const [viewLoading, setViewLoading] = useState<CompletedLoadingType | null>(null)
+
   // Completed Filters
   const [search, setSearch] = useState("")
   const [dateFilter, setDateFilter] = useState("")
@@ -50,7 +54,14 @@ export function Loading() {
 
   const fetchCompletedLoadings = async () => {
     setCompletedLoading(true)
-    const { data, error } = await supabase.from('completed_loadings').select('*, shops(name, name_te)').order('completed_at', { ascending: false })
+    const { data, error } = await fetchAllRows((from, to) =>
+      supabase
+        .from('completed_loadings')
+        .select('*, shops(name, name_te)', { count: 'exact' })
+        .order('completed_at', { ascending: false })
+        .order('id')
+        .range(from, to)
+    )
     if (error) {
       toast.error("Failed to fetch completed loadings")
     } else {
@@ -323,7 +334,12 @@ export function Loading() {
                         <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-semibold">{t("completed", lang)}</span>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <button className="text-blue-600 hover:bg-blue-50 p-1.5 rounded-md" title="View Bill">
+                        <button
+                          onClick={() => setViewLoading(row)}
+                          className="text-blue-600 hover:bg-blue-50 p-1.5 rounded-md"
+                          title={t("viewDetails", lang)}
+                          aria-label={t("viewDetails", lang)}
+                        >
                           <Eye className="w-4 h-4" />
                         </button>
                       </td>
@@ -334,9 +350,15 @@ export function Loading() {
             </div>
           </div>
         </div>
-      )}      {/* Complete Loading Modal */}
+      )}
+
+      {viewLoading && (
+        <CompletedLoadingDetails loading={viewLoading} lang={lang} onClose={() => setViewLoading(null)} />
+      )}
+
+      {/* Complete Loading Modal */}
       {completeModal && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+        <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
           <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
             <div className="p-5 border-b bg-slate-50">
               <h2 className="text-xl font-bold text-center">{t("completeLoading", lang)}</h2>

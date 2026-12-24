@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
+import { fetchAllRows } from "@/lib/fetchAllRows"
 import { useAuth } from "@/lib/auth"
 import type { Employee, Attendance as AttendanceType } from "@/types/database"
 import { Users, Calendar as CalendarIcon, ClipboardList, Plus, Edit2, Trash2, IndianRupee, Download, Printer, FileSpreadsheet, Search } from "lucide-react"
@@ -61,7 +62,15 @@ export function Workers() {
   const fetchMonthAttendance = async () => {
     const start = getStartOfMonthString(currentMonth)
     const end = getEndOfMonthString(currentMonth)
-    const { data } = await supabase.from('attendance').select('*').gte('date', start).lte('date', end)
+    const { data } = await fetchAllRows((from, to) =>
+      supabase
+        .from('attendance')
+        .select('*', { count: 'exact' })
+        .gte('date', start)
+        .lte('date', end)
+        .order('id')
+        .range(from, to)
+    )
     if (data) setAttendance(data)
   }
 
@@ -101,7 +110,16 @@ export function Workers() {
     if (!confirm(lang === 'te' ? "ఈ పనిమనిషిని తొలగించాలనుకుంటున్నారా?" : "Delete this worker?")) return
     try {
       const { data: empData } = await supabase.from('employees').select('*').eq('id', id).single()
-      const { data: attData } = await supabase.from('attendance').select('*').eq('employee_id', id)
+      const { data: attData, error: attError } = await fetchAllRows((from, to) =>
+        supabase
+          .from('attendance')
+          .select('*', { count: 'exact' })
+          .eq('employee_id', id)
+          .order('id')
+          .range(from, to)
+      )
+      // Without the attendance the Recycle Bin copy would be incomplete, so delete nothing.
+      if (attError) throw attError
       if (empData) {
         await addToRecycleBin({
           id: crypto.randomUUID(),
@@ -167,7 +185,7 @@ export function Workers() {
   const ladiesList = filteredEmployees.filter(e => (e.gender || '').toLowerCase() === 'ladies')
 
   // --- EXPORTS FOR CALENDAR ---
-  const exportCalendarPDF = () => {
+  const exportCalendarPDF = (action: 'download' | 'print') => {
     const monthName = currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })
     const dayCols = Array.from({ length: daysInMonth }, (_, i) => String(i + 1))
     const head = [['S.No.', 'Employee Name', 'Gender', ...dayCols, 'P', 'A', 'H']]
@@ -206,7 +224,7 @@ export function Workers() {
       orientation: 'landscape',
       tableHead: head,
       tableBody: body
-    }, 'download')
+    }, action)
   }
 
   const exportCalendarExcel = () => {
@@ -261,7 +279,7 @@ export function Workers() {
   }
 
   // --- EXPORTS FOR SALARY SHEET ---
-  const exportSalaryPDF = () => {
+  const exportSalaryPDF = (action: 'download' | 'print') => {
     const monthName = currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })
     const head = [['S.No.', 'Employee Name', 'Gender', 'Daily Salary', 'Present', 'Half Day', 'Absent', 'Salary Payable']]
     
@@ -310,7 +328,7 @@ export function Workers() {
       metadata: [`Month: ${monthName}`],
       tableHead: head,
       tableBody: body
-    }, 'download')
+    }, action)
   }
 
   const exportSalaryExcel = () => {
@@ -641,13 +659,13 @@ export function Workers() {
 
               {/* Exports */}
               <div className="flex gap-2">
-                <button onClick={exportCalendarPDF} className="bg-red-600 hover:bg-red-700 text-white px-3.5 py-2 rounded-xl text-xs flex items-center font-semibold shadow-sm transition-colors">
+                <button onClick={() => exportCalendarPDF('download')} className="bg-red-600 hover:bg-red-700 text-white px-3.5 py-2 rounded-xl text-xs flex items-center font-semibold shadow-sm transition-colors">
                   <Download className="w-4 h-4 mr-1.5" /> PDF
                 </button>
                 <button onClick={exportCalendarExcel} className="bg-green-600 hover:bg-green-700 text-white px-3.5 py-2 rounded-xl text-xs flex items-center font-semibold shadow-sm transition-colors">
                   <FileSpreadsheet className="w-4 h-4 mr-1.5" /> Excel
                 </button>
-                <button onClick={() => exportCalendarPDF()} className="border border-slate-300 bg-card hover:bg-muted px-3.5 py-2 rounded-xl text-xs flex items-center font-semibold shadow-sm transition-colors">
+                <button onClick={() => exportCalendarPDF('print')} className="border border-slate-300 bg-card hover:bg-muted px-3.5 py-2 rounded-xl text-xs flex items-center font-semibold shadow-sm transition-colors">
                   <Printer className="w-4 h-4 mr-1.5" /> Print
                 </button>
               </div>
@@ -837,13 +855,13 @@ export function Workers() {
               </div>
 
               <div className="flex gap-2">
-                <button onClick={exportSalaryPDF} className="bg-red-600 hover:bg-red-700 text-white px-3.5 py-2 rounded-xl text-xs flex items-center font-semibold shadow-sm transition-colors">
+                <button onClick={() => exportSalaryPDF('download')} className="bg-red-600 hover:bg-red-700 text-white px-3.5 py-2 rounded-xl text-xs flex items-center font-semibold shadow-sm transition-colors">
                   <Download className="w-4 h-4 mr-1.5" /> PDF
                 </button>
                 <button onClick={exportSalaryExcel} className="bg-green-600 hover:bg-green-700 text-white px-3.5 py-2 rounded-xl text-xs flex items-center font-semibold shadow-sm transition-colors">
                   <FileSpreadsheet className="w-4 h-4 mr-1.5" /> Excel
                 </button>
-                <button onClick={() => exportSalaryPDF()} className="border border-slate-300 bg-card hover:bg-muted px-3.5 py-2 rounded-xl text-xs flex items-center font-semibold shadow-sm transition-colors">
+                <button onClick={() => exportSalaryPDF('print')} className="border border-slate-300 bg-card hover:bg-muted px-3.5 py-2 rounded-xl text-xs flex items-center font-semibold shadow-sm transition-colors">
                   <Printer className="w-4 h-4 mr-1.5" /> Print
                 </button>
               </div>
