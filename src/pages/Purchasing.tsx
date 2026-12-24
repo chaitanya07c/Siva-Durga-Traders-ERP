@@ -6,7 +6,7 @@ import { useSearchParams, useOutletContext } from "react-router-dom"
 import { generateCombinedPDF, shareWhatsApp, buildCurrentSession } from "@/lib/pdfUtils"
 import { Printer, Download, Share2, Save, StoreIcon, CheckCircle2, Search, Mic } from "lucide-react"
 import { t } from "@/lib/i18n"
-import { getItemUnit } from "@/lib/utils"
+import { getItemUnit, toLocalDateString } from "@/lib/utils"
 import { NOT_DELETED_SHOP } from "@/lib/shops"
 
 const WINE_FIXED_ITEMS = ["Beer", "L.C.'s", "Full's", "Atta", "Plastic", "Nibe Box", "Beer Box"]
@@ -86,7 +86,7 @@ export function Purchasing() {
     recognition.start()
   }
   
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0])
+  const [date, setDate] = useState(toLocalDateString())
   const [items, setItems] = useState<LineItem[]>([])
   const [previousBalance, setPreviousBalance] = useState(0)
   const [advance, setAdvance] = useState(0)

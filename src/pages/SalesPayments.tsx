@@ -16,9 +16,21 @@ import type { GroupedSaleSession, SalesBillBreakdown, SalesBillFormat } from "@/
 import { BillFormatSelector } from "@/components/BillFormatSelector"
 import { useOutletContext, useSearchParams } from "react-router-dom"
 import { t } from "@/lib/i18n"
-import { formatDate, formatVehicleNumber, isValidVehicleNumber, isValidDriverName, isValidDriverPhone } from "@/lib/utils"
-import { addToRecycleBin } from "@/lib/recycleBin"
+import { formatDate, formatVehicleNumber, isValidVehicleNumber, isValidDriverName, isValidDriverPhone, toLocalDateString } from "@/lib/utils"
+import { deleteSalesInvoice, PartlySavedError } from "@/lib/deletions"
 import {
+  changePaidTotal,
+  closePaidInvoices,
+  fetchInvoicesById,
+  findSharedInvoices,
+  groupFigures,
+  paidEntries,
+  planInvoiceEdit,
+  reopenInvoices,
+  sumPaid,
+} from "@/lib/invoiceGroups"
+import {
+  APPLIED_IN_PAYMENT_REMARK,
   computeAvailableAdvance,
   fetchBuyerAdvanceTransactions,
   fetchBuyerOldBalances,
@@ -49,14 +61,14 @@ export function SalesPayments() {
   const [recordAdvanceModalOpen, setRecordAdvanceModalOpen] = useState(false)
   const [advBuyerName, setAdvBuyerName] = useState("")
   const [advAmountInput, setAdvAmountInput] = useState<number>(0)
-  const [advDateInput, setAdvDateInput] = useState(new Date().toISOString().split('T')[0])
+  const [advDateInput, setAdvDateInput] = useState(toLocalDateString())
   const [advRemarksInput, setAdvRemarksInput] = useState("")
   const [oldBalanceModalOpen, setOldBalanceModalOpen] = useState(false)
   const [editingOldBalance, setEditingOldBalance] = useState<BuyerOldBalance | null>(null)
   const [obBuyerName, setObBuyerName] = useState("")
   const [obAmountInput, setObAmountInput] = useState<number>(0)
   const [obPayInput, setObPayInput] = useState<number>(0)
-  const [obDateInput, setObDateInput] = useState(new Date().toISOString().split('T')[0])
+  const [obDateInput, setObDateInput] = useState(toLocalDateString())
   const [obRemarksInput, setObRemarksInput] = useState("")
   const [buyerSummaryOpen, setBuyerSummaryOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState(searchParams.get("q") ?? "")
@@ -346,7 +358,7 @@ export function SalesPayments() {
     setSavingPayment(true)
     const undo: UndoStep[] = []
     try {
-      const today = new Date().toISOString().split('T')[0]
+      const today = toLocalDateString()
       const rawBuyer = paymentModal.raw_buyer_name || paymentModal.buyer_name
       const existingReceived = Number(paymentModal.advance || 0)
       const typedAdvance = existingReceived > 0 ? 0 : Math.max(0, Number(advanceInputAmount || 0))
@@ -413,7 +425,8 @@ export function SalesPayments() {
         .from('sales')
         .update({
           payment_status: newStatus,
-          partial_payment: newTotalPaid,
+          // An advance alone is already in `advance`
+          partial_payment: updatedHistory.length > 0 ? newTotalPaid : 0,
           payment_date: today,
           payment_history: updatedHistory
         })
@@ -445,7 +458,7 @@ export function SalesPayments() {
       }
 
       if (split.appliedToBills > 0) {
-        await recordAdvance("applied", split.appliedToBills, paymentModal.bill_ids[0] || null, "Advance applied in Sales Payments")
+        await recordAdvance("applied", split.appliedToBills, paymentModal.bill_ids[0] || null, APPLIED_IN_PAYMENT_REMARK)
       }
       if (split.newAdvance > 0) {
         await recordAdvance("received", split.newAdvance, null, "Advance received from overpayment")
@@ -527,17 +540,19 @@ export function SalesPayments() {
 
       // Sort by date and recalculate running balances
       rawHistory.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+      // Advances are kept on the invoices, not in the payment history
+      const billsAdvance = detailsModal.bills.reduce((sum, b) => sum + Number(b.advance || 0), 0)
       let cumulative = 0
       const overallTotal = Number(session.overallTotal || 0)
       const recalculatedHistory = rawHistory.map((h) => {
         cumulative += Number(h.amount || 0)
         return {
           ...h,
-          remainingBalance: Math.max(0, Number((overallTotal - cumulative).toFixed(2))),
+          remainingBalance: Math.max(0, Number((overallTotal - billsAdvance - cumulative).toFixed(2))),
         }
       })
 
-      const newTotalPaid = Math.min(overallTotal, cumulative)
+      const newTotalPaid = Math.min(overallTotal, Number((billsAdvance + cumulative).toFixed(2)))
       const newRemaining = Math.max(0, Number((overallTotal - newTotalPaid).toFixed(2)))
       const newStatus: 'Pending' | 'Partial Payment' | 'Completed' =
         newRemaining === 0 ? 'Completed' : (newTotalPaid > 0 ? 'Partial Payment' : 'Pending')
@@ -549,7 +564,7 @@ export function SalesPayments() {
         .from('sales')
         .update({
           payment_history: recalculatedHistory,
-          partial_payment: newTotalPaid,
+          partial_payment: recalculatedHistory.length > 0 ? newTotalPaid : 0,
           payment_status: newStatus,
           payment_date: latestDate,
         })
@@ -586,17 +601,19 @@ export function SalesPayments() {
 
     try {
       rawHistory.splice(idx, 1)
+      // Advances are kept on the invoices, not in the payment history
+      const billsAdvance = detailsModal.bills.reduce((sum, b) => sum + Number(b.advance || 0), 0)
       let cumulative = 0
       const overallTotal = Number(session.overallTotal || 0)
       const recalculatedHistory = rawHistory.map((h) => {
         cumulative += Number(h.amount || 0)
         return {
           ...h,
-          remainingBalance: Math.max(0, Number((overallTotal - cumulative).toFixed(2))),
+          remainingBalance: Math.max(0, Number((overallTotal - billsAdvance - cumulative).toFixed(2))),
         }
       })
 
-      const newTotalPaid = Math.min(overallTotal, cumulative)
+      const newTotalPaid = Math.min(overallTotal, Number((billsAdvance + cumulative).toFixed(2)))
       const newRemaining = Math.max(0, Number((overallTotal - newTotalPaid).toFixed(2)))
       const newStatus: 'Pending' | 'Partial Payment' | 'Completed' =
         newRemaining === 0 ? 'Completed' : (newTotalPaid > 0 ? 'Partial Payment' : 'Pending')
@@ -608,7 +625,7 @@ export function SalesPayments() {
         .from('sales')
         .update({
           payment_history: recalculatedHistory,
-          partial_payment: newTotalPaid,
+          partial_payment: recalculatedHistory.length > 0 ? newTotalPaid : 0,
           payment_status: newStatus,
           payment_date: latestDate,
         })
@@ -653,7 +670,7 @@ export function SalesPayments() {
     setEditInvoiceDriverPhone(bill.driverPhone || "")
     setEditInvoiceRemarks(bill.remarks || "")
     setEditInvoiceAdvance(bill.advance || 0)
-    setEditInvoicePartialPayment(bill.partial_payment || 0)
+    setEditInvoicePartialPayment(sumPaid(paidEntries(bill.payment_history)))
     setEditInvoiceItems(bill.items.map(item => ({ ...item })))
     setEditInvoiceAdditionalExpenses(Array.isArray(bill.additionalExpenses) ? bill.additionalExpenses.map(e => ({ name: e.name, amount: Number(e.amount || 0) })) : [])
   }
@@ -721,6 +738,38 @@ export function SalesPayments() {
       const advVal = Number(editInvoiceAdvance || 0)
       const formattedVehicle = editInvoiceVehicleNumber.trim() ? formatVehicleNumber(editInvoiceVehicleNumber) : null
 
+      const invoiceId = editingInvoice.id!
+      const { data: sale, error: saleError } = await supabase.from('sales').select('*').eq('id', invoiceId).single()
+      if (saleError) throw saleError
+      const shared = await findSharedInvoices(sale, sale.buyer_name)
+
+      // Payments cover all of the buyer's pending invoices, so a change goes to each one that holds them
+      const newPaid = Math.max(0, Number(editInvoicePartialPayment || 0))
+      const oldPaid = sumPaid(paidEntries(sale.payment_history))
+      const others = await fetchInvoicesById((detailsModal?.session.bill_ids || []).filter(id => id !== invoiceId))
+      const group = [{ ...sale, total_amount: totalAmount, advance: advVal }, ...others]
+      const { total, history } = groupFigures(group)
+      const advances = group.reduce((sum, i) => sum + Number(i.advance || 0), 0)
+      const balance = Number((total - advances - sumPaid(history) - (newPaid - oldPaid)).toFixed(2))
+      if (newPaid > oldPaid && balance < 0) return toast.error(t("paidMoreThanDue", lang))
+
+      const change = newPaid === oldPaid
+        ? null
+        : changePaidTotal(sale.payment_history || [], newPaid, toLocalDateString(), balance)
+      if (newPaid !== oldPaid && !change) return toast.error(t("paidIsUsedAdvance", lang))
+      const payment_history = change ? change.apply(sale.payment_history) : (sale.payment_history || [])
+
+      const edited = {
+        id: invoiceId,
+        total_amount: totalAmount,
+        advance: advVal,
+        payment_status: sale.payment_status,
+        partial_payment: newPaid > 0 ? Number((advVal + newPaid).toFixed(2)) : 0,
+        payment_history,
+      }
+      const { status, reopen } = planInvoiceEdit(
+        sale, edited, change ? shared.map(i => ({ ...i, payment_history: change.apply(i.payment_history) })) : shared, false)
+
       const updatePayload: any = {
         date: editInvoiceDate,
         vehicle_number: formattedVehicle,
@@ -729,8 +778,9 @@ export function SalesPayments() {
         total_amount: totalAmount,
         advance: advVal,
         remarks: editInvoiceRemarks,
-        partial_payment: editingInvoice.partial_payment || 0,
-        payment_status: editingInvoice.payment_status || 'Pending',
+        partial_payment: edited.partial_payment,
+        payment_status: status,
+        payment_history,
         items: {
           ...itemsJson,
           ...(formattedExpenses.length > 0 ? { _additional_expenses: formattedExpenses } : {})
@@ -751,103 +801,67 @@ export function SalesPayments() {
 
       if (error) throw error
 
+      if (change) {
+        for (const other of shared) {
+          const { error: sharedError } = await supabase
+            .from('sales')
+            .update({ payment_history: change.apply(other.payment_history) })
+            .eq('id', other.id)
+          if (sharedError) throw sharedError
+        }
+      }
+      await reopenInvoices(reopen)
+      await closePaidInvoices(sale.buyer_name)
+
       toast.success("Sales Invoice updated successfully!")
       setEditingInvoice(null)
-
       await loadSessions()
-
-      if (detailsModal) {
-        const { data: updatedSales } = await supabase
-          .from('sales')
-          .select('total_amount')
-          .in('id', detailsModal.session.bill_ids)
-
-        const newOverallTotal = updatedSales?.reduce((sum, s) => sum + s.total_amount, 0) || 0
-
-        const updatedSession = {
-          ...detailsModal.session,
-          overallTotal: newOverallTotal
-        }
-
-        const bills = await fetchSalesBillBreakdowns(updatedSession, lang)
-        setDetailsModal({ session: updatedSession, bills })
-      }
+      if (detailsModal) await refreshDetails(detailsModal.session, detailsModal.session.bill_ids)
     } catch (err: any) {
       toast.error(err.message || "Failed to update invoice")
     }
   }
 
+  /** Shows the open details window again with the saved amounts */
+  const refreshDetails = async (session: GroupedSaleSession, billIds: string[]) => {
+    const invoices = await fetchInvoicesById(billIds)
+    const { total, received, due, history } = groupFigures(invoices)
+    const updatedSession: GroupedSaleSession = {
+      ...session,
+      bill_ids: billIds,
+      billsCount: billIds.length,
+      overallTotal: total,
+      advance: Math.min(total, received),
+      partial_payment: Math.min(total, received),
+      status: invoices.every(i => i.payment_status === 'Completed') || (due === 0 && received > 0)
+        ? 'Completed'
+        : (received > 0 ? 'Partial Payment' : 'Pending'),
+      payment_history: history.map(h => ({ ...h, remarks: h.remarks ?? undefined })),
+    }
+    const bills = await fetchSalesBillBreakdowns(updatedSession, lang)
+    setDetailsModal({ session: updatedSession, bills })
+  }
+
   const handleConfirmDeleteSalesBill = async () => {
-    if (!deletingSalesBill) return
-    const billToDelete = deletingSalesBill
+    if (!deletingSalesBill?.id) return
+    const billId = deletingSalesBill.id
     setDeletingSalesBill(null)
 
     try {
-      // 1. Fetch full sale record and sale_items
-      const { data: saleData } = await supabase
-        .from('sales')
-        .select('*')
-        .eq('id', billToDelete.id)
-        .single()
+      const { returnedAdvance } = await deleteSalesInvoice(billId, detailsModal?.session.buyer_name)
+      toast.success(returnedAdvance > 0
+        ? `Invoice moved to Recycle Bin! ₹${formatInr(returnedAdvance)} ${t("advanceReturned", lang)}`
+        : "Invoice moved to Recycle Bin!")
 
-      const { data: itemsData } = await supabase
-        .from('sale_items')
-        .select('*')
-        .eq('sale_id', billToDelete.id)
-
-      if (!saleData) throw new Error("Sale record not found")
-
-      // 2. Add to Recycle Bin
-      const buyerName = detailsModal?.session.buyer_name || saleData.buyer_name || 'Buyer'
-      await addToRecycleBin({
-        id: crypto.randomUUID(),
-        type: 'sale_bill',
-        item_id: billToDelete.id || saleData.id || '',
-        title: `Invoice #${billToDelete.invoiceNumber || 'N/A'} - ${buyerName}`,
-        shop_name: buyerName,
-        bill_number: String(billToDelete.invoiceNumber || ''),
-        amount: billToDelete.grandTotal,
-        data: {
-          sale: saleData,
-          sale_items: itemsData || []
-        },
-        deleted_at: new Date().toISOString()
-      })
-
-      // 3. Delete sale_items and sales row from Supabase
-      await supabase.from('sale_items').delete().eq('sale_id', billToDelete.id)
-      await supabase.from('sales').delete().eq('id', billToDelete.id)
-
-      toast.success("Invoice moved to Recycle Bin!")
-
-      // 4. Reload main list & cards
       await loadSessions()
 
-      // 5. Update or close detailsModal
       if (detailsModal) {
-        const remainingBillIds = detailsModal.session.bill_ids.filter(id => id !== billToDelete.id)
-        if (remainingBillIds.length === 0) {
-          setDetailsModal(null)
-        } else {
-          const { data: remainingSales } = await supabase
-            .from('sales')
-            .select('total_amount')
-            .in('id', remainingBillIds)
-
-          const newOverallTotal = remainingSales?.reduce((sum, s) => sum + Number(s.total_amount || 0), 0) || 0
-
-          const updatedSession = {
-            ...detailsModal.session,
-            overallTotal: newOverallTotal,
-            bill_ids: remainingBillIds
-          }
-
-          const bills = await fetchSalesBillBreakdowns(updatedSession, lang)
-          setDetailsModal({ session: updatedSession, bills })
-        }
+        const remainingBillIds = detailsModal.session.bill_ids.filter(id => id !== billId)
+        if (remainingBillIds.length === 0) setDetailsModal(null)
+        else await refreshDetails(detailsModal.session, remainingBillIds)
       }
     } catch (err: any) {
-      toast.error(err.message || "Failed to delete invoice")
+      toast.error(err instanceof PartlySavedError ? t("changePartlySaved", lang) : (err.message || "Failed to delete invoice"))
     }
   }
 
@@ -911,7 +925,7 @@ export function SalesPayments() {
     if (!obBuyerName.trim()) return toast.error("Please select a buyer")
     if (Number(obAmountInput) < 0 || Number(obPayInput) < 0) return toast.error("Amounts cannot be negative")
     try {
-      const today = obDateInput || new Date().toISOString().split('T')[0]
+      const today = obDateInput || toLocalDateString()
       if (editingOldBalance) {
         const newOrig = Number(obAmountInput)
         const addPay = Number(obPayInput || 0)
@@ -2099,6 +2113,7 @@ export function SalesPayments() {
                     onChange={e => setEditInvoicePartialPayment(Number(e.target.value))} 
                     placeholder="0.00" 
                   />
+                  <p className="text-[10px] text-muted-foreground mt-1">{t("additionalPaidHint", lang)}</p>
                 </div>
               </div>
 
@@ -2544,7 +2559,7 @@ export function SalesPayments() {
                     const totalOut = Number((ob + currentRem).toFixed(2))
                     const buyerTxs = advanceTransactions.filter(tx => tx.buyer_name === b.name)
                     const advReceived = buyerTxs.filter(tx => tx.transaction_type === "received").reduce((s, tx) => s + Number(tx.amount || 0), 0)
-                    const advApplied = buyerTxs.filter(tx => tx.transaction_type === "applied").reduce((s, tx) => s + Number(tx.amount || 0), 0)
+                    const advApplied = buyerTxs.reduce((s, tx) => s + (tx.transaction_type === "applied" ? Number(tx.amount || 0) : tx.transaction_type === "reversal" ? -Number(tx.amount || 0) : 0), 0)
                     const availAdv = computeAvailableAdvance(buyerTxs)
                     const paymentsRec = pendingSess ? Number(pendingSess.advance || 0) : 0
                     if (ob === 0 && currentRem === 0 && availAdv === 0 && advReceived === 0) return null

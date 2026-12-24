@@ -214,6 +214,14 @@ const translations = {
     savedAsAdvance: "saved as advance.",
     oldBalanceStillDue: "Old balance still due:",
     previousBalanceHint: "From the saved old balance. Use Add Old Balance to change it.",
+    changePartlySaved: "The connection failed and part of this change may be saved. Check the records before trying again.",
+    confirmDeleteItem: "Delete this item? Old bills keep their lines. You can restore the item from the Recycle Bin for 30 days.",
+    confirmJoinBuyerRecords: "There are already invoices, advances or an old balance under this name. If you continue, the two buyers' records will be joined. Continue?",
+    buyerNameTaken: "Another buyer already has this name.",
+    advanceReturned: "returned to the buyer's saved advance.",
+    additionalPaidHint: "Payments received on this buyer's invoices, without the advance.",
+    paidIsUsedAdvance: "Part of this amount is saved advance that was used. It cannot be reduced here.",
+    paidMoreThanDue: "This is more than the buyer owes on these invoices. Use Receive Payment for extra money.",
     paymentPartlySaved: "The connection failed and part of this payment may be saved. Check this buyer before trying again."
   },
   te: {
@@ -431,6 +439,14 @@ const translations = {
     savedAsAdvance: "అడ్వాన్స్‌గా సేవ్ అయింది.",
     oldBalanceStillDue: "ఇంకా రావాల్సిన పాత బ్యాలెన్స్:",
     previousBalanceHint: "సేవ్ చేసిన పాత బ్యాలెన్స్ నుండి. మార్చడానికి 'పాత బ్యాలెన్స్ జోడించండి' వాడండి.",
+    changePartlySaved: "కనెక్షన్ విఫలమైంది. ఈ మార్పులో కొంత సేవ్ అయి ఉండవచ్చు. మళ్లీ ప్రయత్నించే ముందు రికార్డులు చూడండి.",
+    confirmDeleteItem: "ఈ ఐటమ్‌ను తొలగించాలా? పాత బిల్లులలో ఇది అలాగే ఉంటుంది. 30 రోజుల వరకు రీసైకిల్ బిన్ నుండి తిరిగి తీసుకురావచ్చు.",
+    confirmJoinBuyerRecords: "ఈ పేరుతో ఇప్పటికే ఇన్వాయిస్‌లు, అడ్వాన్స్ లేదా పాత బ్యాలెన్స్ ఉన్నాయి. కొనసాగితే ఇద్దరి రికార్డులు కలిసిపోతాయి. కొనసాగించాలా?",
+    buyerNameTaken: "ఈ పేరుతో మరో కొనుగోలుదారు ఇప్పటికే ఉన్నారు.",
+    advanceReturned: "కొనుగోలుదారు అడ్వాన్స్‌కు తిరిగి జమ అయింది.",
+    additionalPaidHint: "ఈ కొనుగోలుదారు ఇన్వాయిస్‌లపై వచ్చిన చెల్లింపులు, అడ్వాన్స్ కాకుండా.",
+    paidIsUsedAdvance: "ఈ మొత్తంలో కొంత వాడిన అడ్వాన్స్. దీన్ని ఇక్కడ తగ్గించలేరు.",
+    paidMoreThanDue: "ఇది ఈ ఇన్వాయిస్‌లపై రావాల్సిన దానికంటే ఎక్కువ. అదనపు డబ్బుకు 'చెల్లింపు స్వీకరించు' వాడండి.",
     paymentPartlySaved: "కనెక్షన్ విఫలమైంది. ఈ చెల్లింపులో కొంత సేవ్ అయి ఉండవచ్చు. మళ్లీ ప్రయత్నించే ముందు ఈ కొనుగోలుదారుని చూడండి."
   }
 }

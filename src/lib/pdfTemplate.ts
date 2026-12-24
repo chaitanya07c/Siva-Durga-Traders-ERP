@@ -1,7 +1,7 @@
 import jsPDF from "jspdf"
 import autoTable from "jspdf-autotable"
 import { toast } from "sonner"
-import { formatDate, getItemUnit } from "./utils"
+import { formatDate, getItemUnit, toLocalDateString } from "./utils"
 import { drawPdfLogo, PDF_HEADER_TEXT_X } from "./pdfLogo"
 
 const formatInr = (value: number) => new Intl.NumberFormat('en-IN').format(value)
@@ -377,7 +377,7 @@ export const generateProfessionalPDF = async (
     }
 
     const rows: SummaryRow[] = []
-    const effectiveDateStr = data.paymentSummary.paymentDate || data.paymentSummary.completedDate || (paymentHistory.length > 0 ? paymentHistory[paymentHistory.length - 1].date : new Date().toISOString().split('T')[0])
+    const effectiveDateStr = data.paymentSummary.paymentDate || data.paymentSummary.completedDate || (paymentHistory.length > 0 ? paymentHistory[paymentHistory.length - 1].date : toLocalDateString())
 
     if (isCompleted) {
       // 1. COMPLETED

@@ -16,7 +16,7 @@ import type { GroupedSession, BillBreakdown } from "@/lib/pdfUtils"
 import type { Shop } from "@/types/database"
 import { useOutletContext, useSearchParams } from "react-router-dom"
 import { t } from "@/lib/i18n"
-import { formatDate, getItemUnit, STANDARD_UNIT_OPTIONS, getCombinableShops } from "@/lib/utils"
+import { formatDate, getItemUnit, STANDARD_UNIT_OPTIONS, getCombinableShops, toLocalDateString } from "@/lib/utils"
 
 const formatInr = (value: number) => new Intl.NumberFormat('en-IN').format(value)
 
@@ -362,7 +362,7 @@ export function Payments() {
   const handleSavePaymentWithHistory = async (isFinalComplete: boolean = false) => {
     if (!paymentModal) return
     try {
-      const today = new Date().toISOString().split('T')[0]
+      const today = toLocalDateString()
       const overallTotal = Number(paymentModal.overallTotal || 0)
       
       const existingHistory = (paymentModal.payment_history || []).filter((h: any) => h && Number(h.amount) > 0 && h.remarks !== "Advance Payment")

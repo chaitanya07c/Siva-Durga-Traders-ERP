@@ -30,14 +30,13 @@ This manual is for shop staff. It explains every screen in the app, in the same 
 - **Microphone:** in the top search bar, Shop Details and Purchasing, tap the microphone in the search box and say the name. This works only in some browsers.
 - **Print:** the bill opens in a new tab. If nothing opens, allow pop-ups for this app in your browser.
 - **Share via WhatsApp:** on most phones, a share list opens and you choose WhatsApp. If your browser cannot do this, the PDF is downloaded. Attach it in WhatsApp yourself.
-- **Dates:** before 5:30 in the morning, the app may fill in yesterday's date on bills. Check the date before you save.
 
 ### Take care when deleting
 
 - **Only the owner can delete or restore records.** Other people do not see the delete buttons.
 - **Deleting a shop keeps its bills.** The shop disappears from the lists, but its purchase bills and loading records stay. You can restore the shop from the Recycle Bin for 30 days.
-- **Do not delete a sales item that has been used in bills.** Its lines can disappear from old purchase bills, and they do not come back.
-- **Do not change the name of a buyer who has invoices, an advance or an old balance.** Those records stay under the old name.
+- **Deleting a sales item keeps old bills.** Its lines stay on old purchase bills.
+- **You can change a buyer's name.** The buyer's invoices, advances and old balance move to the new name.
 - Advances and old balances are deleted at once. They do not go to the Recycle Bin.
 
 ---
@@ -236,10 +235,7 @@ The money is used in this order: the pending invoices first, then the old balanc
 
 To keep the old balance out of a payment, enter 0 in **Previous Balance**. Extra money is then saved as an advance.
 
-> **Be careful with these two things:**
->
-> 1. **Complete Payment** marks all the buyer's pending invoices as fully paid, even if you typed a smaller amount. It does not clear the old balance unless you type enough money for both.
-> 2. **After a part payment on two or more invoices, do not edit those invoices in Sales.** One of them can be marked Completed by mistake, and Total Due becomes too low. Use **View Details > Edit** in Sales Payments instead.
+> **Be careful:** **Complete Payment** marks all the buyer's pending invoices as fully paid, even if you typed a smaller amount. It does not clear the old balance unless you type enough money for both.
 
 ### Record an advance
 
@@ -272,11 +268,13 @@ Open the **Pending Payments** tab, then click **Buyer Summary**. It shows each b
 
 Click **View Details** next to the buyer.
 
-- **Edit** next to an invoice: change the date, vehicle, driver, quantities, rates, expenses, advance or remarks. The **Additional Paid** box there does not save.
+- **Edit** next to an invoice: change the date, vehicle, driver, quantities, rates, expenses, advance, payments or remarks. **Additional Paid** is the money received on the buyer's invoices, without the advance. It covers all the invoices that were paid together.
 - **Delete** next to an invoice: moves it to the Recycle Bin.
 - **Edit** or **Delete** in **Payment History:** corrects a payment you entered wrongly.
 
-If you delete an invoice that used a saved advance, the advance does not come back by itself. Go to **Advance Payments**, find the line marked **applied** for that invoice, and delete it. The buyer's advance then goes back up.
+If you delete an invoice that used a saved advance, the advance goes back to the buyer by itself. Do not delete the **applied** line in **Advance Payments** as well, or the advance is given back twice.
+
+If the buyer has already paid more than the invoices that are left, record the extra money with [Record Advance](#record-an-advance).
 
 ### Send a bill to the buyer
 
@@ -410,7 +408,7 @@ The list of items you can choose in a sales invoice.
 2. Enter the name, category, quantity type and default cost.
 3. Click **Add Item** or **Save Changes**.
 
-Do not delete an item that has been used in bills. See [Take care when deleting](#take-care-when-deleting).
+If you delete an item that has been used in bills, the old bills keep it.
 
 ### Recycle Bin
 

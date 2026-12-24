@@ -505,7 +505,7 @@ export function Expenses() {
     generateTablePDF({
       title: "EXPENSES REPORT",
       subHeader: lang === 'te' ? "విస్సాకోడేరు బ్రిడ్జ్ దగ్గర, భీమవరం[534201]." : "NEAR VISSAKODERU BRIDGE, BHIMAVARAM[534201].",
-      filename: `Expenses_${new Date().toISOString().split('T')[0]}.pdf`,
+      filename: `Expenses_${toLocalDateString()}.pdf`,
       metadata,
       tableHead: head,
       tableBody: body

@@ -1,4 +1,6 @@
 import { supabase } from '@/lib/supabase'
+import { APPLIED_IN_PAYMENT_REMARK, recordAdvanceTransaction } from '@/lib/buyerLedger'
+import { toLocalDateString } from '@/lib/utils'
 
 export type RecycleBinItem = {
   id: string
@@ -120,14 +122,49 @@ export const restoreFromRecycleBin = async (id: string): Promise<boolean> => {
       const { error: purchaseErr } = await supabase.from('purchases').insert([purchase])
       if (purchaseErr) throw purchaseErr
       if (purchase_items && purchase_items.length > 0) {
-        await supabase.from('purchase_items').insert(purchase_items)
+        const { data: mats, error: matsErr } = await supabase.from('materials').select('id, name')
+        const nameById = new Map((mats || []).map(m => [m.id, m.name]))
+        // An item deleted since then must not stop its bill lines from coming back
+        const lines = purchase_items.map((line: any) => ({
+          ...line,
+          material_id: nameById.has(line.material_id) ? line.material_id : null,
+        }))
+        const { error: linesErr } = matsErr ? { error: matsErr } : await supabase.from('purchase_items').insert(lines)
+        if (linesErr) {
+          await supabase.from('purchases').delete().eq('id', purchase.id)
+          throw linesErr
+        }
       }
     }
   } else if (type === 'sale_bill' || type === 'sale') {
-    const { sale, sale_items } = data || {}
+    const { sale, sale_items, returned_advance, returned_from_payment } = data || {}
     if (sale) {
       const { error: saleErr } = await supabase.from('sales').insert([sale])
       if (saleErr) throw saleErr
+      // The advance was given back when the invoice was deleted, so use it again
+      const inPayment = Number(returned_from_payment || 0)
+      const usedAgain: [number, string][] = [
+        [Number(returned_advance || 0) - inPayment, 'Invoice restored'],
+        [inPayment, APPLIED_IN_PAYMENT_REMARK],
+      ]
+      try {
+        for (const [amount, remarks] of usedAgain) {
+          if (amount <= 0) continue
+          await recordAdvanceTransaction({
+            buyer_name: sale.buyer_name,
+            transaction_type: 'applied',
+            amount,
+            transaction_date: toLocalDateString(),
+            sale_id: sale.id,
+            invoice_number: sale.invoice_number,
+            remarks,
+          })
+        }
+      } catch (err) {
+        await supabase.from('buyer_advance_transactions').delete().eq('sale_id', sale.id)
+        await supabase.from('sales').delete().eq('id', sale.id)
+        throw err
+      }
       if (sale_items && sale_items.length > 0) {
         await supabase.from('sale_items').insert(sale_items)
       }
@@ -169,10 +206,18 @@ export const restoreFromRecycleBin = async (id: string): Promise<boolean> => {
       if (error) throw error
     }
   } else if (type === 'material') {
-    const { material } = data || {}
+    const { material, detached } = data || {}
     if (material) {
       const { error } = await supabase.from('materials').insert([material])
       if (error) throw error
+      // Link the old bill lines to the item again
+      for (const [table, ids] of Object.entries((detached || {}) as Record<string, string[]>)) {
+        for (let i = 0; i < ids.length; i += 100) {
+          const { error: linkErr } = await supabase
+            .from(table).update({ material_id: material.id }).in('id', ids.slice(i, i + 100)).is('material_id', null)
+          if (linkErr) console.error('Could not link bill lines to the restored item:', linkErr)
+        }
+      }
     }
   } else if (type === 'loading') {
     const { loading } = data || {}

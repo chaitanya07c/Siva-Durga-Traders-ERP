@@ -6,10 +6,12 @@ import { Save, Banknote, List, ChevronDown, Plus, Edit2, Trash2, Search, X, Prin
 import { toast } from "sonner"
 import { useOutletContext } from "react-router-dom"
 import { t } from "@/lib/i18n"
-import { formatVehicleNumber, isValidVehicleNumber, isValidDriverName, isValidDriverPhone, getItemUnit } from "@/lib/utils"
+import { formatVehicleNumber, isValidVehicleNumber, isValidDriverName, isValidDriverPhone, getItemUnit, toLocalDateString } from "@/lib/utils"
 import { generateSalesCombinedPDF, shareSalesWhatsApp } from "@/lib/salesPdfUtils"
 import type { GroupedSaleSession } from "@/lib/salesPdfUtils"
 import { addToRecycleBin } from "@/lib/recycleBin"
+import { buyerNameHasRecords, updateBuyer } from "@/lib/buyers"
+import { closePaidInvoices, findSharedInvoices, paidEntries, planInvoiceEdit, reopenInvoices, sumPaid } from "@/lib/invoiceGroups"
 import {
   computeAvailableAdvance,
   fetchBuyerAdvanceTransactions,
@@ -51,7 +53,7 @@ export function Sales() {
   const [editingSaleId, setEditingSaleId] = useState<string | null>(null)
   const [editingInvoiceNumber, setEditingInvoiceNumber] = useState<string | null>(null)
 
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0])
+  const [date, setDate] = useState(toLocalDateString())
   const [factoryName, setFactoryName] = useState("")
   const [vehicleNumber, setVehicleNumber] = useState("")
   const [driverName, setDriverName] = useState("")
@@ -60,6 +62,7 @@ export function Sales() {
   const [advance, setAdvance] = useState<number>(0)
   const [availableBuyerAdvance, setAvailableBuyerAdvance] = useState<number>(0)
   const [appliedAdvance, setAppliedAdvance] = useState<number>(0)
+  const [editingOriginalBuyer, setEditingOriginalBuyer] = useState("")
   const [originalAppliedAdvance, setOriginalAppliedAdvance] = useState<number>(0)
 
   const [loading, setLoading] = useState(false)
@@ -146,11 +149,20 @@ export function Sales() {
         mobile: cleanMobile || null 
       }
       if (editingBuyer) {
-        await supabase.from('buyers').update(payload).eq('id', editingBuyer.id)
+        const renamed = payload.name !== editingBuyer.name
+        if (renamed && await buyerNameHasRecords(payload.name) && !confirm(t("confirmJoinBuyerRecords", lang))) return
+        const failed = await updateBuyer(editingBuyer.id, editingBuyer.name, payload)
+        if (failed) {
+          if (!failed.undone) throw new Error(t("changePartlySaved", lang))
+          throw (failed.error as any)?.code === '23505' ? new Error(t("buyerNameTaken", lang)) : failed.error
+        }
         toast.success(t("successUpdate", lang))
-        if (factoryName === editingBuyer.name) setFactoryName(buyerFormName.trim())
+        if (factoryName === editingBuyer.name) setFactoryName(payload.name)
+        if (editingOriginalBuyer === editingBuyer.name) setEditingOriginalBuyer(payload.name)
+        if (renamed) loadSales()
       } else {
-        await supabase.from('buyers').insert([payload])
+        const { error } = await supabase.from('buyers').insert([payload])
+        if (error) throw error.code === '23505' ? new Error(t("buyerNameTaken", lang)) : error
         toast.success(t("successSave", lang))
       }
       setBuyerFormName("")
@@ -299,7 +311,7 @@ export function Sales() {
     }
 
     const appliedAdvNum = Number(appliedAdvance || 0)
-    const maxAllowedAdv = editingSaleId
+    const maxAllowedAdv = editingSaleId && editingOriginalBuyer === factoryName
       ? Number((availableBuyerAdvance + originalAppliedAdvance).toFixed(2))
       : availableBuyerAdvance
     if (appliedAdvNum < 0) {
@@ -329,24 +341,16 @@ export function Sales() {
 
       if (editingSaleId) {
         // Update existing sale
-        const { data: existingSale } = await supabase.from('sales').select('*').eq('id', editingSaleId).single()
-        
-        let paymentStatus = existingSale?.payment_status || 'Pending'
-        let paymentHistory = Array.isArray(existingSale?.payment_history) ? [...existingSale.payment_history] : []
-        const historyPaid = paymentHistory.reduce(
-          (sum: number, h: any) => (h?.remarks === "Advance Payment" ? sum : sum + Number(h?.amount || 0)), 0)
-        // partial_payment already includes the advance that was on the invoice
-        const partialPay = historyPaid > 0
-          ? historyPaid
-          : Math.max(0, Number(existingSale?.partial_payment || 0) - Number(existingSale?.advance || 0))
-        const totalPaidSoFar = Number((advanceNumber + partialPay).toFixed(2))
+        const { data: existingSale, error: existingErr } = await supabase.from('sales').select('*').eq('id', editingSaleId).single()
+        if (existingErr) throw existingErr
 
-        if (totalPaidSoFar >= grandTotal && grandTotal > 0) {
-          paymentStatus = 'Completed'
-        } else if (totalPaidSoFar > 0) {
-          paymentStatus = 'Partial Payment'
-        } else {
-          paymentStatus = 'Pending'
+        const oldBuyer = existingSale.buyer_name || ''
+        const buyerChanged = oldBuyer !== factoryName
+        const shared = await findSharedInvoices(existingSale, oldBuyer)
+        let paymentHistory = Array.isArray(existingSale.payment_history) ? [...existingSale.payment_history] : []
+        if (buyerChanged && shared.length > 0) {
+          // These payments belong to the old buyer's other invoices
+          paymentHistory = paymentHistory.filter((h: any) => h?.remarks === "Advance Payment")
         }
 
         // If payment history has advance, update it
@@ -367,6 +371,17 @@ export function Sales() {
           }]
         }
 
+        const paidOnGroup = sumPaid(paidEntries(paymentHistory))
+        const edited = {
+          id: editingSaleId,
+          total_amount: grandTotal,
+          advance: advanceNumber,
+          payment_status: existingSale.payment_status,
+          partial_payment: paidOnGroup > 0 ? Number((advanceNumber + paidOnGroup).toFixed(2)) : 0,
+          payment_history: paymentHistory,
+        }
+        const { status: paymentStatus, reopen } = planInvoiceEdit(existingSale, edited, shared, buyerChanged)
+
         const updatePayload: any = {
           date,
           buyer_name: factoryName,
@@ -376,6 +391,7 @@ export function Sales() {
           total_amount: grandTotal,
           advance: advanceNumber,
           payment_status: paymentStatus,
+          partial_payment: edited.partial_payment,
           payment_history: paymentHistory,
           remarks,
           items: {
@@ -398,28 +414,30 @@ export function Sales() {
 
         if (updateErr) throw updateErr
 
-        const advDelta = Number((Number(appliedAdvance || 0) - originalAppliedAdvance).toFixed(2))
-        if (advDelta > 0) {
-          await recordAdvanceTransaction({
-            buyer_name: factoryName,
-            transaction_type: "applied",
-            amount: advDelta,
+        await reopenInvoices(reopen)
+
+        const recordChange = (buyer: string, transaction_type: "applied" | "reversal", amount: number, remarks: string) =>
+          recordAdvanceTransaction({
+            buyer_name: buyer,
+            transaction_type,
+            amount,
             transaction_date: date,
             sale_id: editingSaleId,
             invoice_number: editingInvoiceNumber,
-            remarks: "Additional advance applied on invoice edit",
+            remarks,
           })
-        } else if (advDelta < 0) {
-          await recordAdvanceTransaction({
-            buyer_name: factoryName,
-            transaction_type: "reversal",
-            amount: Math.abs(advDelta),
-            transaction_date: date,
-            sale_id: editingSaleId,
-            invoice_number: editingInvoiceNumber,
-            remarks: "Advance reversed on invoice edit",
-          })
+        const newApplied = Number(appliedAdvance || 0)
+        if (buyerChanged) {
+          // Each buyer's saved advance is their own
+          if (originalAppliedAdvance > 0) await recordChange(oldBuyer, "reversal", originalAppliedAdvance, "Advance returned, invoice moved to another buyer")
+          if (newApplied > 0) await recordChange(factoryName, "applied", newApplied, "Applied to sales invoice")
+          await closePaidInvoices(oldBuyer)
+        } else {
+          const advDelta = Number((newApplied - originalAppliedAdvance).toFixed(2))
+          if (advDelta > 0) await recordChange(factoryName, "applied", advDelta, "Additional advance applied on invoice edit")
+          else if (advDelta < 0) await recordChange(factoryName, "reversal", Math.abs(advDelta), "Advance reversed on invoice edit")
         }
+        await closePaidInvoices(factoryName)
         setOriginalAppliedAdvance(Number(appliedAdvance || 0))
         await loadBuyerAdvance(factoryName)
 
@@ -510,7 +528,8 @@ export function Sales() {
     setEditingSaleId(sale.id)
     setEditingInvoiceNumber(sale.invoice_number || null)
     setFactoryName(sale.buyer_name || "")
-    setDate(sale.date || new Date().toISOString().split('T')[0])
+    setEditingOriginalBuyer(sale.buyer_name || "")
+    setDate(sale.date || toLocalDateString())
     setVehicleNumber(sale.vehicle_number || "")
     setDriverName(sale.driver_name || "")
     setDriverPhone(sale.driver_phone || "")

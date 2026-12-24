@@ -6,7 +6,7 @@ import { toast } from "sonner"
 import { useNavigate, useOutletContext } from "react-router-dom"
 import { t } from "@/lib/i18n"
 import { generateTablePDF } from "@/lib/pdfTemplate"
-import { formatDate } from "@/lib/utils"
+import { formatDate, toLocalDateString } from "@/lib/utils"
 
 export function Loading() {
   const { lang } = useOutletContext<{ lang: "en" | "te" }>()
@@ -91,7 +91,7 @@ export function Loading() {
         shop_id: completeModal.id,
         shop_name: completeModal.name,
         shop_type: completeModal.type,
-        loading_date: new Date().toISOString().split('T')[0],
+        loading_date: toLocalDateString(),
         purchase_bill_number: finalBill,
         purchase_amount: amount
       }])

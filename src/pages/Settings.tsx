@@ -6,7 +6,8 @@ import type { Material } from "@/types/database"
 import { toast } from "sonner"
 import { useOutletContext } from "react-router-dom"
 import { t } from "@/lib/i18n"
-import { getRecycleBinItems, restoreFromRecycleBin, deletePermanentlyFromRecycleBin, addToRecycleBin, type RecycleBinItem } from "@/lib/recycleBin"
+import { getRecycleBinItems, restoreFromRecycleBin, deletePermanentlyFromRecycleBin, type RecycleBinItem } from "@/lib/recycleBin"
+import { deleteMaterial, PartlySavedError } from "@/lib/deletions"
 import { formatDate, getDefaultSalesUnit } from "@/lib/utils"
 
 const formatInr = (val: number) => new Intl.NumberFormat('en-IN').format(val)
@@ -136,25 +137,13 @@ export function Settings() {
   }
 
   const handleDeleteItem = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete ${name}?`)) return
+    if (!confirm(`${name}: ${t("confirmDeleteItem", lang)}`)) return
     try {
-      const { data: matData } = await supabase.from('materials').select('*').eq('id', id).single()
-      if (matData) {
-        await addToRecycleBin({
-          id: crypto.randomUUID(),
-          type: 'material',
-          item_id: matData.id,
-          title: `Item: ${matData.name}`,
-          amount: Number(matData.default_cost || 0),
-          data: { material: matData },
-          deleted_at: new Date().toISOString()
-        })
-      }
-      await supabase.from('materials').delete().eq('id', id)
+      await deleteMaterial(id)
       toast.success("Item moved to Recycle Bin!")
       loadMaterials()
     } catch (err: any) {
-      toast.error(err.message || "Error deleting item")
+      toast.error(err instanceof PartlySavedError ? t("changePartlySaved", lang) : (err.message || "Error deleting item"))
     }
   }
 

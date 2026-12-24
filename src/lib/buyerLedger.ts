@@ -113,25 +113,36 @@ export const recordAdvanceTransaction = async (payload: {
   return data as BuyerAdvanceTransaction
 }
 
-export const getSaleAppliedAdvanceNet = async (saleId: string): Promise<number> => {
+/** Remark that marks a saved advance used in Receive Payment. It is part of payment_history, not of the invoice's advance. */
+export const APPLIED_IN_PAYMENT_REMARK = "Advance applied in Sales Payments"
+
+export type AppliedAdvance = Pick<BuyerAdvanceTransaction, "id" | "transaction_type" | "amount"> & { usedInPayment: boolean }
+
+export const fetchSaleAppliedAdvances = async (saleId: string): Promise<AppliedAdvance[]> => {
   const { data, error } = await supabase
     .from("buyer_advance_transactions")
-    .select("transaction_type, amount")
+    .select("id, transaction_type, amount, remarks")
     .eq("sale_id", saleId)
 
   if (error) {
-    if (isMissingLedgerTableError(error)) return 0
+    if (isMissingLedgerTableError(error)) return []
     throw error
   }
+  return (data || []).map(({ remarks, ...tx }) => ({ ...tx, usedInPayment: remarks === APPLIED_IN_PAYMENT_REMARK }))
+}
 
+export const netAppliedAdvance = (applied: AppliedAdvance[]): number => {
   let net = 0
-  for (const row of data || []) {
-    const amt = Number(row.amount || 0)
-    if (row.transaction_type === "applied") net += amt
-    else if (row.transaction_type === "reversal") net -= amt
+  for (const tx of applied) {
+    if (tx.transaction_type === "applied") net += Number(tx.amount || 0)
+    else if (tx.transaction_type === "reversal") net -= Number(tx.amount || 0)
   }
   return Math.max(0, Number(net.toFixed(2)))
 }
+
+/** Saved advance that is included in the invoice's own advance */
+export const getSaleAppliedAdvanceNet = async (saleId: string): Promise<number> =>
+  netAppliedAdvance((await fetchSaleAppliedAdvances(saleId)).filter(tx => !tx.usedInPayment))
 
 export const fetchBuyerOldBalances = async (
   buyerName?: string

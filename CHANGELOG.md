@@ -43,15 +43,18 @@ This section was put together in December 2026 by comparing the app's code with 
 - **A payment equal to the advance** already on the buyer's invoices is now counted.
 - **An old balance can be collected in Receive Payment.** Money goes to the pending invoices first, then to the old balance, and only the rest is saved as an advance.
 - Tapping Save Payment twice no longer records extra money twice. If saving fails part way, the changes are taken back.
+- **Editing a part-paid invoice** no longer marks it Completed by mistake. Payments are compared with all the invoices they cover, not with one invoice.
+- **Deleting a sales invoice** gives the saved advance used on it back to the buyer. Restoring the invoice uses the advance again.
+- **Changing a buyer's name** moves the buyer's invoices, advances and old balance to the new name.
+- **Deleting a sales item** keeps its lines on old purchase bills. Restoring a purchase bill also works after one of its items was deleted.
+- **Additional Paid** in Edit Invoice is saved.
+- Editing or deleting a payment in Payment History now takes the advance on the invoices into account.
+- **Dates between midnight and 5:30 AM** are today's date, not the previous day's.
 
 ### Known problems
 Found while checking the guides against the app. None of these are fixed yet.
 
 **Can lose records or show wrong money**
-- Deleting an item under Settings > Sales Items also removes that item's lines from old purchase bills. The Recycle Bin does not bring those lines back.
-- When a buyer has made a part payment on two or more pending invoices, editing one of those invoices in **Sales** can mark it Completed by mistake. The buyer's Total Due then becomes too low.
-- Deleting a sales invoice does not return the advance that was used on it.
-- Changing a buyer's name does not move the buyer's invoices, advances and old balance to the new name.
 
 **Does not work as expected**
 - Print Report on the Stock screen does nothing.
@@ -59,10 +62,8 @@ Found while checking the guides against the app. None of these are fixed yet.
 - The eye button in Completed Loading does nothing.
 - Save Bill on a Loading card opens the right tab but does not select the shop, except for Wine shops.
 - After Another Shop Bill on the Local Shops tab, 4 of the 11 items are missing until you switch tabs.
-- Additional Paid in the Edit Invoice window is not saved.
 - Buyer Summary shows current bills only when opened from the Pending Payments tab.
 - The dark theme is lost when the page is refreshed.
-- Between midnight and 5:30 AM, new bills and payments are given the previous day's date.
 
 ## [1.0.0] - 2026-07-15
 

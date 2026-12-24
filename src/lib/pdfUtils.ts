@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase"
 import type { Shop } from "@/types/database"
 import { toast } from "sonner"
-import { formatDate, getItemUnit, getCombinableShops } from "./utils"
+import { formatDate, getItemUnit, getCombinableShops, toLocalDateString } from "./utils"
 
 import { formatQuantity, generateProfessionalPDF, type PDFDocumentData } from "./pdfTemplate"
 export { formatQuantity }
@@ -557,7 +557,7 @@ export const generateCombinedGroupPDF = async (
 
     const latestDateFromBills = reconstructedBills.map(b => b.payment_date).filter(Boolean).sort((a, b) => new Date(b!).getTime() - new Date(a!).getTime())[0]
     const latestDateFromHistory = paymentHistory.length > 0 ? paymentHistory[paymentHistory.length - 1].date : null
-    const effectivePaymentDate = latestDateFromBills || latestDateFromHistory || _date || new Date().toISOString().split('T')[0]
+    const effectivePaymentDate = latestDateFromBills || latestDateFromHistory || _date || toLocalDateString()
 
     // Fallback for legacy bills without payment_history JSONB
     if (paymentHistory.length === 0) {
