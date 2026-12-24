@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
+import { totalReceivedOnBills } from "@/lib/buyerLedger"
 import { formatDate, formatFilenameDate, getItemUnit } from "./utils"
 
 import {
@@ -204,10 +205,9 @@ export const generateSalesCombinedPDF = async (
 
     const historyList = Array.from(historyMap.values()).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
     const totalActualPayments = historyList.reduce((sum, h) => sum + Number(h.amount || 0), 0)
-    const additionalPayments = totalActualPayments > 0 ? totalActualPayments : (session.partial_payment || 0)
     const sessionAdvance = Number(session.advance || 0)
     const billAdvance = bills.reduce((sum, b) => sum + Number(b.advance || 0), 0)
-    const totalPaid = Math.max(sessionAdvance, totalActualPayments > 0 ? (sessionAdvance > totalActualPayments ? sessionAdvance : totalActualPayments) : (billAdvance + additionalPayments))
+    const totalPaid = Math.max(sessionAdvance, totalReceivedOnBills(billAdvance, totalActualPayments, session.partial_payment))
     const balance = Math.max(0, Number((session.overallTotal - totalPaid).toFixed(2)))
 
     let paymentStatus = "Pending"

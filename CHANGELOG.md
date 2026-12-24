@@ -37,15 +37,19 @@ This section was put together in December 2026 by comparing the app's code with 
 - Corrected the setup guide: file names, key name, Node.js version, the advance and old balance step, and how to go online.
 - Rewrote the user manual to cover all 12 screens.
 
+### Fixed
+- **Deleting a shop keeps its bills.** The shop is hidden and goes to the Recycle Bin. Its purchase bills and loading records stay, and restoring the shop brings it back with them. Shops are now marked `Deleted` in the `status` column instead of being removed, because the database deletes a shop's bills together with its row. No database change is needed.
+- **An advance typed in Receive Payment is counted once.** It is divided over the buyer's pending invoices, oldest first. Editing that invoice in Sales, or printing it, no longer counts the advance a second time.
+- **A payment equal to the advance** already on the buyer's invoices is now counted.
+- **An old balance can be collected in Receive Payment.** Money goes to the pending invoices first, then to the old balance, and only the rest is saved as an advance.
+- Tapping Save Payment twice no longer records extra money twice. If saving fails part way, the changes are taken back.
+
 ### Known problems
 Found while checking the guides against the app. None of these are fixed yet.
 
 **Can lose records or show wrong money**
-- Deleting a shop also permanently deletes all its purchase bills and loading records. The Recycle Bin brings back only the shop.
 - Deleting an item under Settings > Sales Items also removes that item's lines from old purchase bills. The Recycle Bin does not bring those lines back.
-- In Receive Payment, typing an amount in **Advance** for a buyer with two or more pending invoices counts the amount once for each invoice.
-- If a later payment is exactly equal to the advance already on the buyer's bills, the app counts only one of them, so the buyer still appears to owe that amount.
-- The Receive Payment window includes the old balance in the amount shown, but paying it there does not reduce the old balance. The extra money is saved as an advance.
+- When a buyer has made a part payment on two or more pending invoices, editing one of those invoices in **Sales** can mark it Completed by mistake. The buyer's Total Due then becomes too low.
 - Deleting a sales invoice does not return the advance that was used on it.
 - Changing a buyer's name does not move the buyer's invoices, advances and old balance to the new name.
 

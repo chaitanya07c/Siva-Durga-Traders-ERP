@@ -135,8 +135,17 @@ export const restoreFromRecycleBin = async (id: string): Promise<boolean> => {
   } else if (type === 'shop') {
     const { shop } = data || {}
     if (shop) {
-      const { error } = await supabase.from('shops').insert([shop])
-      if (error) throw error
+      // A deleted shop is normally only hidden, so show it again. Older entries need the row put back.
+      const { data: shown, error: showErr } = await supabase
+        .from('shops')
+        .update({ status: shop.status || 'Active', marked_for_loading: !!shop.marked_for_loading })
+        .eq('id', shop.id)
+        .select('id')
+      if (showErr) throw showErr
+      if (!shown?.length) {
+        const { error } = await supabase.from('shops').insert([shop])
+        if (error) throw error
+      }
     }
   } else if (type === 'worker' || type === 'employee') {
     const { employee, attendance } = data || {}

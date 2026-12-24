@@ -3,6 +3,8 @@ import { supabase } from "@/lib/supabase"
 import { IndianRupee, Store, CreditCard, Users, Calendar, Wallet } from "lucide-react"
 import { useOutletContext } from "react-router-dom"
 import { t } from "@/lib/i18n"
+import { totalReceivedOnBills } from "@/lib/buyerLedger"
+import { NOT_DELETED_SHOP } from "@/lib/shops"
 import { toLocalDateString, getStartOfMonthString, getEndOfMonthString, getMsUntilNextMidnight } from "@/lib/utils"
 
 const formatInr = (value: number) => {
@@ -94,7 +96,7 @@ export function Dashboard() {
     const endOfMonth = getEndOfMonthString(now)
 
     // 1. Total Shops
-    const { count: shopCount } = await supabase.from('shops').select('*', { count: 'exact', head: true })
+    const { count: shopCount } = await supabase.from('shops').select('*', { count: 'exact', head: true }).or(NOT_DELETED_SHOP)
     
     // 2. Today's Purchases
     const { data: purchases } = await supabase.from('purchases').select('grand_total').eq('date', today)
@@ -244,8 +246,7 @@ export function Dashboard() {
 
     salesPendingMap.forEach(grp => {
       const historyPaid = grp.payment_history.reduce((sum, h) => sum + Number(h.amount || 0), 0)
-      const actualPaid = historyPaid > 0 ? historyPaid : (grp.partial_payment || 0)
-      const totalPaid = grp.advance > 0 && grp.advance !== actualPaid ? grp.advance + actualPaid : Math.max(grp.advance, actualPaid)
+      const totalPaid = totalReceivedOnBills(grp.advance, historyPaid, grp.partial_payment)
       const rem = Math.max(0, Number((grp.overallTotal - totalPaid).toFixed(2)))
 
       if (rem === 0) {

@@ -35,7 +35,7 @@ This manual is for shop staff. It explains every screen in the app, in the same 
 ### Take care when deleting
 
 - **Only the owner can delete or restore records.** Other people do not see the delete buttons.
-- **Do not delete a shop that has bills.** All its purchase bills and loading records are deleted with it, and restoring the shop does not bring them back.
+- **Deleting a shop keeps its bills.** The shop disappears from the lists, but its purchase bills and loading records stay. You can restore the shop from the Recycle Bin for 30 days.
 - **Do not delete a sales item that has been used in bills.** Its lines can disappear from old purchase bills, and they do not come back.
 - **Do not change the name of a buyer who has invoices, an advance or an old balance.** Those records stay under the old name.
 - Advances and old balances are deleted at once. They do not go to the Recycle Bin.
@@ -85,7 +85,7 @@ If one owner has several shops, open one of them and find **Combined Bills Confi
 
 - **Tomorrow Loading:** puts the shop on tomorrow's loading list. It changes to **Added**. Click again to remove it.
 - **Clock button:** shows the shop's past purchase bills.
-- **Bin button:** deletes the shop **and all its bills**. See [Take care when deleting](#take-care-when-deleting).
+- **Bin button:** deletes the shop. Its bills are kept. See [Take care when deleting](#take-care-when-deleting).
 
 ---
 
@@ -232,14 +232,14 @@ There are three tabs: **Pending Payments**, **Completed Payments** and **Advance
 4. Click **Save Payment** if the buyer still owes money. Click **Complete Payment** only if everything is paid.
 5. Check the buyer's **Total Due** after saving.
 
-> **Be careful with these four things:**
->
-> 1. **Complete Payment** marks all the buyer's pending invoices as fully paid, even if you typed a smaller amount.
-> 2. **Leave the Advance box empty.** If the buyer has two or more invoices, an amount typed there is counted more than once. Enter today's money in the payment box.
-> 3. **Do not collect an old balance here.** The window shows it in the balance, but paying it here does not reduce it. See [Take a payment for an old balance](#take-a-payment-for-an-old-balance).
-> 4. If a payment is **exactly the same amount** as the advance already on the buyer's invoices, Total Due may not go down. Do not enter it again. Tell the owner.
+The money is used in this order: the pending invoices first, then the old balance. Anything left over is saved as an advance. The window shows how much goes to each before you save.
 
-If a buyer pays more than the invoices, the extra money is saved as an advance.
+To keep the old balance out of a payment, enter 0 in **Previous Balance**. Extra money is then saved as an advance.
+
+> **Be careful with these two things:**
+>
+> 1. **Complete Payment** marks all the buyer's pending invoices as fully paid, even if you typed a smaller amount. It does not clear the old balance unless you type enough money for both.
+> 2. **After a part payment on two or more invoices, do not edit those invoices in Sales.** One of them can be marked Completed by mistake, and Total Due becomes too low. Use **View Details > Edit** in Sales Payments instead.
 
 ### Record an advance
 
@@ -262,7 +262,7 @@ Add only amounts that are not already in an invoice in the app.
 3. Do not change **Old Balance**. That is the original amount.
 4. Enter the money received in **Settle Old Balance** and click **Save**.
 
-If a buyer pays for an old balance and an invoice together, record the two parts separately.
+Use this when the buyer has no pending invoices. If the buyer pays for invoices and an old balance together, enter the full amount in [Receive Payment](#receive-a-payment).
 
 ### See one line per buyer
 
@@ -419,7 +419,7 @@ Deleted bills, invoices, shops, workers, expenses, buyers and items stay here fo
 - **Restore** puts the record back.
 - **Delete Permanently** removes it now. This cannot be undone.
 
-If you delete a shop, only the shop can be restored, not its bills.
+If you delete a shop, its bills stay in the app. Restoring the shop puts it back in the lists.
 
 ---
 

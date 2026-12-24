@@ -155,3 +155,125 @@ export const fetchBuyerOldBalances = async (
   }
   return { data: (data || []) as BuyerOldBalance[], tableMissing: false }
 }
+
+const money = (value: number) => Number(value.toFixed(2))
+
+/**
+ * What a buyer has paid towards a group of pending invoices.
+ * partial_payment is a running total that already includes the advance, so it
+ * is used only for invoices that have no payment history.
+ */
+export const totalReceivedOnBills = (advance: number, historyPaid: number, partialPayment?: number | null): number =>
+  money(historyPaid > 0 ? advance + historyPaid : Math.max(advance, Number(partialPayment || 0)))
+
+export type BuyerPaymentSplit = {
+  /** Parts used for the pending invoices */
+  advanceToBills: number
+  appliedToBills: number
+  paymentToBills: number
+  /** Still due on the invoices after this payment */
+  billsDue: number
+  oldBalancePaid: number
+  newAdvance: number
+}
+
+/**
+ * Shares out money received from a buyer: pending invoices first, then the old
+ * balance, and only what is left over becomes an advance. A saved advance that
+ * is applied can only be used for invoices.
+ */
+export const splitBuyerPayment = (input: {
+  billsDue: number
+  oldBalance: number
+  advanceTyped: number
+  advanceApplied: number
+  payment: number
+  /** Complete Payment: treat the invoices as fully paid even if less was typed */
+  payBillsInFull?: boolean
+}): BuyerPaymentSplit => {
+  const advanceToBills = money(Math.min(input.advanceTyped, input.billsDue))
+  const appliedToBills = money(Math.min(input.advanceApplied, input.billsDue - advanceToBills))
+  const billsLeft = money(input.billsDue - advanceToBills - appliedToBills)
+  const payment = input.payBillsInFull ? Math.max(input.payment, billsLeft) : input.payment
+  const paymentToBills = money(Math.min(payment, billsLeft))
+  const extra = money(input.advanceTyped - advanceToBills + payment - paymentToBills)
+  const oldBalancePaid = money(Math.min(extra, input.oldBalance))
+  return {
+    advanceToBills,
+    appliedToBills,
+    paymentToBills,
+    billsDue: money(billsLeft - paymentToBills),
+    oldBalancePaid,
+    newAdvance: money(extra - oldBalancePaid),
+  }
+}
+
+/** Divides an advance over invoices, oldest first, so that each rupee is stored once. */
+export const spreadOverBills = <T extends { total_amount: number | string }>(amount: number, bills: T[]) => {
+  let left = amount
+  return bills.map(bill => {
+    const part = money(Math.min(left, Number(bill.total_amount || 0)))
+    left = money(left - part)
+    return { bill, part }
+  })
+}
+
+/** Takes a payment off a buyer's old balances, oldest first. Adds one undo step for each change. */
+export const payOldBalances = async (
+  balances: BuyerOldBalance[],
+  amount: number,
+  date: string,
+  remarks: string,
+  undo: UndoStep[]
+): Promise<void> => {
+  let left = amount
+  const oldestFirst = [...balances].sort(
+    (a, b) => a.entry_date.localeCompare(b.entry_date) || a.created_at.localeCompare(b.created_at)
+  )
+  for (const ob of oldestFirst) {
+    const part = money(Math.min(left, Number(ob.remaining_amount || 0)))
+    if (part <= 0) continue
+    left = money(left - part)
+    const remaining = money(Number(ob.remaining_amount) - part)
+    const history: OldBalanceHistoryEntry[] = Array.isArray(ob.history) ? ob.history : []
+    undo.push(() =>
+      supabase
+        .from("buyer_old_balances")
+        .update({
+          paid_amount: ob.paid_amount,
+          remaining_amount: ob.remaining_amount,
+          status: ob.status,
+          history: ob.history,
+          updated_at: ob.updated_at,
+        })
+        .eq("id", ob.id)
+    )
+    const { error } = await supabase
+      .from("buyer_old_balances")
+      .update({
+        paid_amount: money(Number(ob.paid_amount || 0) + part),
+        remaining_amount: remaining,
+        status: remaining === 0 ? "Completed" : "Partial Payment",
+        history: [...history, { id: crypto.randomUUID(), date, action: "Payment", amount: part, remaining, remarks }],
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", ob.id)
+    if (error) throw error
+  }
+}
+
+export type UndoStep = () => PromiseLike<{ error: unknown }>
+
+/** Puts everything back, newest change first. Returns false if a step could not be undone. */
+export const runUndo = async (steps: UndoStep[]): Promise<boolean> => {
+  let ok = true
+  for (const step of [...steps].reverse()) {
+    try {
+      const { error } = await step()
+      if (error) ok = false
+    } catch {
+      ok = false
+    }
+  }
+  return ok
+}

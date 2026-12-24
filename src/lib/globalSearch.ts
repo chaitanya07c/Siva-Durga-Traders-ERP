@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { NOT_DELETED_SHOP } from "@/lib/shops"
 import { normalizeText, scoreMatch } from "@/lib/searchMatch"
 import { formatDate, formatVehicleNumber } from "@/lib/utils"
 import type { Buyer, Employee, Shop } from "@/types/database"
@@ -37,7 +38,7 @@ const formatAmount = (value: number) => `₹${new Intl.NumberFormat("en-IN").for
 /** Loads the shops, buyers and workers that names are matched against. Read-only. */
 export async function loadSearchDirectory(): Promise<SearchDirectory> {
   const [shops, buyers, workers] = await Promise.all([
-    supabase.from("shops").select("id, name, name_te, type, landmark, landmark_te, contact_person, contact_person_te, mobile, whatsapp").order("name"),
+    supabase.from("shops").select("id, name, name_te, type, landmark, landmark_te, contact_person, contact_person_te, mobile, whatsapp").or(NOT_DELETED_SHOP).order("name"),
     supabase.from("buyers").select("id, name, name_te, mobile").order("name"),
     supabase.from("employees").select("id, name, name_te, mobile, role").order("name"),
   ])

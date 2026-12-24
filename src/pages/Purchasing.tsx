@@ -7,6 +7,7 @@ import { generateCombinedPDF, shareWhatsApp, buildCurrentSession } from "@/lib/p
 import { Printer, Download, Share2, Save, StoreIcon, CheckCircle2, Search, Mic } from "lucide-react"
 import { t } from "@/lib/i18n"
 import { getItemUnit } from "@/lib/utils"
+import { NOT_DELETED_SHOP } from "@/lib/shops"
 
 const WINE_FIXED_ITEMS = ["Beer", "L.C.'s", "Full's", "Atta", "Plastic", "Nibe Box", "Beer Box"]
 const IRON_FIXED_ITEMS = ["Glass", "Beer"]
@@ -153,7 +154,7 @@ export function Purchasing() {
   }, [selectedShopId, shops])
 
   const loadShops = async () => {
-    const { data } = await supabase.from('shops').select('*').order('name')
+    const { data } = await supabase.from('shops').select('*').or(NOT_DELETED_SHOP).order('name')
     if (data) setShops(data)
   }
 

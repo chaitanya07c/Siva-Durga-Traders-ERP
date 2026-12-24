@@ -333,8 +333,13 @@ export function Sales() {
         
         let paymentStatus = existingSale?.payment_status || 'Pending'
         let paymentHistory = Array.isArray(existingSale?.payment_history) ? [...existingSale.payment_history] : []
-        const partialPay = Number(existingSale?.partial_payment || 0)
-        const totalPaidSoFar = advanceNumber + partialPay
+        const historyPaid = paymentHistory.reduce(
+          (sum: number, h: any) => (h?.remarks === "Advance Payment" ? sum : sum + Number(h?.amount || 0)), 0)
+        // partial_payment already includes the advance that was on the invoice
+        const partialPay = historyPaid > 0
+          ? historyPaid
+          : Math.max(0, Number(existingSale?.partial_payment || 0) - Number(existingSale?.advance || 0))
+        const totalPaidSoFar = Number((advanceNumber + partialPay).toFixed(2))
 
         if (totalPaidSoFar >= grandTotal && grandTotal > 0) {
           paymentStatus = 'Completed'

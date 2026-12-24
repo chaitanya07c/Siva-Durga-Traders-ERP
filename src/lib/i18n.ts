@@ -206,7 +206,15 @@ const translations = {
     settleOldBalance: "Settle Old Balance",
     oldBalanceHistory: "Old Balance History",
     advanceReceived: "Advance Received",
-    advanceAdjustments: "Advance Adjustments"
+    advanceAdjustments: "Advance Adjustments",
+    confirmDeleteShop: "Delete this shop? Its bills and loading records will be kept, and you can restore the shop from the Recycle Bin for 30 days.",
+    toOldBalance: "goes to the old balance",
+    toAdvancePayments: "will be added to Advance Payments",
+    paidToOldBalance: "used for the old balance.",
+    savedAsAdvance: "saved as advance.",
+    oldBalanceStillDue: "Old balance still due:",
+    previousBalanceHint: "From the saved old balance. Use Add Old Balance to change it.",
+    paymentPartlySaved: "The connection failed and part of this payment may be saved. Check this buyer before trying again."
   },
   te: {
     // Sidebar & Layout
@@ -415,7 +423,15 @@ const translations = {
     settleOldBalance: "పాత బ్యాలెన్స్ చెల్లించండి",
     oldBalanceHistory: "పాత బ్యాలెన్స్ చరిత్ర",
     advanceReceived: "స్వీకరించిన అడ్వాన్స్",
-    advanceAdjustments: "అడ్వాన్స్ సర్దుబాట్లు"
+    advanceAdjustments: "అడ్వాన్స్ సర్దుబాట్లు",
+    confirmDeleteShop: "ఈ దుకాణాన్ని తొలగించాలా? దీని బిల్లులు, లోడింగ్ రికార్డులు అలాగే ఉంటాయి. 30 రోజుల వరకు రీసైకిల్ బిన్ నుండి దుకాణాన్ని తిరిగి తీసుకురావచ్చు.",
+    toOldBalance: "పాత బ్యాలెన్స్‌కు వెళ్తుంది",
+    toAdvancePayments: "అడ్వాన్స్ చెల్లింపులకు జోడించబడుతుంది",
+    paidToOldBalance: "పాత బ్యాలెన్స్‌కు జమ అయింది.",
+    savedAsAdvance: "అడ్వాన్స్‌గా సేవ్ అయింది.",
+    oldBalanceStillDue: "ఇంకా రావాల్సిన పాత బ్యాలెన్స్:",
+    previousBalanceHint: "సేవ్ చేసిన పాత బ్యాలెన్స్ నుండి. మార్చడానికి 'పాత బ్యాలెన్స్ జోడించండి' వాడండి.",
+    paymentPartlySaved: "కనెక్షన్ విఫలమైంది. ఈ చెల్లింపులో కొంత సేవ్ అయి ఉండవచ్చు. మళ్లీ ప్రయత్నించే ముందు ఈ కొనుగోలుదారుని చూడండి."
   }
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/lib/auth"
 import { Printer, Download, Share2, CheckCircle2, Eye, Clock, Search, Wallet, Trash2, Edit2, Plus } from "lucide-react"
@@ -22,10 +22,16 @@ import {
   computeAvailableAdvance,
   fetchBuyerAdvanceTransactions,
   fetchBuyerOldBalances,
+  payOldBalances,
   recordAdvanceTransaction,
+  runUndo,
+  splitBuyerPayment,
+  spreadOverBills,
+  totalReceivedOnBills,
   type BuyerAdvanceTransaction,
   type BuyerOldBalance,
   type OldBalanceHistoryEntry,
+  type UndoStep,
 } from "@/lib/buyerLedger"
 
 const formatInr = (value: number) => new Intl.NumberFormat('en-IN').format(value)
@@ -88,6 +94,8 @@ export function SalesPayments() {
   const [previousBalanceInput, setPreviousBalanceInput] = useState<number>(0)
   const [paymentRemarksInput, setPaymentRemarksInput] = useState<string>("")
   const [applyAdvanceInPayment, setApplyAdvanceInPayment] = useState<number>(0)
+  const [savingPayment, setSavingPayment] = useState(false)
+  const savingPaymentRef = useRef(false)
   const [editingPaymentHistoryIdx, setEditingPaymentHistoryIdx] = useState<number | null>(null)
   const [editHistDate, setEditHistDate] = useState<string>("")
   const [editHistAmount, setEditHistAmount] = useState<number>(0)
@@ -277,8 +285,7 @@ export function SalesPayments() {
       pendingMap.forEach(s => {
         s.payment_history.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
         const historyPaid = s.payment_history.reduce((sum, h) => sum + Number(h.amount || 0), 0)
-        const actualPaid = historyPaid > 0 ? historyPaid : (s.partial_payment || 0)
-        const totalReceived = s.advance > 0 && s.advance !== actualPaid ? s.advance + actualPaid : Math.max(s.advance, actualPaid)
+        const totalReceived = totalReceivedOnBills(s.advance, historyPaid, s.partial_payment)
         s.advance = totalReceived
         s.partial_payment = totalReceived
         s.totalPaid = totalReceived
@@ -333,52 +340,51 @@ export function SalesPayments() {
   }
 
   const handleSavePaymentWithHistory = async (isFinalComplete: boolean = false) => {
-    if (!paymentModal) return
+    // A second tap while saving would record the payment twice
+    if (!paymentModal || savingPaymentRef.current) return
+    savingPaymentRef.current = true
+    setSavingPayment(true)
+    const undo: UndoStep[] = []
     try {
       const today = new Date().toISOString().split('T')[0]
-      const existingAdv = Number(paymentModal.advance || 0)
-      const newAdvInput = existingAdv > 0 ? existingAdv : Number(advanceInputAmount || 0)
+      const rawBuyer = paymentModal.raw_buyer_name || paymentModal.buyer_name
+      const existingReceived = Number(paymentModal.advance || 0)
+      const typedAdvance = existingReceived > 0 ? 0 : Math.max(0, Number(advanceInputAmount || 0))
+      const typedPayment = Math.max(0, Number(paymentInputAmount || 0))
+      const appliedAdvance = Math.max(0, Number(applyAdvanceInPayment || 0))
       const overallTotal = Number(paymentModal.overallTotal || 0)
-      
-      const existingHistory = (paymentModal.payment_history || []).filter((h: any) => h && Number(h.amount) > 0 && h.remarks !== "Advance Payment")
-      const historyPaid = existingHistory.reduce((sum: number, h: any) => sum + Number(h.amount || 0), 0)
-      const existingReceived = Math.max(existingAdv, newAdvInput, historyPaid, Number(paymentModal.partial_payment || 0))
 
-      const currentBalance = Math.max(0, Number((overallTotal - existingReceived).toFixed(2)))
-      const appliedAdvPay = Math.min(Number(applyAdvanceInPayment || 0), currentBalance)
-      const remainingAfterAdv = Math.max(0, Number((currentBalance - appliedAdvPay).toFixed(2)))
-
-      const enteredPay = isFinalComplete
-        ? (Number(paymentInputAmount || 0) > remainingAfterAdv ? Number(paymentInputAmount) : remainingAfterAdv)
-        : Number(paymentInputAmount || 0)
-      if (enteredPay <= 0 && appliedAdvPay <= 0 && newAdvInput <= existingAdv && !isFinalComplete) {
+      if (typedPayment <= 0 && appliedAdvance <= 0 && typedAdvance <= 0 && !isFinalComplete) {
         toast.error("Please enter a valid payment amount")
         return
       }
-      const actualPay = Math.min(enteredPay, remainingAfterAdv)
-      const extraAdvance = enteredPay > remainingAfterAdv
-        ? Number((enteredPay - remainingAfterAdv).toFixed(2))
-        : 0
 
-      const totalNewAdditional = existingReceived + appliedAdvPay + actualPay
-      const newTotalPaid = Math.min(overallTotal, totalNewAdditional)
-      const newRemainingBalance = Math.max(0, Number((overallTotal - newTotalPaid).toFixed(2)))
+      const { data: buyerOldBalances } = await fetchBuyerOldBalances(rawBuyer)
+      const recordedOldBalance = buyerOldBalances.reduce((sum, ob) => sum + Number(ob.remaining_amount || 0), 0)
 
-      let newStatus: 'Pending' | 'Partial Payment' | 'Completed' = 'Pending'
-      if (newRemainingBalance === 0 || isFinalComplete) {
-        newStatus = 'Completed'
-      } else if (newTotalPaid > 0) {
-        newStatus = 'Partial Payment'
-      }
+      const split = splitBuyerPayment({
+        billsDue: Math.max(0, Number((overallTotal - existingReceived).toFixed(2))),
+        oldBalance: Math.min(Number(previousBalanceInput || 0), recordedOldBalance),
+        advanceTyped: typedAdvance,
+        advanceApplied: appliedAdvance,
+        payment: typedPayment,
+        payBillsInFull: isFinalComplete,
+      })
+
+      const newRemainingBalance = split.billsDue
+      const newTotalPaid = Number((overallTotal - newRemainingBalance).toFixed(2))
+      const newStatus: 'Pending' | 'Partial Payment' | 'Completed' =
+        newRemainingBalance === 0 ? 'Completed' : (newTotalPaid > 0 ? 'Partial Payment' : 'Pending')
 
       // Create a single session-level payment transaction entry
-      const totalAppliedAndPaid = Number((appliedAdvPay + actualPay).toFixed(2))
+      const existingHistory = (paymentModal.payment_history || []).filter((h: any) => h && Number(h.amount) > 0 && h.remarks !== "Advance Payment")
+      const totalAppliedAndPaid = Number((split.appliedToBills + split.paymentToBills).toFixed(2))
       const newEntry = {
         id: crypto.randomUUID(),
         date: today,
         amount: totalAppliedAndPaid,
         remainingBalance: newRemainingBalance,
-        remarks: appliedAdvPay > 0 && actualPay === 0
+        remarks: split.appliedToBills > 0 && split.paymentToBills === 0
           ? "Advance Applied"
           : (paymentRemarksInput.trim() || undefined)
       }
@@ -387,57 +393,76 @@ export function SalesPayments() {
         ? [...existingHistory.map((h: any) => ({ id: h.id || crypto.randomUUID(), date: h.date, amount: Number(h.amount), remarks: h.remarks })), newEntry]
         : existingHistory
 
-      const updatePayload: any = {
-        payment_status: newStatus,
-        partial_payment: totalNewAdditional,
-        payment_date: today,
-        payment_history: updatedHistory
-      }
-      if (newAdvInput > 0 && existingAdv === 0) {
-        updatePayload.advance = newAdvInput
-      }
+      const { data: billsBefore, error: billsError } = await supabase
+        .from('sales')
+        .select('id, total_amount, advance, payment_status, partial_payment, payment_date, payment_history')
+        .in('id', paymentModal.bill_ids)
+        .order('date', { ascending: true })
+        .order('created_at', { ascending: true })
+      if (billsError) throw billsError
+
+      billsBefore.forEach(({ id, advance, payment_status, partial_payment, payment_date, payment_history }) => {
+        undo.push(() => supabase
+          .from('sales')
+          .update({ advance, payment_status, partial_payment, payment_date, payment_history })
+          .eq('id', id))
+      })
 
       // Update all sales bills in this session as a single unified entity
       const { error: updateError } = await supabase
         .from('sales')
-        .update(updatePayload)
+        .update({
+          payment_status: newStatus,
+          partial_payment: newTotalPaid,
+          payment_date: today,
+          payment_history: updatedHistory
+        })
         .in('id', paymentModal.bill_ids)
 
       if (updateError) throw updateError
 
-      if (appliedAdvPay > 0) {
-        const rawBuyer = paymentModal.raw_buyer_name || paymentModal.buyer_name
-        await recordAdvanceTransaction({
-          buyer_name: rawBuyer,
-          transaction_type: "applied",
-          amount: appliedAdvPay,
-          transaction_date: today,
-          sale_id: paymentModal.bill_ids[0] || null,
-          invoice_number: null,
-          remarks: "Advance applied in Sales Payments",
-        })
+      for (const { bill, part } of spreadOverBills(split.advanceToBills, billsBefore)) {
+        if (part <= 0) continue
+        const { error } = await supabase.from('sales').update({ advance: part }).eq('id', bill.id)
+        if (error) throw error
       }
 
-      if (extraAdvance > 0) {
-        const rawBuyer = paymentModal.raw_buyer_name || paymentModal.buyer_name
-        await recordAdvanceTransaction({
-          buyer_name: rawBuyer,
-          transaction_type: "received",
-          amount: extraAdvance,
-          transaction_date: today,
-          sale_id: null,
-          invoice_number: null,
-          remarks: "Advance received from overpayment",
-        })
-        toast.success(`Payment completed! Extra ₹${formatInr(extraAdvance)} recorded as Advance.`)
-      } else {
-        toast.success(newStatus === 'Completed' ? "Payment marked as Completed!" : "Payment saved successfully!")
+      if (split.oldBalancePaid > 0) {
+        await payOldBalances(buyerOldBalances, split.oldBalancePaid, today, paymentRemarksInput.trim() || "Old balance payment", undo)
       }
+
+      const recordAdvance = async (transaction_type: "applied" | "received", amount: number, sale_id: string | null, remarks: string) => {
+        const { id } = await recordAdvanceTransaction({
+          buyer_name: rawBuyer,
+          transaction_type,
+          amount,
+          transaction_date: today,
+          sale_id,
+          invoice_number: null,
+          remarks,
+        })
+        undo.push(() => supabase.from('buyer_advance_transactions').delete().eq('id', id))
+      }
+
+      if (split.appliedToBills > 0) {
+        await recordAdvance("applied", split.appliedToBills, paymentModal.bill_ids[0] || null, "Advance applied in Sales Payments")
+      }
+      if (split.newAdvance > 0) {
+        await recordAdvance("received", split.newAdvance, null, "Advance received from overpayment")
+      }
+
+      const oldBalanceLeft = Number((recordedOldBalance - split.oldBalancePaid).toFixed(2))
+      toast.success([
+        newStatus === 'Completed' ? "Payment marked as Completed!" : "Payment saved successfully!",
+        split.oldBalancePaid > 0 && `₹${formatInr(split.oldBalancePaid)} ${t("paidToOldBalance", lang)}`,
+        split.newAdvance > 0 && `₹${formatInr(split.newAdvance)} ${t("savedAsAdvance", lang)}`,
+        newStatus === 'Completed' && oldBalanceLeft > 0 && `${t("oldBalanceStillDue", lang)} ₹${formatInr(oldBalanceLeft)}`,
+      ].filter(Boolean).join(" "))
       
       const sessionToExport: GroupedSaleSession = { 
         ...paymentModal, 
         advance: newTotalPaid,
-        partial_payment: totalNewAdditional, 
+        partial_payment: newTotalPaid, 
         payment_date: today, 
         status: newStatus,
         payment_history: updatedHistory
@@ -451,11 +476,14 @@ export function SalesPayments() {
         initBillFormatForSession(sessionToExport)
         setExportPromptSession(sessionToExport)
       }
-
-      await loadSessions()
     } catch (err: any) {
-      toast.error(err.message || "Failed to save payment")
+      const restored = await runUndo(undo)
+      toast.error(restored ? (err.message || "Failed to save payment") : t("paymentPartlySaved", lang))
+    } finally {
+      savingPaymentRef.current = false
+      setSavingPayment(false)
     }
+    await loadSessions()
   }
 
   const initBillFormatForSession = (session: GroupedSaleSession) => {
@@ -1613,9 +1641,17 @@ export function SalesPayments() {
         const appliedAdvInput = Math.min(Number(applyAdvanceInPayment || 0), buyerAvailAdv, Math.max(0, Number(paymentModal.overallTotal || 0) - effectiveAdv))
         const additionalInput = Number(paymentInputAmount || 0)
         const grandTotal = Number(paymentModal.overallTotal || 0)
+        const recordedOldBalance = oldBalanceByBuyer.get(rawBuyerKey) || 0
         const totalDueWithPrev = Number((grandTotal + Number(previousBalanceInput || 0)).toFixed(2))
-        const totalPaid = Math.min(totalDueWithPrev, effectiveAdv + appliedAdvInput + additionalInput)
-        const remainingBalance = Math.max(0, Number((totalDueWithPrev - totalPaid).toFixed(2)))
+        const split = splitBuyerPayment({
+          billsDue: Math.max(0, Number((grandTotal - existingAdv).toFixed(2))),
+          oldBalance: Number(previousBalanceInput || 0),
+          advanceTyped: hasExistingAdv ? 0 : effectiveAdv,
+          advanceApplied: appliedAdvInput,
+          payment: additionalInput,
+        })
+        const remainingBalance = Number((split.billsDue + Number(previousBalanceInput || 0) - split.oldBalancePaid).toFixed(2))
+        const totalPaid = Number((totalDueWithPrev - remainingBalance).toFixed(2))
 
         let statusText = 'Pending'
         if (remainingBalance === 0) statusText = 'Completed'
@@ -1669,9 +1705,10 @@ export function SalesPayments() {
                       {statusText}
                     </span>
                   </div>
-                  {additionalInput > Math.max(0, grandTotal - effectiveAdv) && (
+                  {(split.oldBalancePaid > 0 || split.newAdvance > 0) && (
                     <div className="col-span-2 sm:col-span-3 bg-purple-50 border border-purple-200 rounded-lg p-2 text-xs font-semibold text-purple-800">
-                      Excess ₹{formatInr(Number((additionalInput - Math.max(0, grandTotal - effectiveAdv)).toFixed(2)))} will be added to Advance Payments
+                      {split.oldBalancePaid > 0 && <p>₹{formatInr(split.oldBalancePaid)} {t("toOldBalance", lang)}</p>}
+                      {split.newAdvance > 0 && <p>₹{formatInr(split.newAdvance)} {t("toAdvancePayments", lang)}</p>}
                     </div>
                   )}
                 </div>
@@ -1685,12 +1722,15 @@ export function SalesPayments() {
                     <input
                       type="number"
                       min="0"
+                      max={recordedOldBalance}
                       step="0.01"
-                      className="w-full border p-2.5 rounded-lg text-base font-semibold bg-background"
+                      disabled={recordedOldBalance === 0}
+                      className="w-full border p-2.5 rounded-lg text-base font-semibold bg-background disabled:bg-slate-100"
                       value={previousBalanceInput || ''}
-                      onChange={e => setPreviousBalanceInput(Math.max(0, Number(e.target.value) || 0))}
+                      onChange={e => setPreviousBalanceInput(Math.min(recordedOldBalance, Math.max(0, Number(e.target.value) || 0)))}
                       placeholder="0.00"
                     />
+                    <p className="text-[10px] text-muted-foreground">{t("previousBalanceHint", lang)}</p>
                   </div>
 
                   <div className="space-y-1">
@@ -1823,12 +1863,14 @@ export function SalesPayments() {
               <div className="p-4 border-t flex flex-col gap-2 bg-slate-50">
                 <button 
                   onClick={() => handleSavePaymentWithHistory(false)} 
-                  className="w-full bg-orange-100 text-orange-700 py-3 rounded-xl font-semibold hover:bg-orange-200 transition-colors"
+                  disabled={savingPayment}
+                  className="w-full bg-orange-100 text-orange-700 py-3 rounded-xl font-semibold hover:bg-orange-200 transition-colors disabled:opacity-50"
                 >
                   Save Payment
                 </button>
                 <button 
                   onClick={() => handleSavePaymentWithHistory(true)} 
+                  disabled={savingPayment}
                   className="w-full bg-primary text-primary-foreground py-3 rounded-xl font-semibold hover:bg-primary/90 transition-colors shadow-sm flex justify-center items-center"
                 >
                   <CheckCircle2 className="w-5 h-5 mr-2" /> Complete Payment

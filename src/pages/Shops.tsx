@@ -6,7 +6,7 @@ import { Plus, Search, Edit2, Trash2, History, Mic, X } from "lucide-react"
 import { toast } from "sonner"
 import { useOutletContext, useSearchParams } from "react-router-dom"
 import { t } from "@/lib/i18n"
-import { addToRecycleBin } from "@/lib/recycleBin"
+import { deleteShop, NOT_DELETED_SHOP } from "@/lib/shops"
 import { DEFAULT_PURCHASE_UNITS, STANDARD_UNIT_OPTIONS, getShopEffectiveCombinableIds } from "@/lib/utils"
 
 const WINE_FIXED_ITEMS = ["Beer", "L.C.'s", "Full's", "Atta", "Plastic", "Nibe Box", "Beer Box"]
@@ -80,7 +80,7 @@ export function Shops() {
 
   const fetchShops = async () => {
     setLoading(true)
-    const { data, error } = await supabase.from('shops').select('*').order('name')
+    const { data, error } = await supabase.from('shops').select('*').or(NOT_DELETED_SHOP).order('name')
     if (error) {
       toast.error("Failed to fetch shops")
     } else {
@@ -90,23 +90,9 @@ export function Shops() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this shop?")) return
+    if (!confirm(t("confirmDeleteShop", lang))) return
     try {
-      const { data: shopData } = await supabase.from('shops').select('*').eq('id', id).single()
-      if (shopData) {
-        await addToRecycleBin({
-          id: crypto.randomUUID(),
-          type: 'shop',
-          item_id: shopData.id,
-          title: `Shop: ${shopData.name}`,
-          shop_name: shopData.name,
-          amount: 0,
-          data: { shop: shopData },
-          deleted_at: new Date().toISOString()
-        })
-      }
-      const { error } = await supabase.from('shops').delete().eq('id', id)
-      if (error) throw error
+      await deleteShop(id)
       toast.success("Shop moved to Recycle Bin!")
       fetchShops()
     } catch (err: any) {
