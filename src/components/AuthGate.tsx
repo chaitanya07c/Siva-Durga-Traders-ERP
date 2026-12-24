@@ -70,8 +70,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
           <p className="text-sm text-muted-foreground">
             {denied
               ? te
-                ? `${user.email} యాక్సెస్ జాబితాలో లేదు. యజమానిని చేర్చమని అడగండి.`
-                : `${user.email} is not on the access list. Ask the owner to add it.`
+                ? `${user.email} యాక్సెస్ జాబితాలో లేదు. చైతూ..👻👻 ని అడగండి.`
+                : `${user.email} is not on the access list. Ask Chaituu..👻👻`
               : te
                 ? "ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి."
                 : "Check your internet connection and try again."}

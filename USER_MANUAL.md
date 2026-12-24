@@ -21,7 +21,7 @@ This manual is for shop staff. It explains every screen in the app, in the same 
 
 ## Before you start
 
-- **Sign in:** open the app and enter your email and password. The app remembers you on that phone or computer until you sign out.
+- **Sign in:** open the app and enter your email and password. Keep **Remember me** ticked to stay signed in on that phone or computer. Untick it on a shared one, and you will be signed out when you close the tab.
 - **Sign out:** use **Sign out** at the bottom of the menu. Always do this on a shared phone or computer.
 - **Menu:** on a computer, the menu is on the left. On a phone, tap the three lines at the top left.
 - **Language:** go to **Settings > General Settings > Application Language** and choose English or తెలుగు. Some buttons and messages stay in English.

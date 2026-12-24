@@ -2,6 +2,7 @@ import { useState } from "react"
 import type { FormEvent } from "react"
 import { Eye, EyeOff } from "lucide-react"
 import { supabase } from "@/lib/supabase"
+import { setRememberMe } from "@/lib/authStorage"
 import logoMark from "@/assets/logo-mark.png"
 import logoName from "@/assets/logo-name.png"
 
@@ -12,13 +13,14 @@ const text = {
     password: "Password",
     show: "Show password",
     hide: "Hide password",
+    remember: "Remember me",
     submit: "Sign in",
     busy: "Signing in...",
     wrong: "The email or password is not correct.",
-    unconfirmed: "This account is not confirmed yet. Ask the owner to confirm it.",
+    unconfirmed: "This account is not confirmed yet. Ask Chaituu..👻👻",
     many: "Too many attempts. Wait a few minutes and try again.",
     network: "Could not sign in. Check your internet connection and try again.",
-    help: "No account, or forgot your password? Ask the owner.",
+    help: "No account, or forgot your password? Ask Chaituu..👻👻",
   },
   te: {
     title: "సైన్ ఇన్",
@@ -26,13 +28,14 @@ const text = {
     password: "పాస్‌వర్డ్",
     show: "పాస్‌వర్డ్ చూపించు",
     hide: "పాస్‌వర్డ్ దాచు",
+    remember: "నన్ను గుర్తుంచుకో",
     submit: "సైన్ ఇన్ చేయండి",
     busy: "సైన్ ఇన్ అవుతోంది...",
     wrong: "ఈమెయిల్ లేదా పాస్‌వర్డ్ సరైనది కాదు.",
-    unconfirmed: "ఈ ఖాతా ఇంకా నిర్ధారించబడలేదు. యజమానిని అడగండి.",
+    unconfirmed: "ఈ ఖాతా ఇంకా నిర్ధారించబడలేదు. చైతూ..👻👻 ని అడగండి.",
     many: "చాలా ప్రయత్నాలు జరిగాయి. కొన్ని నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి.",
     network: "సైన్ ఇన్ కాలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.",
-    help: "ఖాతా లేదా? పాస్‌వర్డ్ మర్చిపోయారా? యజమానిని అడగండి.",
+    help: "ఖాతా లేదా? పాస్‌వర్డ్ మర్చిపోయారా? చైతూ..👻👻 ని అడగండి.",
   },
 }
 
@@ -45,6 +48,7 @@ export function Login() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
+  const [remember, setRemember] = useState(true)
   const [busy, setBusy] = useState(false)
   const [errorKey, setErrorKey] = useState<ErrorKey | null>(null)
   const t = text[lang]
@@ -58,6 +62,7 @@ export function Login() {
     e.preventDefault()
     setBusy(true)
     setErrorKey(null)
+    setRememberMe(remember)
     // On success AuthGate notices the new session and opens the app.
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     if (error) {
@@ -118,6 +123,16 @@ export function Login() {
             </button>
           </div>
         </div>
+
+        <label className="flex items-center gap-2 text-sm cursor-pointer w-fit">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={e => setRemember(e.target.checked)}
+            className="h-4 w-4 accent-primary"
+          />
+          {t.remember}
+        </label>
 
         {errorKey && <p role="alert" className="text-sm text-red-600">{t[errorKey]}</p>}
 
