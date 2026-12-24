@@ -114,7 +114,7 @@ Good to know:
 
 - **PDF**, **Print** or **WhatsApp:** give the bill to the shop.
 - **Another Bill:** write one more bill for the **same shop**. Both bills are kept together for payment.
-- **Another Shop Bill:** start a new bill for a **different shop**. On the Local Shops tab, some items disappear after this. Click another tab and come back to see all items.
+- **Another Shop Bill:** start a new bill for a **different shop**.
 
 To correct a saved bill, go to **Purchasing Payments**.
 
@@ -171,11 +171,11 @@ Shows the shops you plan to load from tomorrow.
 
 The shop moves to **Completed Loading**. To take a shop off the list without loading, click **Remove**.
 
-**Save Bill** on a shop's card opens Purchasing. For shops other than Wine shops, you must choose the shop again there.
+**Save Bill** on a shop's card opens Purchasing with that shop already chosen.
 
 > Completing a loading does **not** create a purchase bill. Write the bill in **Purchasing** as well.
 
-In **Completed Loading** you can search by shop name or bill number, choose a date or shop type, and use **Download PDF** or **Print**.
+In **Completed Loading** you can search by shop name or bill number, choose a date or shop type, and use **Download PDF** or **Print**. Click the **eye** button to see one loading. If its bill number matches a bill of that shop in the app, the bill's items are shown too.
 
 ---
 
@@ -266,7 +266,7 @@ Use this when the buyer has no pending invoices. If the buyer pays for invoices 
 
 ### See one line per buyer
 
-Open the **Pending Payments** tab, then click **Buyer Summary**. It shows each buyer's old balance, current bills, advance and total due. A buyer with only an old balance and no pending invoice appears here, but not in the Pending Payments list.
+Click **Buyer Summary** on any tab. It shows each buyer's old balance, current bills, advance and total due. A buyer with only an old balance and no pending invoice appears here, but not in the Pending Payments list.
 
 ### Correct a mistake
 
@@ -324,7 +324,7 @@ Example: 20 present days and 2 half days at ₹500 is 21 x 500 = ₹10,500.
 
 - The app does not record whether the salary was paid.
 - If you change a worker's daily salary, the salary for past months also changes. Download the old sheets first.
-- **Print** downloads a PDF. Open the PDF and print it from there.
+- **Print** opens the sheet in a new tab, ready to print.
 
 ---
 
@@ -372,7 +372,7 @@ Each tab has two parts. **Period** shows the dates you choose, starting with thi
 
 > This screen does **not** show what is left in the godown. It shows bought and sold quantities separately and does not subtract one from the other.
 
-Use **Download PDF** or **Export Excel** to save it. **Print Report** does not work on this screen yet, so download the PDF and print that.
+Use **Download PDF** or **Export Excel** to save it, or **Print Report** to print it.
 
 ---
 
@@ -399,7 +399,7 @@ Shows money for any dates.
 ### General Settings
 
 - **Application Language:** English or తెలుగు. The app remembers your choice on this device.
-- **Application Theme:** light or dark. It goes back to light when you refresh the page.
+- **Application Theme:** light or dark. The app remembers your choice on this device.
 - **Database Connection** and **System Information:** for the person who looks after the app.
 
 ### Sales Items

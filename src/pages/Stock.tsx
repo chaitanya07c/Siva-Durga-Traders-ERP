@@ -401,6 +401,7 @@ export function Stock() {
       doc.save(filename)
     } else if (action === 'print') {
       doc.autoPrint()
+      window.open(doc.output('bloburl'), '_blank')
     }
   }
 

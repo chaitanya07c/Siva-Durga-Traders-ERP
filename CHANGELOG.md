@@ -44,6 +44,13 @@ This section was put together in December 2026 by comparing the app's code with 
 - **A payment equal to the advance** already on the buyer's invoices is now counted.
 - **An old balance can be collected in Receive Payment.** Money goes to the pending invoices first, then to the old balance, and only the rest is saved as an advance.
 - Tapping Save Payment twice no longer records extra money twice. If saving fails part way, the changes are taken back.
+- Print Report on the Stock screen, and Print on the Workers calendar and salary sheet, open the page for printing.
+- The eye button in Completed Loading shows the loading and, when the bill number matches, its purchase bill.
+- Save Bill on a Loading card selects the shop for every shop type.
+- All 11 Local Shop items stay after Another Shop Bill.
+- Buyer Summary shows current bills from every tab.
+- The dark theme is kept after a refresh.
+- Labels on the Loading screen and a few other places showed code words such as `pendingLoading`. They now have proper English and Telugu text.
 
 ### Known problems
 Found while checking the guides against the app. None of these are fixed yet.
@@ -55,14 +62,7 @@ Found while checking the guides against the app. None of these are fixed yet.
 - Changing a buyer's name does not move the buyer's invoices, advances and old balance to the new name.
 
 **Does not work as expected**
-- Print Report on the Stock screen does nothing.
-- Print on the Workers calendar and salary sheet downloads a PDF instead of printing.
-- The eye button in Completed Loading does nothing.
-- Save Bill on a Loading card opens the right tab but does not select the shop, except for Wine shops.
-- After Another Shop Bill on the Local Shops tab, 4 of the 11 items are missing until you switch tabs.
 - Additional Paid in the Edit Invoice window is not saved.
-- Buyer Summary shows current bills only when opened from the Pending Payments tab.
-- The dark theme is lost when the page is refreshed.
 - Between midnight and 5:30 AM, new bills and payments are given the previous day's date.
 
 ## [1.0.0] - 2026-07-15

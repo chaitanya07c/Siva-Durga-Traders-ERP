@@ -54,13 +54,11 @@ export function Settings() {
   }, [activeTab])
 
   const toggleTheme = () => {
-    if (theme === "light") {
-      document.documentElement.classList.add("dark")
-      setTheme("dark")
-    } else {
-      document.documentElement.classList.remove("dark")
-      setTheme("light")
-    }
+    const next = theme === "light" ? "dark" : "light"
+    document.documentElement.classList.toggle("dark", next === "dark")
+    // index.html reads this before the page is drawn
+    localStorage.setItem("app_theme", next)
+    setTheme(next)
   }
 
   const loadMaterials = async () => {

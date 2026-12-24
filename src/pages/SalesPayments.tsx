@@ -42,6 +42,8 @@ export function SalesPayments() {
   const [activeTab, setActiveTab] = useState<'Pending' | 'Completed' | 'Advance'>(searchParams.get('tab') === 'Completed' ? 'Completed' : 'Pending')
   const { isOwner } = useAuth()
   const [groupedSessions, setGroupedSessions] = useState<GroupedSaleSession[]>([])
+  // Buyer Summary needs the pending invoices whichever tab is open
+  const [pendingSessions, setPendingSessions] = useState<GroupedSaleSession[]>([])
   const [advanceTransactions, setAdvanceTransactions] = useState<BuyerAdvanceTransaction[]>([])
   const [oldBalancesList, setOldBalancesList] = useState<BuyerOldBalance[]>([])
   const [allBuyersList, setAllBuyersList] = useState<{ name: string; name_te?: string | null }[]>([])
@@ -321,6 +323,7 @@ export function SalesPayments() {
       setOverallCompleted(completedSum)
       setOverallAdvance(activeAdvanceSum)
 
+      setPendingSessions(pendingSessions)
       if (activeTab === 'Pending') {
         setGroupedSessions(pendingSessions)
       } else {
@@ -2539,7 +2542,7 @@ export function SalesPayments() {
                 <tbody>
                   {allBuyersList.map(b => {
                     const ob = oldBalanceByBuyer.get(b.name) || 0
-                    const pendingSess = groupedSessions.find(s => (s.raw_buyer_name || s.buyer_name) === b.name && s.status !== 'Completed')
+                    const pendingSess = pendingSessions.find(s => (s.raw_buyer_name || s.buyer_name) === b.name)
                     const currentRem = pendingSess ? Math.max(0, Number((pendingSess.overallTotal - (pendingSess.advance || 0)).toFixed(2))) : 0
                     const totalOut = Number((ob + currentRem).toFixed(2))
                     const buyerTxs = advanceTransactions.filter(tx => tx.buyer_name === b.name)

@@ -25,7 +25,14 @@ const LOCAL_FIXED_ITEMS = [
   "Plastic Cover"
 ]
 
+type ShopTab = "Wine" | "Akividu Wine" | "Iron" | "Local Shop"
+
 type LineItem = { name: string, quantity: number, rate: number, total: number }
+
+const emptyItemsFor = (tab: ShopTab): LineItem[] => {
+  const names = tab === "Iron" ? IRON_FIXED_ITEMS : tab === "Local Shop" ? LOCAL_FIXED_ITEMS : WINE_FIXED_ITEMS
+  return names.map(name => ({ name, quantity: 0, rate: 0, total: 0 }))
+}
 
 const formatInr = (value: number) => new Intl.NumberFormat('en-IN').format(value)
 
@@ -51,7 +58,7 @@ export function Purchasing() {
   const [searchParams] = useSearchParams()
   const initialShopId = searchParams.get('shopId')
 
-  const [activeTab, setActiveTab] = useState<"Wine" | "Akividu Wine" | "Iron" | "Local Shop">("Wine")
+  const [activeTab, setActiveTab] = useState<ShopTab>("Wine")
   const [shops, setShops] = useState<Shop[]>([])
   const [selectedShopId, setSelectedShopId] = useState<string>("")
   const [search, setSearch] = useState("")
@@ -98,22 +105,15 @@ export function Purchasing() {
 
   const shopSelectRef = useRef<HTMLSelectElement>(null)
   const prevShopIdRef = useRef<string>("")
+  /** The shop from the page link that was already chosen, so it is chosen only once */
+  const openedShopIdRef = useRef<string | null>(null)
 
   useEffect(() => {
     loadShops()
   }, [])
 
   useEffect(() => {
-    const defaultItemNames = activeTab === "Iron" 
-      ? IRON_FIXED_ITEMS 
-      : activeTab === "Local Shop" 
-      ? LOCAL_FIXED_ITEMS 
-      : WINE_FIXED_ITEMS;
-
-    const defaultItems = defaultItemNames.map(name => ({
-      name, quantity: 0, rate: 0, total: 0
-    }))
-    setItems(defaultItems)
+    setItems(emptyItemsFor(activeTab))
     setSelectedShopId("")
     setSavedBillId(null)
     setCurrentSessionId(crypto.randomUUID())
@@ -121,16 +121,17 @@ export function Purchasing() {
   }, [activeTab])
 
   useEffect(() => {
-    if (initialShopId && shops.length > 0 && !savedBillId) {
-      const shop = shops.find(s => s.id === initialShopId)
-      if (shop) {
-        if (shop.type === "Wine" || shop.type === "Akividu Wine" || shop.type === "Iron" || shop.type === "Local Shop") {
-          setActiveTab(shop.type as any)
-          setSelectedShopId(shop.id)
-        }
-      }
+    if (!initialShopId || openedShopIdRef.current === initialShopId) return
+    const shop = shops.find(s => s.id === initialShopId)
+    if (!shop) return
+    if (shop.type !== activeTab) {
+      // Changing the tab clears the chosen shop, so choose it once the tab has changed.
+      if (["Wine", "Akividu Wine", "Iron", "Local Shop"].includes(shop.type)) setActiveTab(shop.type as ShopTab)
+      return
     }
-  }, [initialShopId, shops])
+    openedShopIdRef.current = initialShopId
+    setSelectedShopId(shop.id)
+  }, [initialShopId, shops, activeTab])
 
   useEffect(() => {
     if (selectedShopId) {
@@ -309,10 +310,7 @@ export function Purchasing() {
     setSavedBillId(null)
     setCurrentSessionId(crypto.randomUUID())
     setShowBeerRow(false)
-    const defaultItems = (activeTab === "Iron" ? IRON_FIXED_ITEMS : WINE_FIXED_ITEMS).map(name => ({
-      name, quantity: 0, rate: 0, total: 0
-    }))
-    setItems(defaultItems)
+    setItems(emptyItemsFor(activeTab))
     setTimeout(() => {
       shopSelectRef.current?.focus()
     }, 100)
