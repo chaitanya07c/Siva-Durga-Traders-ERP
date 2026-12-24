@@ -215,6 +215,45 @@ CREATE TABLE IF NOT EXISTS public.buyer_old_balances (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- 2.15 CASH AND BANK ENTRIES
+CREATE TABLE IF NOT EXISTS public.cash_transactions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    date DATE NOT NULL DEFAULT CURRENT_DATE,
+    type TEXT NOT NULL CHECK (type IN ('Received', 'Paid')),
+    amount NUMERIC NOT NULL DEFAULT 0,
+    category TEXT NOT NULL DEFAULT 'General',
+    remarks TEXT,
+    source_module TEXT DEFAULT 'manual',
+    source_id TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.bank_accounts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    bank_name TEXT NOT NULL,
+    account_nickname TEXT NOT NULL,
+    account_number TEXT,
+    opening_balance NUMERIC NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.bank_transactions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id UUID NOT NULL REFERENCES public.bank_accounts(id) ON DELETE CASCADE,
+    date DATE NOT NULL DEFAULT CURRENT_DATE,
+    type TEXT NOT NULL CHECK (type IN ('Credit', 'Debit')),
+    amount NUMERIC NOT NULL DEFAULT 0,
+    category TEXT NOT NULL DEFAULT 'General',
+    remarks TEXT,
+    source_module TEXT DEFAULT 'manual',
+    source_id TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 2.16 SHOP COLUMNS IN THE LIVE DATABASE
+ALTER TABLE public.shops ADD COLUMN IF NOT EXISTS owner_name TEXT;
+ALTER TABLE public.shops ADD COLUMN IF NOT EXISTS public_suppliers JSONB DEFAULT '[]'::jsonb;
+
 -- ============================================================================
 -- 3. FUNCTIONS & TRIGGERS
 -- ============================================================================

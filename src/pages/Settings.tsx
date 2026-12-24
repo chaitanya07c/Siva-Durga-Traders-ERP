@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { Moon, Sun, Plus, Edit2, Trash2, Package, Globe, RotateCcw, AlertTriangle } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/lib/auth"
+import { BackupCard } from "@/components/BackupCard"
 import type { Material } from "@/types/database"
 import { toast } from "sonner"
 import { useOutletContext } from "react-router-dom"
@@ -265,6 +266,8 @@ export function Settings() {
                   </button>
                 </div>
               </div>
+
+              {isOwner && <BackupCard lang={lang} />}
 
               <div>
                 <h2 className="text-lg font-semibold mb-4 border-b pb-2">{t("dbConnection", lang)}</h2>
