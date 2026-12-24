@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
+import { useAuth } from "@/lib/auth"
 import type { Shop } from "@/types/database"
 import { Plus, Search, Edit2, Trash2, History, Mic, X } from "lucide-react"
 import { toast } from "sonner"
@@ -27,6 +28,7 @@ const LOCAL_FIXED_ITEMS = [
 export function Shops() {
   const { lang } = useOutletContext<{ lang: "en" | "te" }>()
   const [searchParams] = useSearchParams()
+  const { isOwner } = useAuth()
   const [shops, setShops] = useState<Shop[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState(searchParams.get("q") ?? "")
@@ -406,9 +408,11 @@ export function Shops() {
                       <button onClick={() => openEdit(shop)} className="text-blue-600 hover:bg-blue-50 p-2 rounded-md mr-1" title="Edit">
                         <Edit2 className="w-4 h-4" />
                       </button>
-                      <button onClick={() => handleDelete(shop.id)} className="text-red-600 hover:bg-red-50 p-2 rounded" title="Delete">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {isOwner && (
+                        <button onClick={() => handleDelete(shop.id)} className="text-red-600 hover:bg-red-50 p-2 rounded" title="Delete">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </td>
                   </tr>
                 )

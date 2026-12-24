@@ -1,11 +1,12 @@
 import { Outlet, Link, useLocation } from "react-router-dom"
 import { useState, useEffect } from "react"
-import { LayoutDashboard, Store, ShoppingCart, Banknote, Users, FileText, Settings as SettingsIcon, Truck, CreditCard, Menu, X, Receipt, Boxes } from "lucide-react"
+import { LayoutDashboard, Store, ShoppingCart, Banknote, Users, FileText, Settings as SettingsIcon, Truck, CreditCard, Menu, X, Receipt, Boxes, LogOut } from "lucide-react"
 import { cn } from "@/lib/utils"
 import logoMark from "@/assets/logo-mark.png"
 import logoName from "@/assets/logo-name.png"
 import logoTagline from "@/assets/logo-tagline.png"
 import { GlobalSearch } from "./GlobalSearch"
+import { useAuth } from "@/lib/auth"
 
 const navItems = [
   { name: "Dashboard", te: "డ్యాష్‌బోర్డ్", path: "/", icon: LayoutDashboard },
@@ -24,6 +25,7 @@ const navItems = [
 
 export function Layout() {
   const location = useLocation()
+  const { email, signOut } = useAuth()
   const [lang, setLang] = useState<"en" | "te">(
     () => (localStorage.getItem("app_lang") as "en" | "te") || "en"
   )
@@ -33,6 +35,19 @@ export function Layout() {
   useEffect(() => {
     localStorage.setItem("app_lang", lang)
   }, [lang])
+
+  const accountFooter = (
+    <div className="border-t p-3">
+      <div className="px-3 pb-1 text-xs text-muted-foreground truncate" title={email}>{email}</div>
+      <button
+        onClick={signOut}
+        className="w-full flex items-center px-3 py-2 text-sm font-medium rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+      >
+        <LogOut className="mr-3 h-5 w-5 flex-shrink-0" aria-hidden="true" />
+        {lang === "te" ? "సైన్ అవుట్" : "Sign out"}
+      </button>
+    </div>
+  )
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -84,6 +99,7 @@ export function Layout() {
             })}
           </nav>
         </div>
+        {accountFooter}
       </div>
 
       {/* Mobile Sidebar Drawer */}
@@ -157,6 +173,7 @@ export function Layout() {
               })}
             </nav>
           </div>
+          {accountFooter}
         </div>
       </div>
 

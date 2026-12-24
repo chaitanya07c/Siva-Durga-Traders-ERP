@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react"
 import { supabase } from "@/lib/supabase"
+import { useAuth } from "@/lib/auth"
 import type { Sale, Buyer, Material } from "@/types/database"
 import { Save, Banknote, List, ChevronDown, Plus, Edit2, Trash2, Search, X, Printer, Download, Share2, CheckCircle2 } from "lucide-react"
 import { toast } from "sonner"
@@ -24,6 +25,7 @@ const formatInr = (value: number) => {
 
 export function Sales() {
   const { lang } = useOutletContext<{ lang: "en" | "te" }>()
+  const { isOwner } = useAuth()
 
   const [salesList, setSalesList] = useState<Sale[]>([])
   
@@ -1158,12 +1160,14 @@ export function Sales() {
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
-                        <button 
-                          onClick={() => handleDeleteBuyer(buyer.id, buyer.name)} 
-                          className="text-red-600 hover:bg-red-50 p-1.5 rounded"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {isOwner && (
+                          <button 
+                            onClick={() => handleDeleteBuyer(buyer.id, buyer.name)} 
+                            className="text-red-600 hover:bg-red-50 p-1.5 rounded"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}

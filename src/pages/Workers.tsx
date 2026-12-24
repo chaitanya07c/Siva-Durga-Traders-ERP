@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
+import { useAuth } from "@/lib/auth"
 import type { Employee, Attendance as AttendanceType } from "@/types/database"
 import { Users, Calendar as CalendarIcon, ClipboardList, Plus, Edit2, Trash2, IndianRupee, Download, Printer, FileSpreadsheet, Search } from "lucide-react"
 import { toast } from "sonner"
@@ -13,6 +14,7 @@ import * as XLSX from "xlsx"
 export function Workers() {
   const { lang } = useOutletContext<{ lang: "en" | "te" }>()
   const [searchParams] = useSearchParams()
+  const { isOwner } = useAuth()
   
   const [activeTab, setActiveTab] = useState<"List" | "Attendance" | "Calendar" | "Salary">("List")
   const [employees, setEmployees] = useState<Employee[]>([])
@@ -464,13 +466,15 @@ export function Workers() {
                       >
                         <Edit2 className="w-4 h-4" />
                       </button>
-                      <button 
-                        onClick={() => deleteEmployee(emp.id)} 
-                        className="text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 p-1.5 rounded-lg transition-colors"
-                        title="Delete Worker"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {isOwner && (
+                        <button 
+                          onClick={() => deleteEmployee(emp.id)} 
+                          className="text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 p-1.5 rounded-lg transition-colors"
+                          title="Delete Worker"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

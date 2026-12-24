@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
+import { useAuth } from "@/lib/auth"
 import { Printer, Download, Share2, CheckCircle2, Eye, Clock, Search, Wallet, Trash2, Edit2, Plus } from "lucide-react"
 import { toast } from "sonner"
 import { addToRecycleBin } from "@/lib/recycleBin"
@@ -48,6 +49,7 @@ export function Payments() {
   const [searchParams] = useSearchParams()
   const [activeTab, setActiveTab] = useState<'Pending' | 'Completed'>(searchParams.get('tab') === 'Completed' ? 'Completed' : 'Pending')
   const [activeCategory, setActiveCategory] = useState<'Wine' | 'Akividu Wine' | 'Iron' | 'Local Shop'>((searchParams.get('type') as any) || 'Wine')
+  const { isOwner } = useAuth()
   const [groupedSessions, setGroupedSessions] = useState<GroupedSession[]>([])
   const [searchQuery, setSearchQuery] = useState(searchParams.get("q") ?? "")
   const [overallPending, setOverallPending] = useState(0)
@@ -1228,12 +1230,14 @@ export function Payments() {
                                   <Edit2 className="w-3 h-3" /> Edit
                                 </button>
                               )}
-                              <button
-                                onClick={() => setDeletingBill(bill)}
-                                className="text-red-600 hover:text-red-800 text-xs px-2.5 py-1 rounded bg-red-50 hover:bg-red-100 border border-red-200 transition-colors font-bold flex items-center gap-1"
-                              >
-                                <Trash2 className="w-3 h-3" /> Delete
-                              </button>
+                              {isOwner && (
+                                <button
+                                  onClick={() => setDeletingBill(bill)}
+                                  className="text-red-600 hover:text-red-800 text-xs px-2.5 py-1 rounded bg-red-50 hover:bg-red-100 border border-red-200 transition-colors font-bold flex items-center gap-1"
+                                >
+                                  <Trash2 className="w-3 h-3" /> Delete
+                                </button>
+                              )}
                             </div>
                             <span>₹{formatInr(bill.grandTotal)}</span>
                           </div>

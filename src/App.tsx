@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom"
 import { Toaster } from "sonner"
+import { AuthGate } from "./components/AuthGate"
 import { Layout } from "./components/Layout"
 import { Dashboard } from "./pages/Dashboard"
 import { Shops } from "./pages/Shops"
@@ -18,7 +19,7 @@ function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/" element={<Layout />}>
+        <Route path="/" element={<AuthGate><Layout /></AuthGate>}>
           <Route index element={<Dashboard />} />
           <Route path="shops" element={<Shops />} />
           <Route path="purchasing" element={<Purchasing />} />

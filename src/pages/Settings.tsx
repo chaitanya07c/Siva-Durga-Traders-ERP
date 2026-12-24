@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { Moon, Sun, Plus, Edit2, Trash2, Package, Globe, RotateCcw, AlertTriangle } from "lucide-react"
 import { supabase } from "@/lib/supabase"
+import { useAuth } from "@/lib/auth"
 import type { Material } from "@/types/database"
 import { toast } from "sonner"
 import { useOutletContext } from "react-router-dom"
@@ -14,6 +15,7 @@ export function Settings() {
   const [activeTab, setActiveTab] = useState<"general" | "items" | "recycle_bin">("general")
   const [theme, setTheme] = useState<"light" | "dark">("light")
   const { lang, setLang } = useOutletContext<{ lang: "en" | "te", setLang: (lang: "en" | "te") => void }>()
+  const { isOwner } = useAuth()
 
   // Sales Items State
   const [materials, setMaterials] = useState<Material[]>([])
@@ -324,7 +326,9 @@ export function Settings() {
                         <td className="px-4 py-3 text-right font-semibold">₹{m.default_cost !== undefined && m.default_cost !== null ? Number(m.default_cost).toFixed(2) : "0.00"}</td>
                         <td className="px-4 py-3 text-right">
                           <button onClick={() => openModal(m)} className="text-blue-600 hover:bg-blue-50 p-1.5 rounded mr-1"><Edit2 className="w-4 h-4" /></button>
-                          <button onClick={() => handleDeleteItem(m.id, m.name)} className="text-red-600 hover:bg-red-50 p-1.5 rounded"><Trash2 className="w-4 h-4" /></button>
+                          {isOwner && (
+                            <button onClick={() => handleDeleteItem(m.id, m.name)} className="text-red-600 hover:bg-red-50 p-1.5 rounded"><Trash2 className="w-4 h-4" /></button>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -427,22 +431,26 @@ export function Settings() {
                               {Number(item.amount || 0) > 0 ? `₹${formatInr(item.amount)}` : '-'}
                             </td>
                             <td className="px-4 py-3 text-center whitespace-nowrap">
-                              <div className="flex items-center justify-center gap-2">
-                                <button
-                                  onClick={() => setConfirmModal({ action: 'restore', item })}
-                                  className="bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center transition-colors shadow-sm"
-                                >
-                                  <RotateCcw className="w-3.5 h-3.5 mr-1" />
-                                  {t("restore", lang)}
-                                </button>
-                                <button
-                                  onClick={() => setConfirmModal({ action: 'delete', item })}
-                                  className="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center transition-colors shadow-sm"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5 mr-1" />
-                                  {t("deletePermanently", lang)}
-                                </button>
-                              </div>
+                              {isOwner ? (
+                                <div className="flex items-center justify-center gap-2">
+                                  <button
+                                    onClick={() => setConfirmModal({ action: 'restore', item })}
+                                    className="bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center transition-colors shadow-sm"
+                                  >
+                                    <RotateCcw className="w-3.5 h-3.5 mr-1" />
+                                    {t("restore", lang)}
+                                  </button>
+                                  <button
+                                    onClick={() => setConfirmModal({ action: 'delete', item })}
+                                    className="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center transition-colors shadow-sm"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5 mr-1" />
+                                    {t("deletePermanently", lang)}
+                                  </button>
+                                </div>
+                              ) : (
+                                <span className="text-xs text-muted-foreground">{lang === 'te' ? "యజమాని మాత్రమే" : "Owner only"}</span>
+                              )}
                             </td>
                           </tr>
                         )

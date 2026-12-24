@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react"
 import { supabase } from "@/lib/supabase"
+import { useAuth } from "@/lib/auth"
 import type { Expense } from "@/types/database"
 import { Plus, Edit2, Trash2, Search, Download, Printer, FileSpreadsheet, Receipt } from "lucide-react"
 import { toast } from "sonner"
@@ -139,6 +140,7 @@ export function getExpenseDetails(exp: Partial<Expense>): string {
 
 export function Expenses() {
   const { lang } = useOutletContext<{ lang: "en" | "te" }>()
+  const { isOwner } = useAuth()
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [searchQuery, setSearchQuery] = useState("")
   const [categoryFilter, setCategoryFilter] = useState("All")
@@ -668,13 +670,15 @@ export function Expenses() {
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
-                        <button 
-                          onClick={() => handleDeleteExpense(exp.id)}
-                          className="text-red-600 hover:bg-red-50 p-2 rounded transition-colors"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {isOwner && (
+                          <button 
+                            onClick={() => handleDeleteExpense(exp.id)}
+                            className="text-red-600 hover:bg-red-50 p-2 rounded transition-colors"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
+import { useAuth } from "@/lib/auth"
 import { Printer, Download, Share2, CheckCircle2, Eye, Clock, Search, Wallet, Trash2, Edit2, Plus } from "lucide-react"
 import { toast } from "sonner"
 import {
@@ -33,6 +34,7 @@ export function SalesPayments() {
   const { lang } = useOutletContext<{ lang: "en" | "te" }>()
   const [searchParams] = useSearchParams()
   const [activeTab, setActiveTab] = useState<'Pending' | 'Completed' | 'Advance'>(searchParams.get('tab') === 'Completed' ? 'Completed' : 'Pending')
+  const { isOwner } = useAuth()
   const [groupedSessions, setGroupedSessions] = useState<GroupedSaleSession[]>([])
   const [advanceTransactions, setAdvanceTransactions] = useState<BuyerAdvanceTransaction[]>([])
   const [oldBalancesList, setOldBalancesList] = useState<BuyerOldBalance[]>([])
@@ -1208,13 +1210,15 @@ export function SalesPayments() {
                             {tx.remarks || "-"}
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteAdvanceTx(tx)}
-                              className="text-red-600 hover:text-red-800 text-xs font-semibold px-2 py-1 rounded hover:bg-red-50"
-                            >
-                              {t("delete", lang)}
-                            </button>
+                            {isOwner && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteAdvanceTx(tx)}
+                                className="text-red-600 hover:text-red-800 text-xs font-semibold px-2 py-1 rounded hover:bg-red-50"
+                              >
+                                {t("delete", lang)}
+                              </button>
+                            )}
                           </td>
                         </tr>
                       ))
@@ -1351,12 +1355,14 @@ export function SalesPayments() {
                               <Edit2 className="w-3 h-3" /> Edit
                             </button>
                           )}
-                          <button
-                            onClick={() => setDeletingSalesBill(bill)}
-                            className="text-red-600 hover:text-red-800 text-xs px-2.5 py-1 rounded bg-red-50 hover:bg-red-100 border border-red-200 transition-colors font-bold flex items-center gap-1"
-                          >
-                            <Trash2 className="w-3 h-3" /> Delete
-                          </button>
+                          {isOwner && (
+                            <button
+                              onClick={() => setDeletingSalesBill(bill)}
+                              className="text-red-600 hover:text-red-800 text-xs px-2.5 py-1 rounded bg-red-50 hover:bg-red-100 border border-red-200 transition-colors font-bold flex items-center gap-1"
+                            >
+                              <Trash2 className="w-3 h-3" /> Delete
+                            </button>
+                          )}
                         </div>
                         <div className="text-xs text-muted-foreground font-normal mt-0.5">
                           Driver: <span className="font-semibold text-slate-700">{bill.driverName || '-'}</span>
@@ -1550,13 +1556,15 @@ export function SalesPayments() {
                                           >
                                             {t("edit", lang)}
                                           </button>
-                                          <button
-                                            type="button"
-                                            onClick={() => handleDeletePaymentHistory(hIdx)}
-                                            className="text-red-600 hover:underline font-semibold"
-                                          >
-                                            {t("delete", lang)}
-                                          </button>
+                                          {isOwner && (
+                                            <button
+                                              type="button"
+                                              onClick={() => handleDeletePaymentHistory(hIdx)}
+                                              className="text-red-600 hover:underline font-semibold"
+                                            >
+                                              {t("delete", lang)}
+                                            </button>
+                                          )}
                                         </div>
                                       )}
                                     </td>
@@ -2403,7 +2411,7 @@ export function SalesPayments() {
                 />
               </div>
               <div className="flex justify-between items-center gap-2 pt-2">
-                {editingOldBalance ? (
+                {editingOldBalance && isOwner ? (
                   <button
                     type="button"
                     onClick={() => handleDeleteOldBalance(editingOldBalance)}
@@ -2444,13 +2452,15 @@ export function SalesPayments() {
                         >
                           {t("edit", lang)}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteOldBalance(ob)}
-                          className="text-red-600 hover:underline font-semibold"
-                        >
-                          {t("delete", lang)}
-                        </button>
+                        {isOwner && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteOldBalance(ob)}
+                            className="text-red-600 hover:underline font-semibold"
+                          >
+                            {t("delete", lang)}
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}

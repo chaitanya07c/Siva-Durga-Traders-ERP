@@ -293,87 +293,121 @@ CREATE INDEX IF NOT EXISTS idx_buyer_old_balances_buyer_name
   ON public.buyer_old_balances (buyer_name);
 
 -- ============================================================================
--- 6. ROW LEVEL SECURITY (RLS) & POLICIES
+-- 6. ACCESS: ONLY PEOPLE ON THE ACCESS LIST
+-- Nobody can use the app until 1_allow_people.sql has put them on the list.
 -- ============================================================================
 
-ALTER TABLE public.shops ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.materials ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.buyers ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.purchases ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.purchase_items ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.sales ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.sale_items ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.employees ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.attendance ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.completed_loadings ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.expenses ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.recycle_bin ENABLE ROW LEVEL SECURITY;
+CREATE TABLE IF NOT EXISTS public.app_users (
+  user_id  uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  is_owner boolean NOT NULL DEFAULT false,
+  added_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.app_users ADD COLUMN IF NOT EXISTS is_owner boolean NOT NULL DEFAULT false;
 
-DROP POLICY IF EXISTS "Allow public all on shops" ON public.shops;
-CREATE POLICY "Allow public all on shops" ON public.shops FOR ALL USING (true) WITH CHECK (true);
+-- A signed-in person can see only their own entry. Nobody can change the list
+-- from the app; it is changed only here, in the Supabase SQL Editor.
+ALTER TABLE public.app_users ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.app_users FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.app_users TO authenticated;
+GRANT ALL ON public.app_users TO service_role;
+DROP POLICY IF EXISTS "See own access entry" ON public.app_users;
+CREATE POLICY "See own access entry" ON public.app_users
+  FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()));
 
-DROP POLICY IF EXISTS "Allow public all on materials" ON public.materials;
-CREATE POLICY "Allow public all on materials" ON public.materials FOR ALL USING (true) WITH CHECK (true);
+-- "Is the person making this request on the access list?"
+-- Kept in a separate schema so it is not offered through the API.
+CREATE SCHEMA IF NOT EXISTS private;
+REVOKE ALL ON SCHEMA private FROM PUBLIC;
+GRANT USAGE ON SCHEMA private TO authenticated, service_role;
 
-DROP POLICY IF EXISTS "Allow public all on buyers" ON public.buyers;
-CREATE POLICY "Allow public all on buyers" ON public.buyers FOR ALL USING (true) WITH CHECK (true);
+CREATE OR REPLACE FUNCTION private.is_app_user()
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$ SELECT EXISTS (SELECT 1 FROM public.app_users WHERE user_id = (SELECT auth.uid())) $$;
 
-DROP POLICY IF EXISTS "Allow public all on purchases" ON public.purchases;
-CREATE POLICY "Allow public all on purchases" ON public.purchases FOR ALL USING (true) WITH CHECK (true);
+REVOKE ALL ON FUNCTION private.is_app_user() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION private.is_app_user() TO authenticated, service_role;
 
-DROP POLICY IF EXISTS "Allow public all on purchase_items" ON public.purchase_items;
-CREATE POLICY "Allow public all on purchase_items" ON public.purchase_items FOR ALL USING (true) WITH CHECK (true);
+-- "Is that person an owner?"
+CREATE OR REPLACE FUNCTION private.is_app_owner()
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$ SELECT EXISTS (SELECT 1 FROM public.app_users WHERE user_id = (SELECT auth.uid()) AND is_owner) $$;
 
-DROP POLICY IF EXISTS "Allow public all on sales" ON public.sales;
-CREATE POLICY "Allow public all on sales" ON public.sales FOR ALL USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS "Allow public all on sale_items" ON public.sale_items;
-CREATE POLICY "Allow public all on sale_items" ON public.sale_items FOR ALL USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS "Allow public all on employees" ON public.employees;
-CREATE POLICY "Allow public all on employees" ON public.employees FOR ALL USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS "Allow public all on attendance" ON public.attendance;
-CREATE POLICY "Allow public all on attendance" ON public.attendance FOR ALL USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS "Allow public all on completed_loadings" ON public.completed_loadings;
-CREATE POLICY "Allow public all on completed_loadings" ON public.completed_loadings FOR ALL USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS "Allow public all on expenses" ON public.expenses;
-CREATE POLICY "Allow public all on expenses" ON public.expenses FOR ALL USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS "Allow public all on recycle_bin" ON public.recycle_bin;
-CREATE POLICY "Allow public all on recycle_bin" ON public.recycle_bin FOR ALL USING (true) WITH CHECK (true);
-
--- 6.1 BUYER ADVANCES AND OLD BALANCES
--- Access for the two tables. Same open access as the app's other tables, because
--- the app has no login yet. The login work replaces these policies.
--- The GRANTs are needed because Supabase no longer gives new tables API access
--- by default (existing projects: from 30 October 2026).
--- Where a table already has a policy it is left alone, so running this again
--- does not re-open tables that have been locked down.
-ALTER TABLE public.buyer_advance_transactions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.buyer_old_balances ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON FUNCTION private.is_app_owner() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION private.is_app_owner() TO authenticated, service_role;
 
 DO $$
 DECLARE
-  t text;
+  r record;
+  p record;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['buyer_advance_transactions', 'buyer_old_balances'] LOOP
-    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = t) THEN
-      EXECUTE format(
-        'CREATE POLICY %I ON public.%I FOR ALL TO anon, authenticated USING (true) WITH CHECK (true)',
-        'Allow all access to ' || t, t);
+  -- Every table in the public schema, whatever it is called, except the access
+  -- list itself and tables that belong to a database extension.
+  FOR r IN
+    SELECT c.oid, c.relname FROM pg_class c
+    WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
+      AND c.relname <> 'app_users'
+      AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')
+  LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', r.relname);
+    FOR p IN SELECT polname FROM pg_policy WHERE polrelid = r.oid LOOP
+      EXECUTE format('DROP POLICY %I ON public.%I', p.polname, r.relname);
+    END LOOP;
+
+    EXECUTE format('CREATE POLICY "App users full access" ON public.%I FOR ALL TO authenticated USING ((SELECT private.is_app_user())) WITH CHECK ((SELECT private.is_app_user()))', r.relname);
+    -- Second bolt: still holds if an old script puts an open policy back.
+    EXECUTE format('CREATE POLICY "App users only" ON public.%I AS RESTRICTIVE FOR ALL TO anon, authenticated USING ((SELECT private.is_app_user())) WITH CHECK ((SELECT private.is_app_user()))', r.relname);
+
+    -- Only owners delete. Exception: purchase_items, because saving an edited
+    -- bill removes the lines taken off it. Deleting a whole bill stays owner only.
+    IF r.relname <> 'purchase_items' THEN
+      EXECUTE format('CREATE POLICY "Only owners delete" ON public.%I AS RESTRICTIVE FOR DELETE TO authenticated USING ((SELECT private.is_app_owner()))', r.relname);
+    END IF;
+    -- Deleting starts by copying the record to the recycle bin, so that is owner
+    -- only too. It stops a delete before the app can report it as done.
+    IF r.relname = 'recycle_bin' THEN
+      CREATE POLICY "Only owners add" ON public.recycle_bin AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK ((SELECT private.is_app_owner()));
+      CREATE POLICY "Only owners change" ON public.recycle_bin AS RESTRICTIVE FOR UPDATE TO authenticated USING ((SELECT private.is_app_owner()));
     END IF;
 
-    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON public.%I TO authenticated, service_role', t);
+    EXECUTE format('REVOKE ALL ON public.%I FROM PUBLIC, anon, authenticated', r.relname);
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON public.%I TO authenticated', r.relname);
+    EXECUTE format('GRANT ALL ON public.%I TO service_role', r.relname);
+  END LOOP;
 
-    IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = t
-               AND roles && ARRAY['anon', 'public']::name[]) THEN
-      EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON public.%I TO anon', t);
+  -- Views normally ignore the rules on the tables behind them. Make them obey.
+  FOR r IN
+    SELECT c.relname, c.relkind FROM pg_class c
+    WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v', 'm')
+      AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')
+  LOOP
+    EXECUTE format('REVOKE ALL ON public.%I FROM PUBLIC, anon, authenticated', r.relname);
+    IF r.relkind = 'v' AND current_setting('server_version_num')::int >= 150000 THEN
+      EXECUTE format('ALTER VIEW public.%I SET (security_invoker = true)', r.relname);
+      EXECUTE format('GRANT SELECT ON public.%I TO authenticated', r.relname);
     END IF;
   END LOOP;
+
+  -- Functions that run with full rights must not be callable from outside.
+  -- The app calls none of them; triggers keep working.
+  FOR r IN
+    SELECT f.oid::regprocedure AS sig FROM pg_proc f
+    WHERE f.pronamespace = 'public'::regnamespace AND f.prosecdef AND f.prokind = 'f'
+      AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_proc'::regclass AND d.objid = f.oid AND d.deptype = 'e')
+  LOOP
+    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', r.sig);
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
 END $$;
+
+-- Automatic numbering (purchase bill numbers) for signed-in people.
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated, service_role;
+
+-- Tables added later are not handed to visitors who have not signed in.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon;
 
 -- ============================================================================
 -- 7. NOTIFY POSTGREST SCHEMA CACHE RELOAD
