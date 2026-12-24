@@ -3,6 +3,8 @@ import { useState, useEffect } from "react"
 import { LayoutDashboard, Store, ShoppingCart, Banknote, Users, FileText, Settings as SettingsIcon, Truck, Search, Mic, CreditCard, Menu, X, Receipt, Boxes } from "lucide-react"
 import { cn } from "@/lib/utils"
 import logoMark from "@/assets/logo-mark.png"
+import logoName from "@/assets/logo-name.png"
+import logoTagline from "@/assets/logo-tagline.png"
 
 const navItems = [
   { name: "Dashboard", te: "డ్యాష్‌బోర్డ్", path: "/", icon: LayoutDashboard },
@@ -59,7 +61,10 @@ export function Layout() {
       <div className="w-64 flex-shrink-0 border-r bg-card hidden md:flex flex-col">
         <div className="h-16 flex items-center gap-2.5 px-4 border-b">
           <img src={logoMark} alt="" width={236} height={480} className="h-11 w-auto shrink-0" />
-          <h1 className="text-xl font-bold text-primary whitespace-nowrap">Siva Durga Traders</h1>
+          <h1 className="flex flex-col items-center gap-1 shrink-0">
+            <img src={logoName} alt="Siva Durga Traders" width={768} height={170} className="w-[172px] h-auto" />
+            <img src={logoTagline} alt="Empty Bottles & Recycling" width={560} height={37} className="w-[140px] h-auto" />
+          </h1>
         </div>
         
         {/* Welcome Section */}
@@ -121,7 +126,10 @@ export function Layout() {
           <div className="h-16 flex items-center justify-between gap-2 px-3 border-b">
             <div className="flex items-center gap-2 min-w-0">
               <img src={logoMark} alt="" width={236} height={480} className="h-11 w-auto shrink-0" />
-              <h1 className="text-lg font-bold text-primary whitespace-nowrap">Siva Durga Traders</h1>
+              <h1 className="flex flex-col items-center gap-1 shrink-0">
+                <img src={logoName} alt="Siva Durga Traders" width={768} height={170} className="w-[168px] h-auto" />
+                <img src={logoTagline} alt="Empty Bottles & Recycling" width={560} height={37} className="w-[140px] h-auto" />
+              </h1>
             </div>
             <button 
               onClick={() => setIsSidebarOpen(false)}
@@ -186,7 +194,7 @@ export function Layout() {
               <Menu className="w-6 h-6" />
             </button>
             <img src={logoMark} alt="" width={236} height={480} className="h-8 sm:h-9 w-auto shrink-0" />
-            <span className="text-base sm:text-lg font-bold text-primary whitespace-nowrap">Siva Durga Traders</span>
+            <img src={logoName} alt="Siva Durga Traders" width={768} height={170} className="w-[132px] sm:w-[160px] h-auto shrink-0" />
           </div>
 
           <div className="flex-1 max-w-2xl relative flex items-center min-w-0">
