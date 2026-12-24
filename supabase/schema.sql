@@ -294,7 +294,7 @@ CREATE INDEX IF NOT EXISTS idx_buyer_old_balances_buyer_name
 
 -- ============================================================================
 -- 6. ACCESS: ONLY PEOPLE ON THE ACCESS LIST
--- Nobody can use the app until 1_allow_people.sql has put them on the list.
+-- Nobody can use the app until allow_people.sql has put them on the list.
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS public.app_users (

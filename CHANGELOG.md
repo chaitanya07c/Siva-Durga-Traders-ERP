@@ -5,13 +5,13 @@
 This section was put together in December 2026 by comparing the app's code with the 1.0.0 notes and guides. Exact dates are not given, and some items listed as "Not covered in the 1.0.0 notes" may already have been in 1.0.0. The app's Settings screen still shows v1.0.0.
 
 ### Added
+- **Login:** people must sign in, and only owners can delete. The database gives records only to people on its access list. See `allow_people.sql` and `lock.sql`.
 - **Top search bar:** finds shops, buyers, workers, purchase bills and sales bills by typing or voice, in English and Telugu, and opens the matching screen.
 - **Business logo** in the app header, the browser tab and all PDFs.
 - **Buyer advances:** record money received before a sale, use it on invoices or payments, and see the full history on the Advance Payments tab.
 - **Old balances:** record what a buyer owed from before, take payments against it, and see it in the Total Due.
 - **Buyer Summary:** one table showing each buyer's old balance, current bills, advance and total due.
 - **Database file `advances_and_old_balances.sql`:** creates the two tables that advances and old balances need. It must be run once. It replaces `20261206_advance_and_old_balance.sql`, which did not give the app access to the tables.
-- **Database file `allow_app_access.sql`:** gives the app access to its tables on a new Supabase project.
 
 ### Not covered in the 1.0.0 notes
 - **Stock** screen: quantities bought and sold, with PDF and Excel.

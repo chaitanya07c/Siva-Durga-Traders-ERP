@@ -2,7 +2,7 @@
 
 How to set up the Siva Durga Traders app on a computer, connect it to its database, and put it online.
 
-If your app is already running and you only need the buyer advance and old balance features, go straight to [Updating an existing database](#updating-an-existing-database).
+If your app is already running, go straight to [Updating an existing database](#updating-an-existing-database).
 
 ## Before you start
 
@@ -13,7 +13,7 @@ You need:
 - **A Supabase account.** Supabase holds the database.
 - **The project folder** on your computer.
 
-> **Security: read this first.** Do not share the app's link outside the business. A login is being added separately, and this guide will be updated when it is turned on.
+> **Security: read this first.** People must sign in to use the app, and the database gives records only to people on its access list. Never share a password, and keep `allow_people.sql` with real email addresses out of GitHub.
 
 ## 1. Set up the database
 
@@ -23,17 +23,21 @@ You need:
 
 | Order | File | What it does | Needed? |
 |---|---|---|---|
-| 1 | [`supabase/schema.sql`](supabase/schema.sql) | Creates the main tables | Yes |
-| 2 | [`supabase/advances_and_old_balances.sql`](supabase/advances_and_old_balances.sql) | Creates the tables for buyer advances and old balances | Yes |
-| 3 | [`supabase/allow_app_access.sql`](supabase/allow_app_access.sql) | Lets the app use the tables. Supabase no longer does this by itself | Yes |
-| 4 | [`supabase/seed.sql`](supabase/seed.sql) | Adds the starting lists: 67 shops, 21 items, 8 buyers and 4 workers | Optional |
+| 1 | [`supabase/schema.sql`](supabase/schema.sql) | Creates all the tables, locked from the start | Yes |
+| 2 | [`supabase/allow_people.sql`](supabase/allow_people.sql) | Says who may use the app. Do the steps below first | Yes |
+| 3 | [`supabase/seed.sql`](supabase/seed.sql) | Adds the starting lists: 67 shops, 21 items, 8 buyers and 4 workers | Optional |
 
-`advances_and_old_balances.sql` replaces the older file `migrations/20261206_advance_and_old_balance.sql`, which does not give the app access to the two new tables. Use only the new one.
+Before you run `allow_people.sql`:
+
+1. In Supabase, open **Authentication > Users** and choose **Add user > Create new user**. Enter the person's email and a password, and tick **Auto Confirm User**.
+2. In your copy of the script, replace the example owner email with the real one. If nobody else will use the app, delete the line with `other-person@example.com`.
+
+Owners can do everything. Other people can see, add and edit, but not delete. To add someone later, create their login and run the script again.
 
 About the starting lists:
 
 - **Run `seed.sql` only once.** Running it again adds every shop, item and worker a second time.
-- **Do not also run `npm run seed`.** It adds the shops and items again, with different item names and categories.
+- **Do not use `npm run seed`.** It does not work now that the data is locked.
 - The 4 workers have made-up phone numbers and wages. Correct or delete them on the Workers screen.
 
 ## 2. Get the project URL and key
@@ -72,7 +76,7 @@ Open the address shown in the terminal, normally `http://localhost:5173`. If you
 
 ## 5. Check that it works
 
-1. Open **Shop Details**. If you ran `seed.sql`, you should see shops under Wine Shops, Akividu Wine Shops and Iron Shops. Local Shops starts empty.
+1. Sign in with the email and password you created. Then open **Shop Details**. If you ran `seed.sql`, you should see shops under Wine Shops, Akividu Wine Shops and Iron Shops. Local Shops starts empty.
 2. Open **Settings > General Settings** and check that the **URL** under Database Connection is your own project's URL.
 3. Open **Sales Payments**. There should be no message saying that the advance and old balance tables "are not yet created".
 
@@ -96,16 +100,18 @@ The URL and key are put into the app when it is built, so they must be set **bef
 If the app already has your records in it, **do not run `seed.sql`**.
 
 1. Make a backup first.
-2. Run [`supabase/advances_and_old_balances.sql`](supabase/advances_and_old_balances.sql) in the SQL Editor. It only adds two new tables. It does not change existing records, and it is safe to run again. You do not need `allow_app_access.sql` here.
-3. Refresh the app and open **Sales Payments**.
+2. If Sales Payments says that the advance and old balance tables are not yet created, run [`supabase/advances_and_old_balances.sql`](supabase/advances_and_old_balances.sql).
+3. If the database has no login yet, create the logins, run `allow_people.sql`, publish the app, check that the owner can sign in, and then run [`supabase/lock.sql`](supabase/lock.sql).
+4. Run `lock.sql` again whenever a new table is added. It changes access only, not records.
 
 ## If something goes wrong
 
 | What you see | What to do |
 |---|---|
 | All lists are empty, or messages say data failed to load | Check the two names and values in `.env`, then restart the app. |
-| Messages say "permission denied" | On a new database, run `allow_app_access.sql` from step 1. |
+| "This account does not have access" | The login is not on the access list. Run `allow_people.sql` with that email. |
+| A person forgot their password | Set a new one in Supabase under **Authentication > Users**. |
 | The URL is blank in Settings | `.env` is missing, is in the wrong folder, or has the wrong name. Windows may have saved it as `.env.txt`. |
-| A message on Sales Payments says the advance and old balance tables are not yet created | Run the second file in step 1. |
+| A message on Sales Payments says the advance and old balance tables are not yet created | Run `advances_and_old_balances.sql`. |
 | `npm install` or `npm run dev` complains about the Node version | Install Node.js 22.12 or newer. |
 | Every shop appears twice | The starting lists were added more than once. Ask for help before deleting: deleting a shop also deletes its bills. |

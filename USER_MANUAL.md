@@ -21,6 +21,8 @@ This manual is for shop staff. It explains every screen in the app, in the same 
 
 ## Before you start
 
+- **Sign in:** open the app and enter your email and password. The app remembers you on that phone or computer until you sign out.
+- **Sign out:** use **Sign out** at the bottom of the menu. Always do this on a shared phone or computer.
 - **Menu:** on a computer, the menu is on the left. On a phone, tap the three lines at the top left.
 - **Language:** go to **Settings > General Settings > Application Language** and choose English or తెలుగు. Some buttons and messages stay in English.
 - **Search everything:** use the search bar at the very top of the app. Type or say the name of a shop, buyer or worker, a phone number, a purchase bill number, or a sales invoice, vehicle or driver. Tap a result to open the right screen. You can type a name in English or Telugu. Expenses and stock are not in this search.
@@ -32,6 +34,7 @@ This manual is for shop staff. It explains every screen in the app, in the same 
 
 ### Take care when deleting
 
+- **Only the owner can delete or restore records.** Other people do not see the delete buttons.
 - **Do not delete a shop that has bills.** All its purchase bills and loading records are deleted with it, and restoring the shop does not bring them back.
 - **Do not delete a sales item that has been used in bills.** Its lines can disappear from old purchase bills, and they do not come back.
 - **Do not change the name of a buyer who has invoices, an advance or an old balance.** Those records stay under the old name.
@@ -427,6 +430,7 @@ If you delete a shop, only the shop can be restored, not its bills.
 | I cannot find a buyer in Pending Payments. | The buyer has no pending invoices. Look in Buyer Summary or Completed Payments. |
 | I clicked Complete Payment by mistake on a sale. | Go to Sales Payments > Completed Payments > View Details. In the **Payment History** table, correct the amount or delete the entry. Do not click the Delete button next to the invoice, because that deletes the invoice. |
 | I clicked Complete Payment by mistake on a purchase. | You cannot undo this in the app. Tell the owner. |
+| I forgot my password. | The owner can set a new one in Supabase, under Authentication > Users. |
 | I deleted a bill by mistake. | Go to Settings > Recycle Bin and click Restore. |
 | A buyer paid before buying anything. | Go to Sales Payments > Record Advance. |
 | Sales Payments says the advance tables are "not yet created". | One setup step is missing. Tell the person who looks after the app. |
