@@ -59,13 +59,11 @@ export function Layout() {
     <div className="flex h-screen overflow-hidden bg-background">
       {/* Desktop Sidebar */}
       <div className="w-64 flex-shrink-0 border-r bg-card hidden md:flex flex-col">
-        <div className="h-20 flex items-center justify-center px-4 border-b">
-          <h1 className="flex flex-col items-center gap-2 shrink-0">
-            <span className="flex items-center gap-2">
-              <img src={logoMark} alt="" width={236} height={480} className="h-10 w-auto" />
-              <img src={logoName} alt="Siva Durga Traders" width={768} height={170} className="h-10 w-auto" />
-            </span>
-            <img src={logoTagline} alt="Empty Bottles & Recycling" width={560} height={37} className="w-[150px] h-auto" />
+        <div className="h-16 flex items-center gap-2.5 px-4 border-b">
+          <img src={logoMark} alt="" width={236} height={480} className="h-11 w-auto shrink-0" />
+          <h1 className="flex flex-col items-center gap-1 shrink-0">
+            <img src={logoName} alt="Siva Durga Traders" width={768} height={170} className="w-[172px] h-auto" />
+            <img src={logoTagline} alt="Empty Bottles & Recycling" width={560} height={37} className="w-[140px] h-auto" />
           </h1>
         </div>
         
@@ -125,14 +123,14 @@ export function Layout() {
           isSidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}>
           {/* Drawer Header */}
-          <div className="h-20 flex items-center justify-between gap-2 px-3 border-b">
-            <h1 className="flex flex-col items-center gap-2 shrink-0">
-              <span className="flex items-center gap-2">
-                <img src={logoMark} alt="" width={236} height={480} className="h-9 w-auto" />
-                <img src={logoName} alt="Siva Durga Traders" width={768} height={170} className="h-9 w-auto" />
-              </span>
-              <img src={logoTagline} alt="Empty Bottles & Recycling" width={560} height={37} className="w-[140px] h-auto" />
-            </h1>
+          <div className="h-16 flex items-center justify-between gap-2 px-3 border-b">
+            <div className="flex items-center gap-2 min-w-0">
+              <img src={logoMark} alt="" width={236} height={480} className="h-11 w-auto shrink-0" />
+              <h1 className="flex flex-col items-center gap-1 shrink-0">
+                <img src={logoName} alt="Siva Durga Traders" width={768} height={170} className="w-[168px] h-auto" />
+                <img src={logoTagline} alt="Empty Bottles & Recycling" width={560} height={37} className="w-[140px] h-auto" />
+              </h1>
+            </div>
             <button 
               onClick={() => setIsSidebarOpen(false)}
               className="text-muted-foreground hover:text-foreground p-1"
@@ -186,7 +184,7 @@ export function Layout() {
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Global Header */}
-        <header className="h-16 md:h-20 border-b bg-card flex items-center justify-between px-4 md:px-6 shrink-0 gap-2 sm:gap-4">
+        <header className="h-16 border-b bg-card flex items-center justify-between px-4 md:px-6 shrink-0 gap-2 sm:gap-4">
           <div className="flex items-center gap-2 sm:gap-3 shrink-0 md:hidden">
             <button 
               onClick={() => setIsSidebarOpen(true)}
@@ -195,8 +193,8 @@ export function Layout() {
             >
               <Menu className="w-6 h-6" />
             </button>
-            <img src={logoMark} alt="" width={236} height={480} className="h-7 sm:h-9 w-auto shrink-0" />
-            <img src={logoName} alt="Siva Durga Traders" width={768} height={170} className="h-7 sm:h-9 w-auto shrink-0" />
+            <img src={logoMark} alt="" width={236} height={480} className="h-8 sm:h-9 w-auto shrink-0" />
+            <img src={logoName} alt="Siva Durga Traders" width={768} height={170} className="w-[132px] sm:w-[160px] h-auto shrink-0" />
           </div>
 
           <div className="flex-1 max-w-2xl relative flex items-center min-w-0">
