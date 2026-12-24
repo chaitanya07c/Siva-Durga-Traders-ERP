@@ -1,10 +1,11 @@
 import { Outlet, Link, useLocation } from "react-router-dom"
 import { useState, useEffect } from "react"
-import { LayoutDashboard, Store, ShoppingCart, Banknote, Users, FileText, Settings as SettingsIcon, Truck, Search, Mic, CreditCard, Menu, X, Receipt, Boxes } from "lucide-react"
+import { LayoutDashboard, Store, ShoppingCart, Banknote, Users, FileText, Settings as SettingsIcon, Truck, CreditCard, Menu, X, Receipt, Boxes } from "lucide-react"
 import { cn } from "@/lib/utils"
 import logoMark from "@/assets/logo-mark.png"
 import logoName from "@/assets/logo-name.png"
 import logoTagline from "@/assets/logo-tagline.png"
+import { GlobalSearch } from "./GlobalSearch"
 
 const navItems = [
   { name: "Dashboard", te: "డ్యాష్‌బోర్డ్", path: "/", icon: LayoutDashboard },
@@ -26,34 +27,12 @@ export function Layout() {
   const [lang, setLang] = useState<"en" | "te">(
     () => (localStorage.getItem("app_lang") as "en" | "te") || "en"
   )
-  const [searchQuery, setSearchQuery] = useState("")
-  const [isListening, setIsListening] = useState(false)
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
 
   // Persist language
   useEffect(() => {
     localStorage.setItem("app_lang", lang)
   }, [lang])
-
-  const handleVoiceSearch = () => {
-    // @ts-ignore
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (!SpeechRecognition) return alert("Voice search is not supported in your browser.")
-    
-    const recognition = new SpeechRecognition()
-    recognition.lang = lang === "te" ? "te-IN" : "en-IN"
-    recognition.interimResults = false
-    
-    recognition.onstart = () => setIsListening(true)
-    recognition.onend = () => setIsListening(false)
-    
-    recognition.onresult = (event: any) => {
-      const transcript = event.results[0][0].transcript
-      setSearchQuery(transcript)
-    }
-    
-    recognition.start()
-  }
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -197,22 +176,7 @@ export function Layout() {
             <img src={logoName} alt="Siva Durga Traders" width={768} height={170} className="w-[132px] sm:w-[160px] h-auto shrink-0" />
           </div>
 
-          <div className="flex-1 max-w-2xl relative flex items-center min-w-0">
-            <Search className="w-5 h-5 absolute left-3 text-muted-foreground" />
-            <input 
-              type="text" 
-              placeholder={lang === "te" ? "వెతకండి..." : "Search shops, bills, workers..."} 
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-12 py-2 bg-muted/50 border rounded-full focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
-            />
-            <button 
-              onClick={handleVoiceSearch}
-              className={`absolute right-3 p-1.5 rounded-full ${isListening ? 'bg-red-100 text-red-600 animate-pulse' : 'text-muted-foreground hover:bg-muted'}`}
-            >
-              <Mic className="w-4 h-4" />
-            </button>
-          </div>
+          <GlobalSearch lang={lang} />
           <div className="hidden sm:flex flex-col items-start text-xs shrink-0 md:hidden">
             <span className="text-muted-foreground">Welcome,</span>
             <span className="mt-1" />
@@ -224,7 +188,8 @@ export function Layout() {
         </header>
 
         <main className="flex-1 overflow-auto p-4 md:p-6 bg-muted/20">
-          <Outlet context={{ lang, setLang }} />
+          {/* A new key reopens the page so that it reads the filter chosen in the search bar */}
+          <Outlet key={location.state?.searchId} context={{ lang, setLang }} />
         </main>
       </div>
     </div>

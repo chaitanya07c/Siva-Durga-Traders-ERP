@@ -3,7 +3,7 @@ import { supabase } from "@/lib/supabase"
 import type { Shop } from "@/types/database"
 import { Plus, Search, Edit2, Trash2, History, Mic, X } from "lucide-react"
 import { toast } from "sonner"
-import { useOutletContext } from "react-router-dom"
+import { useOutletContext, useSearchParams } from "react-router-dom"
 import { t } from "@/lib/i18n"
 import { addToRecycleBin } from "@/lib/recycleBin"
 import { DEFAULT_PURCHASE_UNITS, STANDARD_UNIT_OPTIONS, getShopEffectiveCombinableIds } from "@/lib/utils"
@@ -26,10 +26,11 @@ const LOCAL_FIXED_ITEMS = [
 
 export function Shops() {
   const { lang } = useOutletContext<{ lang: "en" | "te" }>()
+  const [searchParams] = useSearchParams()
   const [shops, setShops] = useState<Shop[]>([])
   const [loading, setLoading] = useState(true)
-  const [search, setSearch] = useState("")
-  const [typeFilter, setTypeFilter] = useState<"Wine" | "Akividu Wine" | "Iron" | "Local Shop">("Wine")
+  const [search, setSearch] = useState(searchParams.get("q") ?? "")
+  const [typeFilter, setTypeFilter] = useState<"Wine" | "Akividu Wine" | "Iron" | "Local Shop">((searchParams.get("type") as any) || "Wine")
   const [isListening, setIsListening] = useState(false)
 
   const handleVoiceSearch = () => {

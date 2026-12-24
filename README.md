@@ -34,8 +34,8 @@ Siva Durga Traders/
 │   ├── App.tsx           # Global routing setup
 │   └── main.tsx          # Application entry point
 ├── supabase/
-│   ├── schema_final.sql  # Consolidated production database schema
-│   ├── seed_final.sql    # Consolidated production seed data
+│   ├── schema.sql        # Consolidated production database schema
+│   ├── seed.sql          # Consolidated production seed data
 │   └── migrations/       # Archive migrations
 ├── package.json          # Dependency configurations
 ├── tsconfig.json         # TypeScript rules configuration

@@ -15,7 +15,7 @@ This guide details how to perform backups and restores for the Siva Durga Trader
 6. Repeat this process for all tables containing critical business data.
 
 ### How to Restore Data (Import)
-1. Ensure your database tables are created by executing [schema_final.sql](file:///c:/Users/chait/OneDrive/Documents/Siva%20Durga%20Traders/supabase/schema_final.sql) in the **SQL Editor**.
+1. Ensure your database tables are created by executing [schema.sql](supabase/schema.sql) in the **SQL Editor**.
 2. Go to the **Table Editor**.
 3. Choose the target table you want to restore.
 4. Click **Insert** -> **Import data from CSV**.

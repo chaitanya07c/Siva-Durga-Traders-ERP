@@ -13,7 +13,7 @@ import {
 } from "@/lib/pdfUtils"
 import type { GroupedSession, BillBreakdown } from "@/lib/pdfUtils"
 import type { Shop } from "@/types/database"
-import { useOutletContext } from "react-router-dom"
+import { useOutletContext, useSearchParams } from "react-router-dom"
 import { t } from "@/lib/i18n"
 import { formatDate, getItemUnit, STANDARD_UNIT_OPTIONS, getCombinableShops } from "@/lib/utils"
 
@@ -45,10 +45,11 @@ const getPredefinedItemsForShop = (shop?: Shop | null): string[] => {
 
 export function Payments() {
   const { lang } = useOutletContext<{ lang: "en" | "te" }>()
-  const [activeTab, setActiveTab] = useState<'Pending' | 'Completed'>('Pending')
-  const [activeCategory, setActiveCategory] = useState<'Wine' | 'Akividu Wine' | 'Iron' | 'Local Shop'>('Wine')
+  const [searchParams] = useSearchParams()
+  const [activeTab, setActiveTab] = useState<'Pending' | 'Completed'>(searchParams.get('tab') === 'Completed' ? 'Completed' : 'Pending')
+  const [activeCategory, setActiveCategory] = useState<'Wine' | 'Akividu Wine' | 'Iron' | 'Local Shop'>((searchParams.get('type') as any) || 'Wine')
   const [groupedSessions, setGroupedSessions] = useState<GroupedSession[]>([])
-  const [searchQuery, setSearchQuery] = useState("")
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("q") ?? "")
   const [overallPending, setOverallPending] = useState(0)
   const [overallCompleted, setOverallCompleted] = useState(0)
   const [overallAdvance, setOverallAdvance] = useState(0)
@@ -916,7 +917,8 @@ export function Payments() {
   }
 
   const filteredSessions = groupedSessions.filter(s => {
-    const matchesSearch = s.shop_name.toLowerCase().includes(searchQuery.toLowerCase())
+    const englishName = shops.find(shop => shop.id === s.shop_id)?.name || ''
+    const matchesSearch = [s.shop_name, englishName].some(name => name.toLowerCase().includes(searchQuery.toLowerCase()))
     const matchesCategory = s.shop_type === activeCategory
     return matchesSearch && matchesCategory
   })

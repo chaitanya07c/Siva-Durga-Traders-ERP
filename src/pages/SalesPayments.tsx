@@ -13,7 +13,7 @@ import {
 } from "@/lib/salesPdfUtils"
 import type { GroupedSaleSession, SalesBillBreakdown, SalesBillFormat } from "@/lib/salesPdfUtils"
 import { BillFormatSelector } from "@/components/BillFormatSelector"
-import { useOutletContext } from "react-router-dom"
+import { useOutletContext, useSearchParams } from "react-router-dom"
 import { t } from "@/lib/i18n"
 import { formatDate, formatVehicleNumber, isValidVehicleNumber, isValidDriverName, isValidDriverPhone } from "@/lib/utils"
 import { addToRecycleBin } from "@/lib/recycleBin"
@@ -31,7 +31,8 @@ const formatInr = (value: number) => new Intl.NumberFormat('en-IN').format(value
 
 export function SalesPayments() {
   const { lang } = useOutletContext<{ lang: "en" | "te" }>()
-  const [activeTab, setActiveTab] = useState<'Pending' | 'Completed' | 'Advance'>('Pending')
+  const [searchParams] = useSearchParams()
+  const [activeTab, setActiveTab] = useState<'Pending' | 'Completed' | 'Advance'>(searchParams.get('tab') === 'Completed' ? 'Completed' : 'Pending')
   const [groupedSessions, setGroupedSessions] = useState<GroupedSaleSession[]>([])
   const [advanceTransactions, setAdvanceTransactions] = useState<BuyerAdvanceTransaction[]>([])
   const [oldBalancesList, setOldBalancesList] = useState<BuyerOldBalance[]>([])
@@ -50,7 +51,7 @@ export function SalesPayments() {
   const [obDateInput, setObDateInput] = useState(new Date().toISOString().split('T')[0])
   const [obRemarksInput, setObRemarksInput] = useState("")
   const [buyerSummaryOpen, setBuyerSummaryOpen] = useState(false)
-  const [searchQuery, setSearchQuery] = useState("")
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("q") ?? "")
   const [overallPending, setOverallPending] = useState(0)
   const [overallCompleted, setOverallCompleted] = useState(0)
   const [overallAdvance, setOverallAdvance] = useState(0)
@@ -821,7 +822,7 @@ export function SalesPayments() {
   }
 
   const filteredSessions = groupedSessions.filter(s => 
-    s.buyer_name.toLowerCase().includes(searchQuery.toLowerCase())
+    [s.buyer_name, s.raw_buyer_name || ''].some(name => name.toLowerCase().includes(searchQuery.toLowerCase()))
   )
 
   const oldBalanceByBuyer = new Map<string, number>()

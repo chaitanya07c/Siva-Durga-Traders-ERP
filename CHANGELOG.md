@@ -1,8 +1,64 @@
-# Changelog - Siva Durga Traders ERP
+# Changelog - Siva Durga Traders
 
-All notable changes and upgrades made to the Siva Durga Traders ERP system up to the official **Version 1.0 Production Release**.
+## [Unreleased] - after 1.0.0
 
----
+This section was put together in December 2026 by comparing the app's code with the 1.0.0 notes and guides. Exact dates are not given, and some items listed as "Not covered in the 1.0.0 notes" may already have been in 1.0.0. The app's Settings screen still shows v1.0.0.
+
+### Added
+- **Top search bar:** finds shops, buyers, workers, purchase bills and sales bills by typing or voice, in English and Telugu, and opens the matching screen.
+- **Business logo** in the app header, the browser tab and all PDFs.
+- **Buyer advances:** record money received before a sale, use it on invoices or payments, and see the full history on the Advance Payments tab.
+- **Old balances:** record what a buyer owed from before, take payments against it, and see it in the Total Due.
+- **Buyer Summary:** one table showing each buyer's old balance, current bills, advance and total due.
+- **Database file `advances_and_old_balances.sql`:** creates the two tables that advances and old balances need. It must be run once. It replaces `20261206_advance_and_old_balance.sql`, which did not give the app access to the tables.
+- **Database file `allow_app_access.sql`:** gives the app access to its tables on a new Supabase project.
+
+### Not covered in the 1.0.0 notes
+- **Stock** screen: quantities bought and sold, with PDF and Excel.
+- **Expenses** screen: nine expense types, filters, PDF, Excel and print.
+- **Reports** screen: purchases, sales and profit or loss for chosen dates and for all time.
+- **Recycle Bin:** deleted records are kept for 30 days and can be restored.
+- **Local Shop** type, alongside Wine, Akividu Wine and Iron.
+- **Combined bills** for several bills from one shop, or from linked shops.
+- **Sales invoices:** vehicle and driver details, additional expenses, and an advance on the invoice.
+- **Two bill formats** for buyers: with prices, or quantities only. The app can remember the choice for each buyer.
+- **Workers:** Gents and Ladies lists, monthly calendar and salary sheet.
+- **Editing** of pending purchase bills, sales invoices and sales payment entries.
+- **Quantity types** (Nos, Kg and others) for each shop and item.
+
+### Changed
+- Sales invoices can be downloaded, printed or shared as soon as they are saved. In 1.0.0 this was possible only after payment.
+- An invoice with an advance starts as Partial Payment, or as Completed if the advance covers the full bill. In 1.0.0 every invoice started as Pending.
+- Saving a purchase bill updates that shop's rates. Saving a sales invoice updates the item's default cost.
+- The database files are now named `schema.sql` and `seed.sql`. They were `schema_final.sql` and `seed_final.sql`.
+- The app reads its database key from `VITE_SUPABASE_PUBLISHABLE_KEY`. The old guide named `VITE_SUPABASE_ANON_KEY`.
+
+### Documentation
+- Corrected the setup guide: file names, key name, Node.js version, the advance and old balance step, and how to go online.
+- Rewrote the user manual to cover all 12 screens.
+
+### Known problems
+Found while checking the guides against the app. None of these are fixed yet.
+
+**Can lose records or show wrong money**
+- Deleting a shop also permanently deletes all its purchase bills and loading records. The Recycle Bin brings back only the shop.
+- Deleting an item under Settings > Sales Items also removes that item's lines from old purchase bills. The Recycle Bin does not bring those lines back.
+- In Receive Payment, typing an amount in **Advance** for a buyer with two or more pending invoices counts the amount once for each invoice.
+- If a later payment is exactly equal to the advance already on the buyer's bills, the app counts only one of them, so the buyer still appears to owe that amount.
+- The Receive Payment window includes the old balance in the amount shown, but paying it there does not reduce the old balance. The extra money is saved as an advance.
+- Deleting a sales invoice does not return the advance that was used on it.
+- Changing a buyer's name does not move the buyer's invoices, advances and old balance to the new name.
+
+**Does not work as expected**
+- Print Report on the Stock screen does nothing.
+- Print on the Workers calendar and salary sheet downloads a PDF instead of printing.
+- The eye button in Completed Loading does nothing.
+- Save Bill on a Loading card opens the right tab but does not select the shop, except for Wine shops.
+- After Another Shop Bill on the Local Shops tab, 4 of the 11 items are missing until you switch tabs.
+- Additional Paid in the Edit Invoice window is not saved.
+- Buyer Summary shows current bills only when opened from the Pending Payments tab.
+- The dark theme is lost when the page is refreshed.
+- Between midnight and 5:30 AM, new bills and payments are given the previous day's date.
 
 ## [1.0.0] - 2026-07-15
 

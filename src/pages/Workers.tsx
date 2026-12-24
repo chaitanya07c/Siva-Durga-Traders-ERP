@@ -3,7 +3,7 @@ import { supabase } from "@/lib/supabase"
 import type { Employee, Attendance as AttendanceType } from "@/types/database"
 import { Users, Calendar as CalendarIcon, ClipboardList, Plus, Edit2, Trash2, IndianRupee, Download, Printer, FileSpreadsheet, Search } from "lucide-react"
 import { toast } from "sonner"
-import { useOutletContext } from "react-router-dom"
+import { useOutletContext, useSearchParams } from "react-router-dom"
 import { t } from "@/lib/i18n"
 import { formatDate, toLocalDateString, getStartOfMonthString, getEndOfMonthString } from "@/lib/utils"
 import { generateTablePDF } from "@/lib/pdfTemplate"
@@ -12,11 +12,12 @@ import * as XLSX from "xlsx"
 
 export function Workers() {
   const { lang } = useOutletContext<{ lang: "en" | "te" }>()
+  const [searchParams] = useSearchParams()
   
   const [activeTab, setActiveTab] = useState<"List" | "Attendance" | "Calendar" | "Salary">("List")
   const [employees, setEmployees] = useState<Employee[]>([])
   const [attendance, setAttendance] = useState<AttendanceType[]>([])
-  const [searchQuery, setSearchQuery] = useState("")
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("q") ?? "")
   
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingEmp, setEditingEmp] = useState<Employee | null>(null)
