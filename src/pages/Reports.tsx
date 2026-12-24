@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
+import { fetchAllRows } from "@/lib/fetchAllRows"
 import { Calendar, Wallet, AlertCircle, Info, Download, FileSpreadsheet, Printer } from "lucide-react"
 import { useOutletContext } from "react-router-dom"
 import { t } from "@/lib/i18n"
@@ -109,11 +110,15 @@ export function Reports() {
       // -------------------------------------------------------------
       // 1. PAYMENT HISTORY (PURCHASING) FOR DATE RANGE
       // -------------------------------------------------------------
-      const { data: rangePurchases } = await supabase
-        .from('purchases')
-        .select('id, session_id, grand_total, advance, payment_status, session_partial_payment, payment_date, date, shop_id')
-        .gte('date', startDate)
-        .lte('date', endDate)
+      const { data: rangePurchases } = await fetchAllRows((from, to) =>
+        supabase
+          .from('purchases')
+          .select('id, session_id, grand_total, advance, payment_status, session_partial_payment, payment_date, date, shop_id', { count: 'exact' })
+          .gte('date', startDate)
+          .lte('date', endDate)
+          .order('id')
+          .range(from, to)
+      )
 
       let purchasingOverallPayment = 0
       let purchasingOverallCompleted = 0
@@ -157,11 +162,15 @@ export function Reports() {
       // -------------------------------------------------------------
       // 2. PAYMENT HISTORY (SALES) FOR DATE RANGE
       // -------------------------------------------------------------
-      const { data: rangeSales } = await supabase
-        .from('sales')
-        .select('buyer_name, total_amount, advance, payment_status, partial_payment, payment_date, payment_history, date')
-        .gte('date', startDate)
-        .lte('date', endDate)
+      const { data: rangeSales } = await fetchAllRows((from, to) =>
+        supabase
+          .from('sales')
+          .select('buyer_name, total_amount, advance, payment_status, partial_payment, payment_date, payment_history, date', { count: 'exact' })
+          .gte('date', startDate)
+          .lte('date', endDate)
+          .order('id')
+          .range(from, to)
+      )
 
       let salesOverallSalesAmount = 0
       let salesOverallCompleted = 0
@@ -231,11 +240,15 @@ export function Reports() {
       // -------------------------------------------------------------
       // 3. WORKER SALARY & EXPENSES FOR DATE RANGE
       // -------------------------------------------------------------
-      const { data: attendanceData } = await supabase
-        .from('attendance')
-        .select('employee_id, status')
-        .gte('date', startDate)
-        .lte('date', endDate)
+      const { data: attendanceData } = await fetchAllRows((from, to) =>
+        supabase
+          .from('attendance')
+          .select('employee_id, status', { count: 'exact' })
+          .gte('date', startDate)
+          .lte('date', endDate)
+          .order('id')
+          .range(from, to)
+      )
 
       const { data: employeesData } = await supabase
         .from('employees')
@@ -258,11 +271,15 @@ export function Reports() {
 
       let periodExpenses = 0
       try {
-        const { data: expensesData } = await supabase
-          .from('expenses')
-          .select('amount')
-          .gte('date', startDate)
-          .lte('date', endDate)
+        const { data: expensesData } = await fetchAllRows((from, to) =>
+          supabase
+            .from('expenses')
+            .select('amount', { count: 'exact' })
+            .gte('date', startDate)
+            .lte('date', endDate)
+            .order('id')
+            .range(from, to)
+        )
 
         periodExpenses = expensesData?.reduce((sum, e) => sum + Number(e.amount), 0) || 0
       } catch (e) {
@@ -307,9 +324,13 @@ export function Reports() {
   const fetchOverallLifetimeStats = async () => {
     try {
       // 1. ALL PURCHASES (LIFETIME)
-      const { data: allPurchases } = await supabase
-        .from('purchases')
-        .select('id, session_id, grand_total, advance, payment_status, session_partial_payment')
+      const { data: allPurchases } = await fetchAllRows((from, to) =>
+        supabase
+          .from('purchases')
+          .select('id, session_id, grand_total, advance, payment_status, session_partial_payment', { count: 'exact' })
+          .order('id')
+          .range(from, to)
+      )
 
       let lifetimePurchasingPayment = 0
       let lifetimePurchasingCompleted = 0
@@ -351,9 +372,13 @@ export function Reports() {
       })
 
       // 2. ALL SALES (LIFETIME)
-      const { data: allSales } = await supabase
-        .from('sales')
-        .select('buyer_name, total_amount, advance, payment_status, partial_payment, payment_history')
+      const { data: allSales } = await fetchAllRows((from, to) =>
+        supabase
+          .from('sales')
+          .select('buyer_name, total_amount, advance, payment_status, partial_payment, payment_history', { count: 'exact' })
+          .order('id')
+          .range(from, to)
+      )
 
       let lifetimeSalesAmount = 0
       let lifetimeSalesCompleted = 0
@@ -421,7 +446,13 @@ export function Reports() {
       })
 
       // 3. ALL ATTENDANCE & EMPLOYEES (LIFETIME)
-      const { data: allAttendance } = await supabase.from('attendance').select('employee_id, status')
+      const { data: allAttendance } = await fetchAllRows((from, to) =>
+        supabase
+          .from('attendance')
+          .select('employee_id, status', { count: 'exact' })
+          .order('id')
+          .range(from, to)
+      )
       const { data: allEmployees } = await supabase.from('employees').select('id, daily_wage')
 
       let lifetimeWorkerSalary = 0
@@ -442,7 +473,13 @@ export function Reports() {
       // 4. ALL EXPENSES (LIFETIME)
       let lifetimeExpenses = 0
       try {
-        const { data: allExpensesData } = await supabase.from('expenses').select('amount')
+        const { data: allExpensesData } = await fetchAllRows((from, to) =>
+          supabase
+            .from('expenses')
+            .select('amount', { count: 'exact' })
+            .order('id')
+            .range(from, to)
+        )
         lifetimeExpenses = allExpensesData?.reduce((sum, e) => sum + Number(e.amount), 0) || 0
       } catch (e) {
         console.error("Expenses lifetime fetch error:", e)

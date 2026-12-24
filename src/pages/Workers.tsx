@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
+import { fetchAllRows } from "@/lib/fetchAllRows"
 import { useAuth } from "@/lib/auth"
 import type { Employee, Attendance as AttendanceType } from "@/types/database"
 import { Users, Calendar as CalendarIcon, ClipboardList, Plus, Edit2, Trash2, IndianRupee, Download, Printer, FileSpreadsheet, Search } from "lucide-react"
@@ -61,7 +62,15 @@ export function Workers() {
   const fetchMonthAttendance = async () => {
     const start = getStartOfMonthString(currentMonth)
     const end = getEndOfMonthString(currentMonth)
-    const { data } = await supabase.from('attendance').select('*').gte('date', start).lte('date', end)
+    const { data } = await fetchAllRows((from, to) =>
+      supabase
+        .from('attendance')
+        .select('*', { count: 'exact' })
+        .gte('date', start)
+        .lte('date', end)
+        .order('id')
+        .range(from, to)
+    )
     if (data) setAttendance(data)
   }
 
@@ -101,7 +110,16 @@ export function Workers() {
     if (!confirm(lang === 'te' ? "ఈ పనిమనిషిని తొలగించాలనుకుంటున్నారా?" : "Delete this worker?")) return
     try {
       const { data: empData } = await supabase.from('employees').select('*').eq('id', id).single()
-      const { data: attData } = await supabase.from('attendance').select('*').eq('employee_id', id)
+      const { data: attData, error: attError } = await fetchAllRows((from, to) =>
+        supabase
+          .from('attendance')
+          .select('*', { count: 'exact' })
+          .eq('employee_id', id)
+          .order('id')
+          .range(from, to)
+      )
+      // Without the attendance the Recycle Bin copy would be incomplete, so delete nothing.
+      if (attError) throw attError
       if (empData) {
         await addToRecycleBin({
           id: crypto.randomUUID(),

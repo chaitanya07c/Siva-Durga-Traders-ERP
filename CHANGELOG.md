@@ -51,6 +51,7 @@ This section was put together in December 2026 by comparing the app's code with 
 - Buyer Summary shows current bills from every tab.
 - The dark theme is kept after a refresh.
 - Labels on the Loading screen and a few other places showed code words such as `pendingLoading`. They now have proper English and Telugu text.
+- Stock, Reports, Dashboard, Workers, Expenses and Completed Loading load every record. Before, totals would have become too low once a list passed 1,000 records.
 
 ### Known problems
 Found while checking the guides against the app. None of these are fixed yet.

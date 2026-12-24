@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
+import { fetchAllRows } from "@/lib/fetchAllRows"
 import type { Shop, CompletedLoading as CompletedLoadingType } from "@/types/database"
 import { CheckCircle, XCircle, FileText, Store, Search, Printer, Download, Eye, Clock } from "lucide-react"
 import { toast } from "sonner"
@@ -53,7 +54,14 @@ export function Loading() {
 
   const fetchCompletedLoadings = async () => {
     setCompletedLoading(true)
-    const { data, error } = await supabase.from('completed_loadings').select('*, shops(name, name_te)').order('completed_at', { ascending: false })
+    const { data, error } = await fetchAllRows((from, to) =>
+      supabase
+        .from('completed_loadings')
+        .select('*, shops(name, name_te)', { count: 'exact' })
+        .order('completed_at', { ascending: false })
+        .order('id')
+        .range(from, to)
+    )
     if (error) {
       toast.error("Failed to fetch completed loadings")
     } else {

@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react"
 import { supabase } from "@/lib/supabase"
+import { fetchAllRows } from "@/lib/fetchAllRows"
 import { IndianRupee, Store, CreditCard, Users, Calendar, Wallet } from "lucide-react"
 import { useOutletContext } from "react-router-dom"
 import { t } from "@/lib/i18n"
@@ -107,9 +108,13 @@ export function Dashboard() {
     const todaysSales = sales?.reduce((sum, s) => sum + Number(s.total_amount), 0) || 0
 
     // 4. Overall Pending & Pending Shops Count across ALL purchases (lifetime metric for stat card)
-    const { data: allPurchasesLifetime } = await supabase
-      .from('purchases')
-      .select('id, session_id, grand_total, advance, payment_status, session_partial_payment, shop_id')
+    const { data: allPurchasesLifetime } = await fetchAllRows((from, to) =>
+      supabase
+        .from('purchases')
+        .select('id, session_id, grand_total, advance, payment_status, session_partial_payment, shop_id', { count: 'exact' })
+        .order('id')
+        .range(from, to)
+    )
 
     const pendingShopIds = new Set<string>()
     let overallPendingAmountStatCard = 0
@@ -138,11 +143,15 @@ export function Dashboard() {
     // -------------------------------------------------------------
     // CURRENT MONTH PURCHASES FOR DASHBOARD CARDS
     // -------------------------------------------------------------
-    const { data: monthPurchases } = await supabase
-      .from('purchases')
-      .select('id, session_id, grand_total, advance, payment_status, session_partial_payment, payment_date, date, shop_id')
-      .gte('date', startOfMonth)
-      .lte('date', endOfMonth)
+    const { data: monthPurchases } = await fetchAllRows((from, to) =>
+      supabase
+        .from('purchases')
+        .select('id, session_id, grand_total, advance, payment_status, session_partial_payment, payment_date, date, shop_id', { count: 'exact' })
+        .gte('date', startOfMonth)
+        .lte('date', endOfMonth)
+        .order('id')
+        .range(from, to)
+    )
 
     let overallPaymentAmount = 0
     let overallCompletedAmount = 0
@@ -186,11 +195,15 @@ export function Dashboard() {
     // -------------------------------------------------------------
     // CURRENT MONTH SALES FOR DASHBOARD CARDS
     // -------------------------------------------------------------
-    const { data: monthSales } = await supabase
-      .from('sales')
-      .select('buyer_name, total_amount, advance, payment_status, partial_payment, payment_date, payment_history, date')
-      .gte('date', startOfMonth)
-      .lte('date', endOfMonth)
+    const { data: monthSales } = await fetchAllRows((from, to) =>
+      supabase
+        .from('sales')
+        .select('buyer_name, total_amount, advance, payment_status, partial_payment, payment_date, payment_history, date', { count: 'exact' })
+        .gte('date', startOfMonth)
+        .lte('date', endOfMonth)
+        .order('id')
+        .range(from, to)
+    )
 
     let overallSalesAmount = 0
     let overallSalesCompletedAmount = 0
@@ -260,11 +273,15 @@ export function Dashboard() {
     // -------------------------------------------------------------
     // CURRENT MONTH WORKER SALARIES & EXPENSES
     // -------------------------------------------------------------
-    const { data: attendanceData } = await supabase
-      .from('attendance')
-      .select('employee_id, status')
-      .gte('date', startOfMonth)
-      .lte('date', endOfMonth)
+    const { data: attendanceData } = await fetchAllRows((from, to) =>
+      supabase
+        .from('attendance')
+        .select('employee_id, status', { count: 'exact' })
+        .gte('date', startOfMonth)
+        .lte('date', endOfMonth)
+        .order('id')
+        .range(from, to)
+    )
 
     const { data: employeesData } = await supabase
       .from('employees')
@@ -287,11 +304,15 @@ export function Dashboard() {
 
     let monthlyExpenses = 0
     try {
-      const { data: expensesData } = await supabase
-        .from('expenses')
-        .select('amount')
-        .gte('date', startOfMonth)
-        .lte('date', endOfMonth)
+      const { data: expensesData } = await fetchAllRows((from, to) =>
+        supabase
+          .from('expenses')
+          .select('amount', { count: 'exact' })
+          .gte('date', startOfMonth)
+          .lte('date', endOfMonth)
+          .order('id')
+          .range(from, to)
+      )
       
       monthlyExpenses = expensesData?.reduce((sum, e) => sum + Number(e.amount), 0) || 0
     } catch (e) {

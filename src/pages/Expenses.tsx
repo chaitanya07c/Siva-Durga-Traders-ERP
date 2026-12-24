@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react"
 import { supabase } from "@/lib/supabase"
+import { fetchAllRows } from "@/lib/fetchAllRows"
 import { useAuth } from "@/lib/auth"
 import type { Expense } from "@/types/database"
 import { Plus, Edit2, Trash2, Search, Download, Printer, FileSpreadsheet, Receipt } from "lucide-react"
@@ -242,11 +243,15 @@ export function Expenses() {
   }, [isUserModifiedDateRange])
 
   const fetchExpenses = async () => {
-    const { data, error } = await supabase
-      .from('expenses')
-      .select('*')
-      .order('date', { ascending: false })
-      .order('created_at', { ascending: false })
+    const { data, error } = await fetchAllRows((from, to) =>
+      supabase
+        .from('expenses')
+        .select('*', { count: 'exact' })
+        .order('date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(from, to)
+    )
     
     if (error) {
       toast.error("Failed to load expenses: " + error.message)
