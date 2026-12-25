@@ -8,6 +8,7 @@ import { useOutletContext, useSearchParams } from "react-router-dom"
 import { t } from "@/lib/i18n"
 import { deleteShop, NOT_DELETED_SHOP } from "@/lib/shops"
 import { isUpiId } from "@/lib/upi"
+import { UpiIdField } from "@/components/UpiIdField"
 import { DEFAULT_PURCHASE_UNITS, STANDARD_UNIT_OPTIONS, getShopEffectiveCombinableIds } from "@/lib/utils"
 
 const WINE_FIXED_ITEMS = ["Beer", "L.C.'s", "Full's", "Atta", "Plastic", "Nibe Box", "Beer Box"]
@@ -472,8 +473,14 @@ export function Shops() {
                   <input type="text" className="w-full border p-2 rounded" value={formData.whatsapp || ""} onChange={e => setFormData({...formData, whatsapp: e.target.value})} />
                 </div>
                 <div>
-                  <label htmlFor="shop-upi-id" className="block text-sm font-medium mb-1">{lang === 'te' ? "UPI ID (PhonePe)" : "UPI ID (for PhonePe)"}</label>
-                  <input id="shop-upi-id" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} placeholder="name@ybl" className="w-full border p-2 rounded" value={formData.upi_id || ""} onChange={e => setFormData({...formData, upi_id: e.target.value})} />
+                  <UpiIdField
+                    id="shop-upi-id"
+                    lang={lang}
+                    upiId={formData.upi_id}
+                    labelClass="block text-sm font-medium"
+                    inputClass="w-full border p-2 rounded"
+                    onChange={(upi_id, upi_qr) => setFormData(prev => ({ ...prev, upi_id, upi_qr }))}
+                  />
                 </div>
                 <div className="col-span-1 sm:col-span-2">
                   <label className="block text-sm font-medium mb-1">{t("address", lang)}</label>

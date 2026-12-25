@@ -365,10 +365,10 @@ export function Payments() {
     })
   }
 
-  const saveShopUpiId = async (shopId: string, upiId: string) => {
-    const { error } = await supabase.from('shops').update({ upi_id: upiId }).eq('id', shopId)
+  const saveShopUpiId = async (shopId: string, upiId: string, upiQr: string | null) => {
+    const { error } = await supabase.from('shops').update({ upi_id: upiId, upi_qr: upiQr }).eq('id', shopId)
     if (error) throw error
-    setShops(prev => prev.map(s => (s.id === shopId ? { ...s, upi_id: upiId } : s)))
+    setShops(prev => prev.map(s => (s.id === shopId ? { ...s, upi_id: upiId, upi_qr: upiQr } : s)))
   }
 
   const handleSavePaymentWithHistory = async (isFinalComplete: boolean = false) => {
@@ -1506,12 +1506,13 @@ export function Payments() {
                     lang={lang}
                     payeeName={payeeShop.name}
                     upiId={payeeShop.upi_id}
+                    upiQr={payeeShop.upi_qr}
                     mobile={payeeShop.mobile}
                     amount={amountToPay}
                     afterPaying={payingPart
                       ? (lang === 'te' ? "PhonePe లో చెల్లింపు పూర్తయ్యాక, కింద Save Partial Payment నొక్కండి." : "After PhonePe shows success, press Save Partial Payment below.")
                       : (lang === 'te' ? "PhonePe లో చెల్లింపు పూర్తయ్యాక, కింద Complete Payment నొక్కండి." : "After PhonePe shows success, press Complete Payment below.")}
-                    onSaveUpiId={upiId => saveShopUpiId(payeeShop.id, upiId)}
+                    onSaveUpiId={(upiId, upiQr) => saveShopUpiId(payeeShop.id, upiId, upiQr)}
                   />
                 )}
 

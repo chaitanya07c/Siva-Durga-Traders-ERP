@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS public.shops (
     mobile TEXT,
     whatsapp TEXT,
     upi_id TEXT, -- for paying the shop through PhonePe
+    upi_qr TEXT, -- text of the shop's own payment QR code
     address TEXT,
     address_te TEXT,
     purchase_rate TEXT,
@@ -135,6 +136,7 @@ CREATE TABLE IF NOT EXISTS public.employees (
     status TEXT DEFAULT 'Active',
     mobile TEXT,
     upi_id TEXT, -- for paying the worker through PhonePe
+    upi_qr TEXT, -- text of the worker's own payment QR code
     role TEXT DEFAULT 'Worker',
     joining_date DATE DEFAULT CURRENT_DATE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -254,7 +256,9 @@ CREATE TABLE IF NOT EXISTS public.bank_transactions (
 
 -- 2.16 SHOP COLUMNS IN THE LIVE DATABASE
 ALTER TABLE public.shops ADD COLUMN IF NOT EXISTS upi_id TEXT;
+ALTER TABLE public.shops ADD COLUMN IF NOT EXISTS upi_qr TEXT;
 ALTER TABLE public.employees ADD COLUMN IF NOT EXISTS upi_id TEXT;
+ALTER TABLE public.employees ADD COLUMN IF NOT EXISTS upi_qr TEXT;
 ALTER TABLE public.shops ADD COLUMN IF NOT EXISTS owner_name TEXT;
 ALTER TABLE public.shops ADD COLUMN IF NOT EXISTS public_suppliers JSONB DEFAULT '[]'::jsonb;
 

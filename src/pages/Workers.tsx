@@ -12,6 +12,7 @@ import { generateTablePDF } from "@/lib/pdfTemplate"
 import { addToRecycleBin } from "@/lib/recycleBin"
 import { PayWithPhonePe } from "@/components/PayWithPhonePe"
 import { isUpiId } from "@/lib/upi"
+import { UpiIdField } from "@/components/UpiIdField"
 import * as XLSX from "xlsx"
 
 export function Workers() {
@@ -94,6 +95,7 @@ export function Workers() {
         gender: formData.gender || "Gents",
         mobile: formData.mobile || "",
         upi_id: upiId,
+        upi_qr: upiId ? formData.upi_qr || null : null,
         role: formData.role || "Worker",
         joining_date: formData.joining_date || toLocalDateString(),
         daily_wage: Number(formData.daily_wage || 0),
@@ -114,10 +116,10 @@ export function Workers() {
     }
   }
 
-  const saveWorkerUpiId = async (empId: string, upiId: string) => {
-    const { error } = await supabase.from('employees').update({ upi_id: upiId }).eq('id', empId)
+  const saveWorkerUpiId = async (empId: string, upiId: string, upiQr: string | null) => {
+    const { error } = await supabase.from('employees').update({ upi_id: upiId, upi_qr: upiQr }).eq('id', empId)
     if (error) throw error
-    setEmployees(prev => prev.map(e => (e.id === empId ? { ...e, upi_id: upiId } : e)))
+    setEmployees(prev => prev.map(e => (e.id === empId ? { ...e, upi_id: upiId, upi_qr: upiQr } : e)))
   }
 
   const deleteEmployee = async (id: string) => {
@@ -1022,12 +1024,13 @@ export function Workers() {
                 lang={lang}
                 payeeName={emp.name}
                 upiId={emp.upi_id}
+                upiQr={emp.upi_qr}
                 mobile={emp.mobile}
                 amount={salaryPayment.amount}
                 afterPaying={lang === 'te'
                   ? "జీతం చెల్లించినట్లు ఈ యాప్ నమోదు చేయదు. PhonePe హిస్టరీలో చూడండి."
                   : "This app does not record that the salary was paid. PhonePe's history shows it."}
-                onSaveUpiId={upiId => saveWorkerUpiId(emp.id, upiId)}
+                onSaveUpiId={(upiId, upiQr) => saveWorkerUpiId(emp.id, upiId, upiQr)}
               />
               <button onClick={close} className="w-full py-2.5 border rounded-xl font-semibold text-sm hover:bg-muted">
                 {lang === 'te' ? "మూసివేయండి" : "Close"}
@@ -1040,7 +1043,7 @@ export function Workers() {
       {/* ==================== ADD / EDIT WORKER MODAL WITH MANDATORY GENDER FIELD ==================== */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col">
+          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
             <div className="p-5 border-b bg-slate-50 dark:bg-slate-900/50 flex justify-between items-center">
               <h2 className="text-xl font-bold text-foreground">
                 {editingEmp ? (lang === 'te' ? "పనిమనిషి వివరాలను సవరించండి" : "Edit Worker Info") : (lang === 'te' ? "కొత్త పనిమనిషిని జోడించండి" : "Add New Worker")}
@@ -1048,7 +1051,7 @@ export function Workers() {
               <button onClick={() => setIsModalOpen(false)} className="text-muted-foreground hover:text-foreground font-bold">✕</button>
             </div>
 
-            <form onSubmit={handleSaveEmployee} className="p-6 space-y-4">
+            <form onSubmit={handleSaveEmployee} className="p-6 space-y-4 overflow-y-auto">
               <div>
                 <label className="block text-xs font-semibold text-muted-foreground mb-1">{t("name", lang)} (English) *</label>
                 <input 
@@ -1115,19 +1118,13 @@ export function Workers() {
               </div>
 
               <div>
-                <label htmlFor="worker-upi-id" className="block text-xs font-semibold text-muted-foreground mb-1">{lang === 'te' ? "UPI ID (PhonePe)" : "UPI ID (for PhonePe)"}</label>
-                <input 
+                <UpiIdField
                   id="worker-upi-id"
-                  type="text" 
-                  inputMode="email"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  autoComplete="off"
-                  spellCheck={false}
-                  className="w-full border p-2.5 rounded-xl text-sm font-semibold bg-background" 
-                  value={formData.upi_id || ""} 
-                  onChange={e => setFormData({...formData, upi_id: e.target.value})} 
-                  placeholder="name@ybl"
+                  lang={lang}
+                  upiId={formData.upi_id}
+                  labelClass="block text-xs font-semibold text-muted-foreground"
+                  inputClass="w-full border p-2.5 rounded-xl text-sm font-semibold bg-background"
+                  onChange={(upi_id, upi_qr) => setFormData(prev => ({ ...prev, upi_id, upi_qr }))}
                 />
               </div>
 
