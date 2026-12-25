@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth"
 import { Printer, Download, Share2, CheckCircle2, Eye, Clock, Search, Wallet, Trash2, Edit2, Plus } from "lucide-react"
 import { toast } from "sonner"
 import { addToRecycleBin } from "@/lib/recycleBin"
+import { PayWithPhonePe } from "@/components/PayWithPhonePe"
 import { 
   fetchBillBreakdowns, 
   generateCombinedPDF, 
@@ -362,6 +363,12 @@ export function Payments() {
       payment_history: sessionHistory,
       session_partial_payment: totalPaidSoFar
     })
+  }
+
+  const saveShopUpiId = async (shopId: string, upiId: string) => {
+    const { error } = await supabase.from('shops').update({ upi_id: upiId }).eq('id', shopId)
+    if (error) throw error
+    setShops(prev => prev.map(s => (s.id === shopId ? { ...s, upi_id: upiId } : s)))
   }
 
   const handleSavePaymentWithHistory = async (isFinalComplete: boolean = false) => {
@@ -1441,6 +1448,10 @@ export function Payments() {
         const alreadyPaid = historyPaid > 0 ? historyPaid : legacyPaid
         const remainingBalance = Math.max(0, Number((overallTotal - alreadyPaid).toFixed(2)))
         const balanceAfterInput = Math.max(0, Number((remainingBalance - (Number(paymentInputAmount) || 0)).toFixed(2)))
+        // The same amount that the save buttons below record.
+        const payingPart = Number(paymentInputAmount) > 0 && Number(paymentInputAmount) < remainingBalance
+        const amountToPay = payingPart ? Number(paymentInputAmount) : remainingBalance
+        const payeeShop = shops.find(s => s.id === paymentModal.shop_id)
 
         return (
           <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
@@ -1488,6 +1499,21 @@ export function Payments() {
                     </div>
                   )}
                 </div>
+
+                {payeeShop && remainingBalance > 0 && (
+                  <PayWithPhonePe
+                    key={payeeShop.id}
+                    lang={lang}
+                    payeeName={payeeShop.name}
+                    upiId={payeeShop.upi_id}
+                    mobile={payeeShop.mobile}
+                    amount={amountToPay}
+                    afterPaying={payingPart
+                      ? (lang === 'te' ? "PhonePe లో చెల్లింపు పూర్తయ్యాక, కింద Save Partial Payment నొక్కండి." : "After PhonePe shows success, press Save Partial Payment below.")
+                      : (lang === 'te' ? "PhonePe లో చెల్లింపు పూర్తయ్యాక, కింద Complete Payment నొక్కండి." : "After PhonePe shows success, press Complete Payment below.")}
+                    onSaveUpiId={upiId => saveShopUpiId(payeeShop.id, upiId)}
+                  />
+                )}
 
                 {/* Payment History Breakdown */}
                 {existingHistory.length > 0 && (

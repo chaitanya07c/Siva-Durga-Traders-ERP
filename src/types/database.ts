@@ -9,6 +9,7 @@ export type Shop = {
   contact_person_te?: string | null
   mobile: string | null
   whatsapp: string | null
+  upi_id?: string | null
   address: string | null
   address_te?: string | null
   purchase_rate: string | null
@@ -110,6 +111,7 @@ export type Employee = {
   name_te?: string | null
   gender?: string | null
   mobile: string | null
+  upi_id?: string | null
   role: string
   joining_date: string
   daily_wage: number

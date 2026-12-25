@@ -10,6 +10,8 @@ import { t } from "@/lib/i18n"
 import { formatDate, toLocalDateString, getStartOfMonthString, getEndOfMonthString } from "@/lib/utils"
 import { generateTablePDF } from "@/lib/pdfTemplate"
 import { addToRecycleBin } from "@/lib/recycleBin"
+import { PayWithPhonePe } from "@/components/PayWithPhonePe"
+import { isUpiId } from "@/lib/upi"
 import * as XLSX from "xlsx"
 
 export function Workers() {
@@ -32,6 +34,9 @@ export function Workers() {
   // Popup state for Calendar attendance editing
   const [activePopup, setActivePopup] = useState<{empId: string, dateStr: string, x: number, y: number} | null>(null)
   
+  // Paying one worker's salary through PhonePe
+  const [salaryPayment, setSalaryPayment] = useState<{ empId: string, amount: number } | null>(null)
+
   // Employee Form
   const [formData, setFormData] = useState<Partial<Employee>>({
     name: "", name_te: "", gender: "Gents", mobile: "", role: "Worker", joining_date: toLocalDateString(), status: "Active", daily_wage: 0
@@ -79,6 +84,8 @@ export function Workers() {
     e.preventDefault()
     if (!formData.name?.trim()) return toast.error("Please enter worker name")
     if (!formData.gender) return toast.error("Please select gender")
+    const upiId = formData.upi_id?.trim() || null
+    if (upiId && !isUpiId(upiId)) return toast.error(lang === 'te' ? "UPI ID సరిగా లేదు. అది name@ybl లాగా ఉంటుంది." : "The UPI ID is not right. It looks like name@ybl.")
 
     try {
       const payload = {
@@ -86,6 +93,7 @@ export function Workers() {
         name_te: formData.name_te || "",
         gender: formData.gender || "Gents",
         mobile: formData.mobile || "",
+        upi_id: upiId,
         role: formData.role || "Worker",
         joining_date: formData.joining_date || toLocalDateString(),
         daily_wage: Number(formData.daily_wage || 0),
@@ -104,6 +112,12 @@ export function Workers() {
     } catch (err: any) {
       toast.error(err.message || "Failed to save worker")
     }
+  }
+
+  const saveWorkerUpiId = async (empId: string, upiId: string) => {
+    const { error } = await supabase.from('employees').update({ upi_id: upiId }).eq('id', empId)
+    if (error) throw error
+    setEmployees(prev => prev.map(e => (e.id === empId ? { ...e, upi_id: upiId } : e)))
   }
 
   const deleteEmployee = async (id: string) => {
@@ -400,6 +414,16 @@ export function Workers() {
     })
     setIsModalOpen(true)
   }
+
+  const renderPayButton = (emp: Employee, payable: number) =>
+    payable > 0 && (
+      <button
+        onClick={() => setSalaryPayment({ empId: emp.id, amount: payable })}
+        className="ml-3 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#5f259f] hover:bg-[#4f1f85]"
+      >
+        {lang === 'te' ? "చెల్లించండి" : "Pay"}
+      </button>
+    )
 
   const renderWorkerTable = (list: Employee[], sectionTitle: string, genderTag: 'Gents' | 'Ladies') => (
     <div className="bg-card border rounded-2xl shadow-sm overflow-hidden space-y-3 p-4 md:p-5">
@@ -908,7 +932,7 @@ export function Workers() {
                         <td className="px-4 py-3 text-center text-green-600 font-bold">{stats.present}</td>
                         <td className="px-4 py-3 text-center text-yellow-600 font-bold">{stats.half}</td>
                         <td className="px-4 py-3 text-center text-red-600 font-bold">{stats.absent}</td>
-                        <td className="px-4 py-3 text-right font-extrabold text-green-700 text-base">₹{payable.toLocaleString('en-IN')}</td>
+                        <td className="px-4 py-3 text-right font-extrabold text-green-700 text-base">₹{payable.toLocaleString('en-IN')}{renderPayButton(emp, payable)}</td>
                       </tr>
                     )
                   })}
@@ -939,7 +963,7 @@ export function Workers() {
                         <td className="px-4 py-3 text-center text-green-600 font-bold">{stats.present}</td>
                         <td className="px-4 py-3 text-center text-yellow-600 font-bold">{stats.half}</td>
                         <td className="px-4 py-3 text-center text-red-600 font-bold">{stats.absent}</td>
-                        <td className="px-4 py-3 text-right font-extrabold text-green-700 text-base">₹{payable.toLocaleString('en-IN')}</td>
+                        <td className="px-4 py-3 text-right font-extrabold text-green-700 text-base">₹{payable.toLocaleString('en-IN')}{renderPayButton(emp, payable)}</td>
                       </tr>
                     )
                   })}
@@ -967,6 +991,51 @@ export function Workers() {
           </div>
         )}
       </div>
+
+      {salaryPayment && (() => {
+        const emp = employees.find(e => e.id === salaryPayment.empId)
+        if (!emp) return null
+        const close = () => setSalaryPayment(null)
+        return (
+          <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+            <div className="bg-background w-full max-w-md rounded-2xl shadow-xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+              <div>
+                <h2 className="text-xl font-bold">{lang === 'te' ? "జీతం చెల్లించండి" : "Pay salary"}</h2>
+                <p className="text-sm text-muted-foreground">
+                  {lang === 'te' && emp.name_te ? emp.name_te : emp.name} • {currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })}
+                </p>
+              </div>
+              <div>
+                <label htmlFor="salary-amount" className="block text-sm font-semibold mb-1">{lang === 'te' ? "మొత్తం (₹)" : "Amount (₹)"}</label>
+                <input
+                  id="salary-amount"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  className="w-full border p-2.5 rounded-lg text-lg font-semibold bg-background"
+                  value={salaryPayment.amount || ""}
+                  onChange={e => setSalaryPayment({ ...salaryPayment, amount: Number(e.target.value) })}
+                />
+              </div>
+              <PayWithPhonePe
+                key={emp.id}
+                lang={lang}
+                payeeName={emp.name}
+                upiId={emp.upi_id}
+                mobile={emp.mobile}
+                amount={salaryPayment.amount}
+                afterPaying={lang === 'te'
+                  ? "జీతం చెల్లించినట్లు ఈ యాప్ నమోదు చేయదు. PhonePe హిస్టరీలో చూడండి."
+                  : "This app does not record that the salary was paid. PhonePe's history shows it."}
+                onSaveUpiId={upiId => saveWorkerUpiId(emp.id, upiId)}
+              />
+              <button onClick={close} className="w-full py-2.5 border rounded-xl font-semibold text-sm hover:bg-muted">
+                {lang === 'te' ? "మూసివేయండి" : "Close"}
+              </button>
+            </div>
+          </div>
+        )
+      })()}
 
       {/* ==================== ADD / EDIT WORKER MODAL WITH MANDATORY GENDER FIELD ==================== */}
       {isModalOpen && (
@@ -1042,6 +1111,23 @@ export function Workers() {
                   value={formData.mobile || ""} 
                   onChange={e => setFormData({...formData, mobile: e.target.value})} 
                   placeholder="e.g. 9876543210"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="worker-upi-id" className="block text-xs font-semibold text-muted-foreground mb-1">{lang === 'te' ? "UPI ID (PhonePe)" : "UPI ID (for PhonePe)"}</label>
+                <input 
+                  id="worker-upi-id"
+                  type="text" 
+                  inputMode="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="w-full border p-2.5 rounded-xl text-sm font-semibold bg-background" 
+                  value={formData.upi_id || ""} 
+                  onChange={e => setFormData({...formData, upi_id: e.target.value})} 
+                  placeholder="name@ybl"
                 />
               </div>
 

@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { useOutletContext, useSearchParams } from "react-router-dom"
 import { t } from "@/lib/i18n"
 import { deleteShop, NOT_DELETED_SHOP } from "@/lib/shops"
+import { isUpiId } from "@/lib/upi"
 import { DEFAULT_PURCHASE_UNITS, STANDARD_UNIT_OPTIONS, getShopEffectiveCombinableIds } from "@/lib/utils"
 
 const WINE_FIXED_ITEMS = ["Beer", "L.C.'s", "Full's", "Atta", "Plastic", "Nibe Box", "Beer Box"]
@@ -104,6 +105,11 @@ export function Shops() {
     e.preventDefault()
     
     const payload = { ...formData }
+    payload.upi_id = formData.upi_id?.trim() || null
+    if (payload.upi_id && !isUpiId(payload.upi_id)) {
+      toast.error(lang === 'te' ? "UPI ID సరిగా లేదు. అది name@ybl లాగా ఉంటుంది." : "The UPI ID is not right. It looks like name@ybl.")
+      return
+    }
     
     const activeItems = getActiveItems()
     if (activeItems.length > 0) {
@@ -464,6 +470,10 @@ export function Shops() {
                 <div>
                   <label className="block text-sm font-medium mb-1">{t("whatsapp", lang)}</label>
                   <input type="text" className="w-full border p-2 rounded" value={formData.whatsapp || ""} onChange={e => setFormData({...formData, whatsapp: e.target.value})} />
+                </div>
+                <div>
+                  <label htmlFor="shop-upi-id" className="block text-sm font-medium mb-1">{lang === 'te' ? "UPI ID (PhonePe)" : "UPI ID (for PhonePe)"}</label>
+                  <input id="shop-upi-id" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} placeholder="name@ybl" className="w-full border p-2 rounded" value={formData.upi_id || ""} onChange={e => setFormData({...formData, upi_id: e.target.value})} />
                 </div>
                 <div className="col-span-1 sm:col-span-2">
                   <label className="block text-sm font-medium mb-1">{t("address", lang)}</label>
