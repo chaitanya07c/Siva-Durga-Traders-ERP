@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { businessName } from "@/lib/business"
 
 export type BackupStatus = {
   last_backup: string | null
@@ -30,7 +31,7 @@ export async function downloadBackup(): Promise<number> {
   link.href = url
   // The date in India, as 2026-12-25.
   const day = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })
-  link.download = `Siva_Durga_Backup_${day}.json`
+  link.download = `${businessName().replace(/[^A-Za-z0-9]+/g, "_")}_Backup_${day}.json`
   document.body.appendChild(link)
   link.click()
   link.remove()

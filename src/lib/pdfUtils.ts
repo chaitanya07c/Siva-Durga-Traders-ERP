@@ -1,3 +1,4 @@
+import { businessAddress } from '@/lib/business'
 import { supabase } from "@/lib/supabase"
 import type { Shop } from "@/types/database"
 import { toast } from "sonner"
@@ -238,7 +239,7 @@ export const generateCombinedPDF = async (
 
     const documentData: PDFDocumentData = {
       title: "PURCHASE INVOICE",
-      subHeader: lang === 'te' ? "విస్సాకోడేరు బ్రిడ్జ్ దగ్గర, భీమవరం[534201]." : "NEAR VISSAKODERU BRIDGE, BHIMAVARAM[534201].",
+      subHeader: businessAddress(lang),
       filename: `${shop?.name || 'Shop'}.pdf`,
       bills: bills.map(bill => {
         const currentShop = bill.shop || shop
@@ -579,7 +580,7 @@ export const generateCombinedGroupPDF = async (
 
     const documentData: PDFDocumentData = {
       title: "PURCHASE INVOICE",
-      subHeader: lang === 'te' ? "విస్సాకోడేరు బ్రిడ్జ్ దగ్గర, భీమవరం[534201]." : "NEAR VISSAKODERU BRIDGE, BHIMAVARAM[534201].",
+      subHeader: businessAddress(lang),
       filename: `${targetShop.name || 'Group'}.pdf`,
       bills: reconstructedBills.map(bill => {
         const shopName = lang === 'te' && bill.shop?.name_te ? bill.shop.name_te : (bill.shop?.name || 'Unknown Shop')

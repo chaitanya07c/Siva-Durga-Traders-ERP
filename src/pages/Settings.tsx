@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { Moon, Sun, Plus, Edit2, Trash2, Package, Globe, RotateCcw, AlertTriangle } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/lib/auth"
+import { businessName } from "@/lib/business"
 import { BackupCard } from "@/components/BackupCard"
 import type { Material } from "@/types/database"
 import { toast } from "sonner"
@@ -267,7 +268,7 @@ export function Settings() {
               <div>
                 <h2 className="text-lg font-semibold mb-4 border-b pb-2">{t("sysInfo", lang)}</h2>
                 <div className="space-y-2 text-sm text-muted-foreground">
-                  <p>Siva Durga Traders ERP v1.0.0</p>
+                  <p>{businessName()} ERP v1.0.0</p>
                   <p>Developed with React & Supabase</p>
                 </div>
               </div>

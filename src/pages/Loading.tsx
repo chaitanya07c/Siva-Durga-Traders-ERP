@@ -1,3 +1,4 @@
+import { businessAddress, shopTypes } from '@/lib/business'
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
 import { fetchAllRows } from "@/lib/fetchAllRows"
@@ -147,7 +148,7 @@ export function Loading() {
 
     generateTablePDF({
       title: "LOADING REPORT",
-      subHeader: lang === 'te' ? "విస్సాకోడేరు బ్రిడ్జ్ దగ్గర, భీమవరం[534201]." : "NEAR VISSAKODERU BRIDGE, BHIMAVARAM[534201].",
+      subHeader: businessAddress(lang),
       filename: "Completed_Loading.pdf",
       tableHead: head,
       tableBody: body
@@ -260,7 +261,7 @@ export function Loading() {
           ) : (
             <div>
               {renderCategory(lang === 'te' ? "వైన్ దుకాణాలు" : "Wine Shops", "Wine")}
-              {renderCategory(lang === 'te' ? "ఆకివీడు వైన్ దుకాణాలు" : "Akividu Wine Shops", "Akividu Wine")}
+              {shopTypes().includes("Akividu Wine") && renderCategory(lang === 'te' ? "ఆకివీడు వైన్ దుకాణాలు" : "Akividu Wine Shops", "Akividu Wine")}
               {renderCategory(lang === 'te' ? "ఐరన్ దుకాణాలు" : "Iron Shops", "Iron")}
               {renderCategory(lang === 'te' ? "లోకల్ దుకాణాలు" : "Local Shops", "Local Shop")}
             </div>
@@ -292,7 +293,7 @@ export function Loading() {
             >
               <option value="All">{lang === 'te' ? "అన్ని రకాలు" : "All Types"}</option>
               <option value="Wine">{lang === 'te' ? "వైన్ దుకాణాలు" : "Wine Shops"}</option>
-              <option value="Akividu Wine">{lang === 'te' ? "ఆకివీడు వైన్ దుకాణాలు" : "Akividu Wine Shops"}</option>
+              {shopTypes().includes("Akividu Wine") && <option value="Akividu Wine">{lang === 'te' ? "ఆకివీడు వైన్ దుకాణాలు" : "Akividu Wine Shops"}</option>}
               <option value="Iron">{lang === 'te' ? "ఐరన్ దుకాణాలు" : "Iron Shops"}</option>
               <option value="Local Shop">{lang === 'te' ? "లోకల్ దుకాణాలు" : "Local Shops"}</option>
             </select>

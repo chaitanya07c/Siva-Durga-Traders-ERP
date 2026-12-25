@@ -3,8 +3,8 @@ import { useState, useEffect } from "react"
 import { LayoutDashboard, Store, ShoppingCart, Banknote, Users, FileText, Settings as SettingsIcon, Truck, CreditCard, Menu, X, Receipt, Boxes, LogOut } from "lucide-react"
 import { cn } from "@/lib/utils"
 import logoMark from "@/assets/logo-mark.png"
-import logoName from "@/assets/logo-name.png"
-import logoTagline from "@/assets/logo-tagline.png"
+import { BusinessName } from "./BusinessLogo"
+import { getBusiness } from "@/lib/business"
 import { GlobalSearch } from "./GlobalSearch"
 import { useAuth } from "@/lib/auth"
 
@@ -25,7 +25,9 @@ const navItems = [
 
 export function Layout() {
   const location = useLocation()
-  const { email, signOut } = useAuth()
+  const { stopViewing, signOut } = useAuth()
+  const business = getBusiness()?.name ?? ""
+  const owner = (getBusiness()?.owner_name ?? "").split(" ")
   const [lang, setLang] = useState<"en" | "te">(
     () => (localStorage.getItem("app_lang") as "en" | "te") || "en"
   )
@@ -38,7 +40,7 @@ export function Layout() {
 
   const accountFooter = (
     <div className="border-t p-3">
-      <div className="px-3 pb-1 text-xs text-muted-foreground truncate" title={email}>{email}</div>
+      <div className="px-3 pb-1 text-xs text-muted-foreground truncate" title={business}>{business}</div>
       <button
         onClick={signOut}
         className="w-full flex items-center px-3 py-2 text-sm font-medium rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -50,15 +52,21 @@ export function Layout() {
   )
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex flex-col h-screen">
+    {stopViewing && (
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-amber-200 text-amber-950 px-4 py-1.5 text-sm" role="status">
+        <span><b>{business}</b>: {lang === "te" ? "చూడడం మాత్రమే" : "view only"}</span>
+        <button onClick={stopViewing} className="font-semibold underline py-1">
+          {lang === "te" ? "అడ్మిన్ పేజీకి తిరిగి వెళ్ళండి" : "Back to admin page"}
+        </button>
+      </div>
+    )}
+    <div className="flex flex-1 min-h-0 overflow-hidden bg-background">
       {/* Desktop Sidebar */}
       <div className="w-64 flex-shrink-0 border-r bg-card hidden md:flex flex-col">
         <div className="h-16 flex items-center gap-2.5 px-4 border-b">
           <img src={logoMark} alt="" width={236} height={480} className="h-11 w-auto shrink-0" />
-          <h1 className="flex flex-col items-center gap-1 shrink-0">
-            <img src={logoName} alt="Siva Durga Traders" width={768} height={170} className="w-[172px] h-auto" />
-            <img src={logoTagline} alt="Empty Bottles & Recycling" width={560} height={37} className="w-[140px] h-auto" />
-          </h1>
+          <h1><BusinessName name={business} width={172} tagline /></h1>
         </div>
         
         {/* Welcome Section */}
@@ -66,8 +74,8 @@ export function Layout() {
           <div className="text-sm text-muted-foreground">Welcome,</div>
           <div className="mt-2" />
           <div className="flex flex-col items-start text-sm font-semibold text-foreground">
-            <span>Gubbala</span>
-            <span>Ravi Kumar</span>
+            <span>{owner[0]}</span>
+              <span>{owner.slice(1).join(" ")}</span>
           </div>
         </div>
 
@@ -121,10 +129,7 @@ export function Layout() {
           <div className="h-16 flex items-center justify-between gap-2 px-3 border-b">
             <div className="flex items-center gap-2 min-w-0">
               <img src={logoMark} alt="" width={236} height={480} className="h-11 w-auto shrink-0" />
-              <h1 className="flex flex-col items-center gap-1 shrink-0">
-                <img src={logoName} alt="Siva Durga Traders" width={768} height={170} className="w-[168px] h-auto" />
-                <img src={logoTagline} alt="Empty Bottles & Recycling" width={560} height={37} className="w-[140px] h-auto" />
-              </h1>
+              <h1><BusinessName name={business} width={168} tagline /></h1>
             </div>
             <button 
               onClick={() => setIsSidebarOpen(false)}
@@ -139,8 +144,8 @@ export function Layout() {
             <div className="text-sm text-muted-foreground">Welcome,</div>
             <div className="mt-2" />
             <div className="flex flex-col items-start text-sm font-semibold text-foreground">
-              <span>Gubbala</span>
-              <span>Ravi Kumar</span>
+              <span>{owner[0]}</span>
+              <span>{owner.slice(1).join(" ")}</span>
             </div>
           </div>
 
@@ -190,7 +195,7 @@ export function Layout() {
               <Menu className="w-6 h-6" />
             </button>
             <img src={logoMark} alt="" width={236} height={480} className="h-8 sm:h-9 w-auto shrink-0" />
-            <img src={logoName} alt="Siva Durga Traders" width={768} height={170} className="w-[132px] sm:w-[160px] h-auto shrink-0" />
+            <BusinessName name={business} width={132} />
           </div>
 
           <GlobalSearch lang={lang} />
@@ -198,8 +203,8 @@ export function Layout() {
             <span className="text-muted-foreground">Welcome,</span>
             <span className="mt-1" />
             <div className="flex flex-col items-start font-semibold text-foreground">
-              <span>Gubbala</span>
-              <span>Ravi Kumar</span>
+              <span>{owner[0]}</span>
+              <span>{owner.slice(1).join(" ")}</span>
             </div>
           </div>
         </header>
@@ -209,6 +214,7 @@ export function Layout() {
           <Outlet key={location.state?.searchId} context={{ lang, setLang }} />
         </main>
       </div>
+    </div>
     </div>
   )
 }

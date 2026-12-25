@@ -2,7 +2,7 @@ import jsPDF from "jspdf"
 import autoTable from "jspdf-autotable"
 import { toast } from "sonner"
 import { formatDate, getItemUnit, toLocalDateString } from "./utils"
-import { drawPdfLogo, PDF_HEADER_TEXT_X } from "./pdfLogo"
+import { drawPdfHeader } from "./pdfLogo"
 
 const formatInr = (value: number) => new Intl.NumberFormat('en-IN').format(value)
 
@@ -161,25 +161,7 @@ export const generateProfessionalPDF = async (
     let y = 42
 
     const drawHeader = () => {
-      drawPdfLogo(doc)
-      doc.setFont("helvetica", "bold")
-      doc.setFontSize(22)
-      doc.setTextColor(30, 60, 90)
-      doc.text("SIVA DURGA TRADERS", PDF_HEADER_TEXT_X, 20)
-      
-      doc.setFontSize(8.5)
-      doc.setTextColor(100, 110, 120)
-      doc.text(data.subHeader, PDF_HEADER_TEXT_X, 25)
-      
-      doc.setFontSize(10)
-      doc.setFont("helvetica", "normal")
-      doc.setTextColor(60, 70, 80)
-      doc.text("G.Ravi Kumar(Chinni) | Ph.No: 9949835054", PDF_HEADER_TEXT_X, 30)
-      
-      doc.setFont("helvetica", "bold")
-      doc.setFontSize(16)
-      doc.setTextColor(30, 60, 150)
-      doc.text(data.title, 195, 20, { align: "right" })
+      drawPdfHeader(doc, { address: data.subHeader, nameSize: 22, contactSize: 10, title: data.title, titleSize: 16, titleRight: 195 })
       
       doc.setDrawColor(200, 205, 210)
       doc.setLineWidth(0.8)
@@ -554,26 +536,8 @@ export const generateTablePDF = async (
     const doc = new jsPDF({ orientation: data.orientation || 'portrait' })
     
     const drawHeader = () => {
-      drawPdfLogo(doc)
-      doc.setFont("helvetica", "bold")
-      doc.setFontSize(22)
-      doc.setTextColor(30, 60, 90)
-      doc.text("SIVA DURGA TRADERS", PDF_HEADER_TEXT_X, 20)
-      
-      doc.setFontSize(8.5)
-      doc.setTextColor(100, 110, 120)
-      doc.text(data.subHeader, PDF_HEADER_TEXT_X, 25)
-      
-      doc.setFontSize(10)
-      doc.setFont("helvetica", "normal")
-      doc.setTextColor(60, 70, 80)
-      doc.text("G.Ravi Kumar(Chinni) | Ph.No: 9949835054", PDF_HEADER_TEXT_X, 30)
-      
-      doc.setFont("helvetica", "bold")
-      doc.setFontSize(16)
-      doc.setTextColor(30, 60, 150)
       const titleX = data.orientation === 'landscape' ? 282 : 195
-      doc.text(data.title, titleX, 20, { align: "right" })
+      drawPdfHeader(doc, { address: data.subHeader, nameSize: 22, contactSize: 10, title: data.title, titleSize: 16, titleRight: titleX })
       
       doc.setDrawColor(200, 205, 210)
       doc.setLineWidth(0.8)
@@ -653,25 +617,7 @@ export const generateQuantityOnlyPDF = async (
     let y = 42
 
     const drawHeader = () => {
-      drawPdfLogo(doc)
-      doc.setFont("helvetica", "bold")
-      doc.setFontSize(22)
-      doc.setTextColor(30, 60, 90)
-      doc.text("SIVA DURGA TRADERS", PDF_HEADER_TEXT_X, 20)
-
-      doc.setFontSize(8.5)
-      doc.setTextColor(100, 110, 120)
-      doc.text(data.subHeader, PDF_HEADER_TEXT_X, 25)
-
-      doc.setFontSize(10)
-      doc.setFont("helvetica", "normal")
-      doc.setTextColor(60, 70, 80)
-      doc.text("G.Ravi Kumar(Chinni) | Ph.No: 9949835054", PDF_HEADER_TEXT_X, 30)
-
-      doc.setFont("helvetica", "bold")
-      doc.setFontSize(15)
-      doc.setTextColor(30, 60, 150)
-      doc.text(data.title, 195, 20, { align: "right" })
+      drawPdfHeader(doc, { address: data.subHeader, nameSize: 22, contactSize: 10, title: data.title, titleSize: 15, titleRight: 195 })
 
       doc.setDrawColor(200, 205, 210)
       doc.setLineWidth(0.8)

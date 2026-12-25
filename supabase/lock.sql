@@ -9,6 +9,13 @@ BEGIN;
 
 DO $$
 BEGIN
+  IF to_regclass('public.businesses') IS NOT NULL THEN
+    RAISE EXCEPTION 'Nothing was changed. This database holds many businesses. Run many_businesses.sql instead, or one business could see another.';
+  END IF;
+END $$;
+
+DO $$
+BEGIN
   IF to_regclass('public.app_users') IS NULL THEN
     RAISE EXCEPTION 'Nothing was changed. Run allow_people.sql first, or nobody could get in.';
   END IF;

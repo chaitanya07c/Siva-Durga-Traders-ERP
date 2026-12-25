@@ -1,3 +1,4 @@
+import { businessAddress } from '@/lib/business'
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
 import { fetchAllRows } from "@/lib/fetchAllRows"
@@ -234,7 +235,7 @@ export function Workers() {
 
     generateTablePDF({
       title: "ATTENDANCE CALENDAR",
-      subHeader: lang === 'te' ? "విస్సాకోడేరు బ్రిడ్జ్ దగ్గర, భీమవరం[534201]." : "NEAR VISSAKODERU BRIDGE, BHIMAVARAM[534201].",
+      subHeader: businessAddress(lang),
       filename: `Attendance_${monthName.replace(" ", "_")}.pdf`,
       metadata: [`Month: ${monthName}`],
       orientation: 'landscape',
@@ -339,7 +340,7 @@ export function Workers() {
 
     generateTablePDF({
       title: "SALARY SHEET",
-      subHeader: lang === 'te' ? "విస్సాకోడేరు బ్రిడ్జ్ దగ్గర, భీమవరం[534201]." : "NEAR VISSAKODERU BRIDGE, BHIMAVARAM[534201].",
+      subHeader: businessAddress(lang),
       filename: `Salary_Sheet_${monthName.replace(" ", "_")}.pdf`,
       metadata: [`Month: ${monthName}`],
       tableHead: head,

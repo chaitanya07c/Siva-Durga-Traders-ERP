@@ -1,3 +1,4 @@
+import { businessAddress } from '@/lib/business'
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
 import { fetchAllRows } from "@/lib/fetchAllRows"
@@ -10,7 +11,7 @@ import jsPDF from "jspdf"
 import autoTable from "jspdf-autotable"
 import * as XLSX from "xlsx"
 import { toast } from "sonner"
-import { drawPdfLogo, PDF_HEADER_TEXT_X } from "@/lib/pdfLogo"
+import { drawPdfHeader } from "@/lib/pdfLogo"
 
 const formatInr = (value: number) => {
   return new Intl.NumberFormat('en-IN').format(value)
@@ -525,25 +526,7 @@ export function Reports() {
     const doc = new jsPDF()
 
     // Header
-    drawPdfLogo(doc)
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(20)
-    doc.setTextColor(30, 60, 90)
-    doc.text("SIVA DURGA TRADERS", PDF_HEADER_TEXT_X, 20)
-
-    doc.setFontSize(8.5)
-    doc.setTextColor(100, 110, 120)
-    doc.text(lang === 'te' ? "విస్సాకోడేరు బ్రిడ్జ్ దగ్గర, భీమవరం[534201]." : "NEAR VISSAKODERU BRIDGE, BHIMAVARAM[534201].", PDF_HEADER_TEXT_X, 25)
-
-    doc.setFontSize(9.5)
-    doc.setFont("helvetica", "normal")
-    doc.setTextColor(60, 70, 80)
-    doc.text("G.Ravi Kumar(Chinni) | Ph.No: 9949835054", PDF_HEADER_TEXT_X, 30)
-
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(16)
-    doc.setTextColor(30, 60, 150)
-    doc.text("REPORTS", 195, 20, { align: "right" })
+    drawPdfHeader(doc, { address: businessAddress(lang), nameSize: 20, contactSize: 9.5, title: "REPORTS", titleSize: 16, titleRight: 195 })
 
     doc.setFontSize(9.5)
     doc.setFont("helvetica", "normal")

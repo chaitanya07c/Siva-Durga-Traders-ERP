@@ -35,6 +35,9 @@ function App() {
         </Route>
       </Routes>
       <Toaster position="top-right" />
+      {import.meta.env.VITE_TEST_COPY && (
+        <div className="fixed bottom-2 right-2 z-[100] pointer-events-none rounded bg-amber-300 text-amber-950 px-2 py-1 text-xs font-bold">TEST COPY</div>
+      )}
     </Router>
   )
 }

@@ -13,6 +13,13 @@ BEGIN;
 
 DO $$
 BEGIN
+  IF to_regclass('public.businesses') IS NOT NULL THEN
+    RAISE EXCEPTION 'Nothing was changed. This database holds many businesses. Run many_businesses.sql instead, or one business could see another.';
+  END IF;
+END $$;
+
+DO $$
+BEGIN
   IF to_regprocedure('private.is_app_owner()') IS NULL THEN
     RAISE EXCEPTION 'Nothing was changed. Run allow_people.sql and lock.sql first.';
   END IF;

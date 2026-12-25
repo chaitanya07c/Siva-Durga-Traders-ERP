@@ -1,3 +1,4 @@
+import { businessAddress } from '@/lib/business'
 import { useEffect, useState, useRef } from "react"
 import { supabase } from "@/lib/supabase"
 import { fetchAllRows } from "@/lib/fetchAllRows"
@@ -509,7 +510,7 @@ export function Expenses() {
 
     generateTablePDF({
       title: "EXPENSES REPORT",
-      subHeader: lang === 'te' ? "విస్సాకోడేరు బ్రిడ్జ్ దగ్గర, భీమవరం[534201]." : "NEAR VISSAKODERU BRIDGE, BHIMAVARAM[534201].",
+      subHeader: businessAddress(lang),
       filename: `Expenses_${toLocalDateString()}.pdf`,
       metadata,
       tableHead: head,

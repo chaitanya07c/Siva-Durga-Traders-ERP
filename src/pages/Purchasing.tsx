@@ -1,3 +1,4 @@
+import { shopTypes } from "@/lib/business"
 import { useEffect, useState, useRef } from "react"
 import { supabase } from "@/lib/supabase"
 import type { Shop } from "@/types/database"
@@ -337,7 +338,7 @@ export function Purchasing() {
       </div>
 
       <div className="flex border-b overflow-x-auto">
-        {["Wine", "Akividu Wine", "Iron", "Local Shop"].map((tab) => (
+        {shopTypes().map((tab) => (
           <button
             key={tab}
             onClick={() => { setActiveTab(tab as any); setSearch(""); }}

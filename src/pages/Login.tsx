@@ -3,12 +3,18 @@ import type { FormEvent } from "react"
 import { Eye, EyeOff } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { setRememberMe } from "@/lib/authStorage"
+import { signInBusiness } from "@/lib/auth"
+import type { SignInError } from "@/lib/auth"
 import logoMark from "@/assets/logo-mark.png"
-import logoName from "@/assets/logo-name.png"
+import logoTagline from "@/assets/logo-tagline.png"
 
 const text = {
   en: {
-    title: "Sign in",
+    title: "Sign in to your business",
+    adminTitle: "Admin sign in",
+    toAdmin: "Admin",
+    toBusiness: "Back to business sign in",
+    business: "Business name",
     email: "Email",
     password: "Password",
     show: "Show password",
@@ -16,14 +22,20 @@ const text = {
     remember: "Remember me",
     submit: "Sign in",
     busy: "Signing in...",
-    wrong: "The email or password is not correct.",
+    wrong: "The business name or password is not correct.",
+    wrongAdmin: "The email or password is not correct.",
+    paused: "This business is paused. Your data is safe. Ask Chaituu..👻👻",
     unconfirmed: "This account is not confirmed yet. Ask Chaituu..👻👻",
-    many: "Too many attempts. Wait a few minutes and try again.",
+    many: "Too many attempts. Wait 15 minutes and try again.",
     network: "Could not sign in. Check your internet connection and try again.",
-    help: "No account, or forgot your password? Ask Chaituu..👻👻",
+    help: "New business, or forgot your password? Ask Chaituu..👻👻",
   },
   te: {
-    title: "సైన్ ఇన్",
+    title: "మీ వ్యాపారంలోకి సైన్ ఇన్",
+    adminTitle: "అడ్మిన్ సైన్ ఇన్",
+    toAdmin: "అడ్మిన్",
+    toBusiness: "వ్యాపారం సైన్ ఇన్‌కు తిరిగి వెళ్ళండి",
+    business: "వ్యాపారం పేరు",
     email: "ఈమెయిల్",
     password: "పాస్‌వర్డ్",
     show: "పాస్‌వర్డ్ చూపించు",
@@ -31,21 +43,24 @@ const text = {
     remember: "నన్ను గుర్తుంచుకో",
     submit: "సైన్ ఇన్ చేయండి",
     busy: "సైన్ ఇన్ అవుతోంది...",
-    wrong: "ఈమెయిల్ లేదా పాస్‌వర్డ్ సరైనది కాదు.",
+    wrong: "వ్యాపారం పేరు లేదా పాస్‌వర్డ్ సరైనది కాదు.",
+    wrongAdmin: "ఈమెయిల్ లేదా పాస్‌వర్డ్ సరైనది కాదు.",
+    paused: "ఈ వ్యాపారం ఆపివేయబడింది. మీ డేటా భద్రంగా ఉంది. చైతూ..👻👻 ని అడగండి.",
     unconfirmed: "ఈ ఖాతా ఇంకా నిర్ధారించబడలేదు. చైతూ..👻👻 ని అడగండి.",
-    many: "చాలా ప్రయత్నాలు జరిగాయి. కొన్ని నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి.",
+    many: "చాలా ప్రయత్నాలు జరిగాయి. 15 నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి.",
     network: "సైన్ ఇన్ కాలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.",
-    help: "ఖాతా లేదా? పాస్‌వర్డ్ మర్చిపోయారా? చైతూ..👻👻 ని అడగండి.",
+    help: "కొత్త వ్యాపారమా? పాస్‌వర్డ్ మర్చిపోయారా? చైతూ..👻👻 ని అడగండి.",
   },
 }
 
-type ErrorKey = "wrong" | "unconfirmed" | "many" | "network"
+type ErrorKey = SignInError | "wrongAdmin"
 
 export function Login() {
   const [lang, setLang] = useState<"en" | "te">(() =>
     localStorage.getItem("app_lang") === "te" ? "te" : "en"
   )
-  const [email, setEmail] = useState("")
+  const [asAdmin, setAsAdmin] = useState(false)
+  const [who, setWho] = useState("") // business name, or the admin's email
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [remember, setRemember] = useState(true)
@@ -64,9 +79,14 @@ export function Login() {
     setErrorKey(null)
     setRememberMe(remember)
     // On success AuthGate notices the new session and opens the app.
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    if (!asAdmin) {
+      setErrorKey(await signInBusiness(who, password))
+      setBusy(false)
+      return
+    }
+    const { error } = await supabase.auth.signInWithPassword({ email: who.trim(), password })
     if (error) {
-      if (error.code === "invalid_credentials") setErrorKey("wrong")
+      if (error.code === "invalid_credentials") setErrorKey("wrongAdmin")
       else if (error.code === "email_not_confirmed") setErrorKey("unconfirmed")
       else if (error.status === 429) setErrorKey("many")
       else setErrorKey("network")
@@ -81,22 +101,20 @@ export function Login() {
     <div className="min-h-screen flex items-center justify-center bg-muted/20 p-4">
       <form onSubmit={handleSubmit} className="w-full max-w-sm bg-card border rounded-lg p-6 space-y-5">
         <div>
-          <div className="flex items-center justify-center gap-3">
-            <img src={logoMark} alt="" width={236} height={480} className="h-14 w-auto" />
-            <img src={logoName} alt="Siva Durga Traders" width={768} height={170} className="w-[200px] h-auto" />
-          </div>
-          <h1 className="mt-4 text-center text-sm text-muted-foreground">{t.title}</h1>
+          <img src={logoMark} alt="" width={236} height={480} className="h-16 w-auto mx-auto" />
+          <img src={logoTagline} alt="Empty Bottles & Recycling" width={560} height={37} className="w-[180px] h-auto mx-auto mt-3" />
+          <h1 className="mt-4 text-center text-lg font-bold">{asAdmin ? t.adminTitle : t.title}</h1>
         </div>
 
         <div className="space-y-1">
-          <label htmlFor="login-email" className="text-sm font-medium">{t.email}</label>
+          <label htmlFor="login-who" className="text-sm font-medium">{asAdmin ? t.email : t.business}</label>
           <input
-            id="login-email"
-            type="email"
+            id="login-who"
+            type={asAdmin ? "email" : "text"}
             autoComplete="username"
             required
-            value={email}
-            onChange={e => setEmail(e.target.value)}
+            value={who}
+            onChange={e => setWho(e.target.value)}
             className={inputClass}
           />
         </div>
@@ -152,6 +170,9 @@ export function Login() {
           </button>
           <button type="button" onClick={() => chooseLang("te")} aria-pressed={lang === "te"} className={lang === "te" ? "font-semibold" : "text-muted-foreground"}>
             తెలుగు
+          </button>
+          <button type="button" onClick={() => { setAsAdmin(v => !v); setWho(""); setPassword(""); setErrorKey(null) }} className="ml-auto text-muted-foreground">
+            {asAdmin ? t.toBusiness : t.toAdmin}
           </button>
         </div>
       </form>

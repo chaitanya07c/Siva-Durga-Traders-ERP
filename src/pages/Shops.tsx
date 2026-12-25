@@ -1,3 +1,4 @@
+import { shopTypes } from "@/lib/business"
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/lib/auth"
@@ -301,7 +302,7 @@ export function Shops() {
       </div>
 
       <div className="flex border-b overflow-x-auto">
-        {["Wine", "Akividu Wine", "Iron", "Local Shop"].map((tab) => (
+        {shopTypes().map((tab) => (
           <button
             key={tab}
             onClick={() => setTypeFilter(tab as any)}
@@ -443,7 +444,7 @@ export function Shops() {
                   <label className="block text-sm font-medium mb-1">{t("type", lang)} *</label>
                   <select required className="w-full border p-2 rounded" value={formData.type} onChange={e => setFormData({...formData, type: e.target.value})}>
                     <option value="Wine">Wine</option>
-                    <option value="Akividu Wine">Akividu Wine</option>
+                    {shopTypes().includes("Akividu Wine") && <option value="Akividu Wine">Akividu Wine</option>}
                     <option value="Iron">Iron</option>
                     <option value="Local Shop">Local Shop</option>
                   </select>

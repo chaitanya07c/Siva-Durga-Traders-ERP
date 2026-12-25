@@ -1,3 +1,4 @@
+import { businessAddress, getBusiness, isSivaDurga } from '@/lib/business'
 import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
 import { totalReceivedOnBills } from "@/lib/buyerLedger"
@@ -14,7 +15,9 @@ export { formatQuantity }
 
 export type SalesBillFormat = 'detailed' | 'quantity_only'
 
-const BUYER_BILL_FORMAT_STORAGE_KEY = 'sdt_buyer_bill_format_prefs'
+/** Kept on the device, so each business needs its own. */
+const buyerBillFormatKey = () =>
+  isSivaDurga() ? 'sdt_buyer_bill_format_prefs' : `buyer_bill_format_prefs:${getBusiness()?.id}`
 
 const normalizeBuyerPrefKey = (buyerName?: string | null): string => {
   return (buyerName || '').trim().toLowerCase()
@@ -24,7 +27,7 @@ export const getBuyerBillFormatPreference = (buyerName?: string | null): SalesBi
   const key = normalizeBuyerPrefKey(buyerName)
   if (!key) return 'detailed'
   try {
-    const raw = localStorage.getItem(BUYER_BILL_FORMAT_STORAGE_KEY)
+    const raw = localStorage.getItem(buyerBillFormatKey())
     if (!raw) return 'detailed'
     const parsed = JSON.parse(raw)
     return parsed?.[key] === 'quantity_only' ? 'quantity_only' : 'detailed'
@@ -37,10 +40,10 @@ export const setBuyerBillFormatPreference = (buyerName: string | null | undefine
   const key = normalizeBuyerPrefKey(buyerName)
   if (!key) return
   try {
-    const raw = localStorage.getItem(BUYER_BILL_FORMAT_STORAGE_KEY)
+    const raw = localStorage.getItem(buyerBillFormatKey())
     const parsed = raw ? JSON.parse(raw) : {}
     parsed[key] = format
-    localStorage.setItem(BUYER_BILL_FORMAT_STORAGE_KEY, JSON.stringify(parsed))
+    localStorage.setItem(buyerBillFormatKey(), JSON.stringify(parsed))
   } catch (err) {
     console.warn("Failed to save buyer bill format preference:", err)
   }
@@ -50,7 +53,7 @@ export const hasBuyerBillFormatPreference = (buyerName?: string | null): boolean
   const key = normalizeBuyerPrefKey(buyerName)
   if (!key) return false
   try {
-    const raw = localStorage.getItem(BUYER_BILL_FORMAT_STORAGE_KEY)
+    const raw = localStorage.getItem(buyerBillFormatKey())
     if (!raw) return false
     const parsed = JSON.parse(raw)
     return parsed?.[key] === 'detailed' || parsed?.[key] === 'quantity_only'
@@ -251,7 +254,7 @@ export const generateSalesCombinedPDF = async (
 
     const documentData: PDFDocumentData = {
       title: "SALES INVOICE",
-      subHeader: lang === 'te' ? "విస్సాకోడేరు బ్రిడ్జ్ దగ్గర, భీమవరం[534201]." : "NEAR VISSAKODERU BRIDGE, BHIMAVARAM[534201].",
+      subHeader: businessAddress(lang),
       filename: `${safeBuyerName}_${formatFilenameDate(session.date || session.payment_date)}.pdf`,
       bills: bills.map(bill => {
         const metadataLeft: string[] = []
@@ -344,7 +347,7 @@ export const generateSalesQuantityOnlyPDF = async (
 
     const documentData: QuantityOnlyPDFDocumentData = {
       title: "QUANTITY STATEMENT",
-      subHeader: "NEAR VISSAKODERU BRIDGE, BHIMAVARAM[534201].",
+      subHeader: businessAddress('en'),
       filename: `${rawBuyerName}_Quantity_Statement_${formatFilenameDate(session.date || session.payment_date)}.pdf`,
       bills: bills.map((bill) => {
         const cleanItems = (bill.items || [])

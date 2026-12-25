@@ -1,3 +1,4 @@
+import { isSivaDurga } from "@/lib/business"
 import { useEffect, useState, useRef } from "react"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/lib/auth"
@@ -115,7 +116,7 @@ export function Sales() {
 
   const loadBuyers = async () => {
     const { data } = await supabase.from('buyers').select('*').order('name')
-    if (data && data.length === 0) {
+    if (data && data.length === 0 && isSivaDurga()) {
       const defaultBuyers = [
         { name: 'Babi Garu [Rjy]' }, { name: 'Subuid Garu' }, { name: 'Ranga Garu [Rajolu]' },
         { name: 'Raju Garu [Box]' }, { name: 'Lokesh Garu' }, { name: 'Satya Narayana Garu [Books]' },

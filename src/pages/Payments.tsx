@@ -1,3 +1,4 @@
+import { shopTypes } from "@/lib/business"
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
 import { fetchAllRows } from "@/lib/fetchAllRows"
@@ -1039,7 +1040,7 @@ export function Payments() {
         >
           {lang === 'te' ? "వైన్ షాపులు" : "Wine Shops"}
         </button>
-        <button
+        {shopTypes().includes("Akividu Wine") && <button
           onClick={() => setActiveCategory('Akividu Wine')}
           className={`px-4 py-2 font-semibold text-sm whitespace-nowrap transition-colors border-b-2 ${
             activeCategory === 'Akividu Wine'
@@ -1048,7 +1049,7 @@ export function Payments() {
           }`}
         >
           {lang === 'te' ? "ఆకివీడు వైన్ షాపులు" : "Akividu Wine Shops"}
-        </button>
+        </button>}
         <button
           onClick={() => setActiveCategory('Iron')}
           className={`px-4 py-2 font-semibold text-sm whitespace-nowrap transition-colors border-b-2 ${

@@ -4,6 +4,14 @@
 -- functions, triggers, and RLS policies (from migration1.sql to migration30.sql).
 -- ============================================================================
 
+DO $$
+BEGIN
+  IF to_regclass('public.businesses') IS NOT NULL THEN
+    RAISE EXCEPTION 'Nothing was changed. This database holds many businesses. Run many_businesses.sql instead, or one business could see another.';
+  END IF;
+END $$;
+
+
 -- ============================================================================
 -- 1. EXTENSIONS
 -- ============================================================================
