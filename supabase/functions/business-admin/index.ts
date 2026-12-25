@@ -31,7 +31,7 @@ const readDetails = (body: Record<string, unknown>) => {
 }
 
 const checkPassword = (password: unknown, key: string): string => {
-  if (typeof password !== "string" || password.length < 10 || password.length > 72) throw new Refused("short")
+  if (typeof password !== "string" || password.length < 8 || password.length > 72) throw new Refused("short")
   if (nameKey(password).includes(key)) throw new Refused("guess")
   return password
 }

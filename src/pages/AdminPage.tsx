@@ -17,7 +17,7 @@ const text = {
     note: "Open records shows a business's bills, payments, shops and workers for you to view. Pausing stops its use of the app and keeps all its data.",
     name: "Business name", nameHelp: "They sign in with this name. No two businesses can have the same one.",
     ownerName: "Owner name", phone: "Phone number", address: "Address", billHelp: "Owner name, phone and address are printed on bills. Use English letters.",
-    firstPassword: "First password", passwordHelp: "At least 10 characters, without the business name. They choose their own when they sign in.",
+    firstPassword: "First password", passwordHelp: "At least 8 characters, without the business name. They choose their own when they sign in.",
     logo: "Their logo", logoHelp: "The bottle is the same for everyone. Only the name changes.",
     save: "Save", saving: "Saving...", cancel: "Cancel", renameHelp: "If you change the name, they must sign in with the new name.",
     pauseAsk: (n: string) => `Pause ${n}? They cannot use the app until you restart it. Their data is kept.`,
@@ -25,7 +25,7 @@ const text = {
     passwordSaved: "New password saved. Give it to them. Their devices are signed out.",
     errors: {
       name: "Enter the business name.", english: "Use English letters only. The PDF bills cannot print Telugu here yet.",
-      taken: "Another business already has this name.", short: "The password needs at least 10 characters.",
+      taken: "Another business already has this name.", short: "The password needs at least 8 characters.",
       guess: "Do not use the business name in the password.", denied: "You are not signed in as admin. Sign in again.",
     } as Record<string, string>,
     failed: "It could not be saved. Try again.",
@@ -38,7 +38,7 @@ const text = {
     note: "రికార్డులు చూడండి నొక్కితే ఆ వ్యాపారం బిల్లులు, చెల్లింపులు, దుకాణాలు, పనివారిని చూడవచ్చు. ఆపితే వారు యాప్ వాడలేరు, కానీ డేటా అంతా ఉంటుంది.",
     name: "వ్యాపారం పేరు", nameHelp: "వారు ఈ పేరుతో సైన్ ఇన్ అవుతారు. రెండు వ్యాపారాలకు ఒకే పేరు ఉండకూడదు.",
     ownerName: "యజమాని పేరు", phone: "ఫోన్ నంబర్", address: "చిరునామా", billHelp: "యజమాని పేరు, ఫోన్, చిరునామా బిల్లులపై వస్తాయి. ఇంగ్లీష్ అక్షరాలు వాడండి.",
-    firstPassword: "మొదటి పాస్‌వర్డ్", passwordHelp: "కనీసం 10 అక్షరాలు, వ్యాపారం పేరు లేకుండా. సైన్ ఇన్ అయ్యాక వారు సొంతది ఎంచుకుంటారు.",
+    firstPassword: "మొదటి పాస్‌వర్డ్", passwordHelp: "కనీసం 8 అక్షరాలు, వ్యాపారం పేరు లేకుండా. సైన్ ఇన్ అయ్యాక వారు సొంతది ఎంచుకుంటారు.",
     logo: "వారి లోగో", logoHelp: "సీసా అందరికీ ఒకటే. పేరు మాత్రమే మారుతుంది.",
     save: "సేవ్", saving: "సేవ్ అవుతోంది...", cancel: "రద్దు", renameHelp: "పేరు మారిస్తే వారు కొత్త పేరుతో సైన్ ఇన్ అవ్వాలి.",
     pauseAsk: (n: string) => `${n} ని ఆపాలా? మళ్లీ ప్రారంభించే వరకు వారు యాప్ వాడలేరు. వారి డేటా ఉంటుంది.`,
@@ -46,7 +46,7 @@ const text = {
     passwordSaved: "కొత్త పాస్‌వర్డ్ సేవ్ అయింది. అది వారికి ఇవ్వండి. వారి ఫోన్లలో సైన్ అవుట్ అయింది.",
     errors: {
       name: "వ్యాపారం పేరు రాయండి.", english: "ఇంగ్లీష్ అక్షరాలు మాత్రమే వాడండి. PDF బిల్లులపై తెలుగు ఇంకా రాదు.",
-      taken: "ఈ పేరు మరో వ్యాపారానికి ఉంది.", short: "పాస్‌వర్డ్‌లో కనీసం 10 అక్షరాలు ఉండాలి.",
+      taken: "ఈ పేరు మరో వ్యాపారానికి ఉంది.", short: "పాస్‌వర్డ్‌లో కనీసం 8 అక్షరాలు ఉండాలి.",
       guess: "పాస్‌వర్డ్‌లో వ్యాపారం పేరు వాడకండి.", denied: "మీరు అడ్మిన్‌గా సైన్ ఇన్ కాలేదు. మళ్లీ సైన్ ఇన్ అవ్వండి.",
     } as Record<string, string>,
     failed: "సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి.",
@@ -222,7 +222,7 @@ function BusinessForm({ t, editing, onClose, onSaved }: { t: (typeof text)["en"]
             <div className="space-y-1">
               <label htmlFor="business-password" className="text-sm font-medium">{editing.kind === "add" ? t.firstPassword : t.newPassword}</label>
               {/* Shown as typed: the admin has to pass it on. */}
-              <input id="business-password" value={password} required minLength={10} maxLength={72} autoComplete="off" autoCapitalize="none" spellCheck={false}
+              <input id="business-password" value={password} required minLength={8} maxLength={72} autoComplete="off" autoCapitalize="none" spellCheck={false}
                 onChange={e => setPassword(e.target.value)}
                 className="w-full px-3 py-2 bg-background border rounded-md text-base font-mono focus:outline-none focus:ring-2 focus:ring-primary/50" />
               <p className="text-xs text-muted-foreground">{t.passwordHelp}</p>

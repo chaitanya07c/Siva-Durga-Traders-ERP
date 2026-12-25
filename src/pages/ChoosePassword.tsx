@@ -11,11 +11,11 @@ const text = {
     why: "The first password was given to you by someone else. Choose one that only you know.",
     password: "New password",
     again: "New password again",
-    rule: "At least 10 characters. Do not use your business name.",
+    rule: "At least 8 characters. Do not use your business name.",
     show: "Show passwords",
     submit: "Save and continue",
     busy: "Saving...",
-    short: "The password needs at least 10 characters.",
+    short: "The password needs at least 8 characters.",
     guess: "Do not use your business name in the password.",
     differ: "The two passwords are not the same.",
     same: "This is the password you were given. Choose a different one.",
@@ -27,11 +27,11 @@ const text = {
     why: "మొదటి పాస్‌వర్డ్ వేరేవారు ఇచ్చారు. మీకు మాత్రమే తెలిసినది ఎంచుకోండి.",
     password: "కొత్త పాస్‌వర్డ్",
     again: "కొత్త పాస్‌వర్డ్ మళ్లీ",
-    rule: "కనీసం 10 అక్షరాలు. మీ వ్యాపారం పేరు వాడకండి.",
+    rule: "కనీసం 8 అక్షరాలు. మీ వ్యాపారం పేరు వాడకండి.",
     show: "పాస్‌వర్డ్‌లు చూపించు",
     submit: "సేవ్ చేసి కొనసాగండి",
     busy: "సేవ్ అవుతోంది...",
-    short: "పాస్‌వర్డ్‌లో కనీసం 10 అక్షరాలు ఉండాలి.",
+    short: "పాస్‌వర్డ్‌లో కనీసం 8 అక్షరాలు ఉండాలి.",
     guess: "పాస్‌వర్డ్‌లో మీ వ్యాపారం పేరు వాడకండి.",
     differ: "రెండు పాస్‌వర్డ్‌లు ఒకేలా లేవు.",
     same: "ఇది మీకు ఇచ్చిన పాస్‌వర్డ్. వేరేది ఎంచుకోండి.",
@@ -51,7 +51,7 @@ export function ChoosePassword({ business, onDone, onSignOut }: { business: Busi
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    if (password.length < 10) return setError(t.short)
+    if (password.length < 8) return setError(t.short)
     if (password.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "").includes(business.name_key)) return setError(t.guess)
     if (password !== again) return setError(t.differ)
     setBusy(true)
