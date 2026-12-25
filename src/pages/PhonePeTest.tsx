@@ -1,41 +1,38 @@
 import { useState } from "react"
 import { useOutletContext } from "react-router-dom"
+import { QRCodeSVG } from "qrcode.react"
 import { toast } from "sonner"
-import { isUpiId, phonePeLink, phoneType, upiLink } from "@/lib/upi"
+import { isUpiId, upiQrText } from "@/lib/upi"
 
 const TEST_AMOUNT = 1
 
 /**
  * A trial page, opened only by its address (/phonepe-test) and not in the menu.
- * It shows whether PhonePe accepts a payment started from this website.
+ * It shows whether PhonePe accepts a QR code made by this website.
  * Nothing typed here is saved.
  */
 export function PhonePeTest() {
   const { lang } = useOutletContext<{ lang: "en" | "te" }>()
   const [upiId, setUpiId] = useState("")
   const [name, setName] = useState("")
+  const [mobile, setMobile] = useState("")
 
   const text = (en: string, te: string) => (lang === "te" ? te : en)
-  const phone = phoneType()
   const validId = isUpiId(upiId)
   const ready = validId && name.trim() !== ""
-  const payment = { upiId, name, amount: TEST_AMOUNT }
 
-  const open = (link: string) => {
-    window.location.href = link
-  }
-
-  const copy = async () => {
+  const copy = async (value: string) => {
     try {
-      await navigator.clipboard.writeText(upiId.trim())
-      toast.success(text("UPI ID copied. Now open PhonePe and paste it.", "UPI ID కాపీ అయింది. ఇప్పుడు PhonePe తెరిచి పేస్ట్ చేయండి."))
+      await navigator.clipboard.writeText(value.trim())
+      toast.success(text("Copied. Open PhonePe and paste it in the search box.", "కాపీ అయింది. PhonePe తెరిచి సెర్చ్ బాక్స్‌లో పేస్ట్ చేయండి."))
     } catch {
-      toast.error(text("Could not copy. Please copy the UPI ID by hand.", "కాపీ కాలేదు. UPI ID ని మీరే కాపీ చేయండి."))
+      toast.error(text("Could not copy.", "కాపీ కాలేదు."))
     }
   }
 
   const inputClass = "w-full border rounded-md px-3 py-2 text-base bg-background"
-  const otherButton = "w-full border rounded-md py-3 text-sm font-medium hover:bg-muted disabled:opacity-50"
+  const labelClass = "block text-sm font-medium mb-1"
+  const copyButton = "w-full border rounded-md py-3 text-sm font-medium hover:bg-muted disabled:opacity-50"
 
   return (
     <div className="max-w-md mx-auto space-y-4">
@@ -49,15 +46,9 @@ export function PhonePeTest() {
         </p>
       </div>
 
-      {!phone && (
-        <p className="border rounded-md bg-card p-3 text-sm" role="status">
-          {text("Open this page on the phone that has PhonePe.", "PhonePe ఉన్న ఫోన్‌లో ఈ పేజీ తెరవండి.")}
-        </p>
-      )}
-
       <div className="bg-card border rounded-lg p-4 space-y-4">
         <div>
-          <label htmlFor="upi-id" className="block text-sm font-medium mb-1">{text("Their UPI ID", "వారి UPI ID")}</label>
+          <label htmlFor="upi-id" className={labelClass}>{text("Their UPI ID", "వారి UPI ID")}</label>
           <input
             id="upi-id"
             className={inputClass}
@@ -77,36 +68,46 @@ export function PhonePeTest() {
           )}
         </div>
         <div>
-          <label htmlFor="payee-name" className="block text-sm font-medium mb-1">{text("Their name", "వారి పేరు")}</label>
+          <label htmlFor="payee-name" className={labelClass}>{text("Their name", "వారి పేరు")}</label>
           <input id="payee-name" className={inputClass} value={name} onChange={e => setName(e.target.value)} autoComplete="off" />
         </div>
-
-        <button
-          disabled={!ready}
-          onClick={() => open(phonePeLink(payment, phone !== "iphone"))}
-          className="w-full bg-primary text-primary-foreground rounded-md py-3 text-base font-semibold disabled:opacity-50"
-        >
-          {text("1. Pay ₹1 with PhonePe", "1. PhonePe తో ₹1 చెల్లించండి")}
-        </button>
-
-        <div className="border-t pt-4 space-y-2">
-          <p className="text-sm text-muted-foreground">
-            {text("Only if button 1 does not work:", "బటన్ 1 పని చేయకపోతే మాత్రమే:")}
-          </p>
-          <button disabled={!ready} onClick={() => open(upiLink(payment))} className={otherButton}>
-            {text("2. Pay ₹1 and choose the app", "2. యాప్ ఎంచుకుని ₹1 చెల్లించండి")}
-          </button>
-          <button disabled={!validId} onClick={copy} className={otherButton}>
-            {text("3. Copy the UPI ID", "3. UPI ID కాపీ చేయండి")}
-          </button>
+        <div>
+          <label htmlFor="payee-mobile" className={labelClass}>{text("Their mobile number (optional)", "వారి మొబైల్ నంబర్ (ఐచ్ఛికం)")}</label>
+          <input id="payee-mobile" type="tel" className={inputClass} value={mobile} onChange={e => setMobile(e.target.value)} autoComplete="off" />
         </div>
       </div>
 
-      <p className="text-sm text-muted-foreground">
-        {text(
-          "Check the name in PhonePe before you enter your PIN. If button 1 paid the ₹1, do not press button 2.",
-          "PIN వేసే ముందు PhonePe లో పేరు సరిచూడండి. బటన్ 1 తో ₹1 వెళ్లిపోతే, బటన్ 2 నొక్కకండి."
+      <div className="bg-card border rounded-lg p-4 space-y-3">
+        <h3 className="font-semibold">{text("Test 1: on a computer, scan the QR code", "పరీక్ష 1: కంప్యూటర్‌లో QR కోడ్ స్కాన్ చేయండి")}</h3>
+        {ready ? (
+          <div className="flex flex-col items-center gap-2">
+            {/* White edge and black squares in every theme, so that phones can read it. */}
+            <div className="bg-white p-3 rounded-lg border">
+              <QRCodeSVG value={upiQrText({ upiId, name, amount: TEST_AMOUNT })} size={200} title={text("Payment QR code", "చెల్లింపు QR కోడ్")} />
+            </div>
+            <p className="text-sm text-center">
+              {text("Scan it with PhonePe on your phone to pay ₹1.", "₹1 చెల్లించడానికి మీ ఫోన్‌లోని PhonePe తో స్కాన్ చేయండి.")}
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {text("Fill in the UPI ID and name to see the QR code.", "QR కోడ్ చూడటానికి UPI ID, పేరు నమోదు చేయండి.")}
+          </p>
         )}
+      </div>
+
+      <div className="bg-card border rounded-lg p-4 space-y-2">
+        <h3 className="font-semibold">{text("Test 2: on your phone, copy and paste in PhonePe", "పరీక్ష 2: ఫోన్‌లో కాపీ చేసి PhonePe లో పేస్ట్ చేయండి")}</h3>
+        <button disabled={!validId} onClick={() => copy(upiId)} className={copyButton}>
+          {text("Copy the UPI ID", "UPI ID కాపీ చేయండి")}
+        </button>
+        <button disabled={mobile.trim() === ""} onClick={() => copy(mobile)} className={copyButton}>
+          {text("Copy the mobile number", "మొబైల్ నంబర్ కాపీ చేయండి")}
+        </button>
+      </div>
+
+      <p className="text-sm text-muted-foreground">
+        {text("Check the name in PhonePe before you enter your PIN.", "PIN వేసే ముందు PhonePe లో పేరు సరిచూడండి.")}
       </p>
     </div>
   )
