@@ -1,6 +1,6 @@
-# Siva Durga Traders - User Manual
+# User Manual
 
-This manual is for shop staff. It explains every screen in the app, in the same order as the menu.
+This manual is for every business that uses the app. It explains each screen in the same order as the menu. If you manage the businesses, see [For the admin](#13-for-the-admin).
 
 ## Screens in this manual
 
@@ -18,10 +18,13 @@ This manual is for shop staff. It explains every screen in the app, in the same 
 | [Stock](#10-stock) | స్టాక్ | See how much was bought and sold |
 | [Reports](#11-reports) | నివేదికలు | See purchases, sales and profit for any dates |
 | [Settings](#12-settings) | సెట్టింగులు | Change language, sales items and restore deleted records |
+| [For the admin](#13-for-the-admin) | అడ్మిన్ | Add businesses, give passwords and view records |
 
 ## Before you start
 
-- **Sign in:** open the app and enter your email and password. Keep **Remember me** ticked to stay signed in on that phone or computer. Untick it on a shared one, and you will be signed out when you close the tab.
+- **Sign in:** open the app and enter your **business name** and password. Capital letters and spaces in the name do not matter. Keep **Remember me** ticked to stay signed in on that phone or computer. Untick it on a shared one, and you will be signed out when you close the tab.
+- **First sign in:** the admin gives you a first password. The app then asks you to choose your own. Use at least 8 characters, and do not use your business name in it.
+- **Your records are your own.** Every business sees only its own shops, bills, workers and payments. The admin can view them but cannot change them. A new business starts with empty lists.
 - **Sign out:** use **Sign out** at the bottom of the menu. Always do this on a shared phone or computer.
 - **Menu:** on a computer, the menu is on the left. On a phone, tap the three lines at the top left.
 - **Language:** go to **Settings > General Settings > Application Language** and choose English or తెలుగు. Some buttons and messages stay in English.
@@ -33,7 +36,7 @@ This manual is for shop staff. It explains every screen in the app, in the same 
 
 ### Take care when deleting
 
-- **Only the owner can delete or restore records.** Other people do not see the delete buttons.
+- **Everyone who signs in with your business name can delete.** Give the password only to people you trust.
 - **Deleting a shop keeps its bills.** The shop disappears from the lists, but its purchase bills and loading records stay. You can restore the shop from the Recycle Bin for 30 days.
 - **Deleting a sales item keeps old bills.** Its lines stay on old purchase bills.
 - **You can change a buyer's name.** The buyer's invoices, advances and old balance move to the new name.
@@ -64,7 +67,7 @@ The sales figures here do not include buyers' old balances. To see the newest fi
 
 ## 2. Shop Details
 
-The list of shops you buy from. There are four tabs: **Wine Shops**, **Akividu Wine Shops**, **Iron Shops** and **Local Shops**.
+The list of shops you buy from. The tabs are **Wine Shops**, **Iron Shops** and **Local Shops**. Siva Durga Traders also has **Akividu Wine Shops**.
 
 ### Add or change a shop
 
@@ -412,6 +415,7 @@ Shows money for any dates.
 
 - **Application Language:** English or తెలుగు. The app remembers your choice on this device.
 - **Application Theme:** light or dark. The app remembers your choice on this device.
+- **Data Backup:** press **Download Backup** to save a copy of your own business's records. Do this once a week, and keep the file private.
 - **Database Connection** and **System Information:** for the person who looks after the app.
 
 ### Sales Items
@@ -435,14 +439,52 @@ If you delete a shop, its bills stay in the app. Restoring the shop puts it back
 
 ---
 
+## 13. For the admin
+
+The admin manages the businesses. The admin does not write bills. To work in your own business, sign out and sign in with its business name.
+
+### Sign in as admin
+
+1. On the sign-in page, press the small **Admin** at the bottom.
+2. Enter the admin email and password.
+
+You see the list of businesses, with the last time each one signed in.
+
+### Add a business
+
+1. Press **Add a business**.
+2. Enter the business name, owner name, phone number and address. These are printed on its bills, so use **English letters**. The PDFs cannot print Telugu here.
+3. Enter a first password with at least 8 characters, without the business name in it.
+4. Press **Save**. Give the business its name and first password.
+
+Two businesses cannot have the same name. Every business has the same bottle logo with its own name beside it.
+
+### Look after a business
+
+| Button | What it does |
+|---|---|
+| **Open records** | Shows all the records of that business. You can view them but not change them. Press **Back to admin page** at the top when you finish. |
+| **Edit** | Changes the name, owner, phone or address. If you change the name, the business must sign in with the new name. |
+| **New password** | Sets a new first password and signs the business out on all devices. The business then chooses its own. |
+| **Pause** | Stops the business from using the app. Its data is kept. Press **Restart** to let it in again. |
+
+A business cannot be deleted in the app. Pause it instead.
+
+If you forget the **admin** password, set a new one in Supabase, under **Authentication > Users**.
+
+---
+
 ## Quick help
 
 | Question | Answer |
 |---|---|
 | I cannot find a buyer in Pending Payments. | The buyer has no pending invoices. Look in Buyer Summary or Completed Payments. |
 | I clicked Complete Payment by mistake on a sale. | Go to Sales Payments > Completed Payments > View Details. In the **Payment History** table, correct the amount or delete the entry. Do not click the Delete button next to the invoice, because that deletes the invoice. |
-| I clicked Complete Payment by mistake on a purchase. | You cannot undo this in the app. Tell the owner. |
-| I forgot my password. | The owner can set a new one in Supabase, under Authentication > Users. |
+| I clicked Complete Payment by mistake on a purchase. | You cannot undo this in the app. Tell the person who looks after the app. |
+| I forgot my password, or want to change it. | Ask the admin for a new one. You then choose your own when you sign in. |
+| It says "Too many attempts". | Wait 15 minutes and try again. |
+| It says "This business is paused". | Your data is safe. Ask the admin to restart it. |
+| My business name, phone or address is wrong on bills. | Ask the admin to correct it. |
 | I deleted a bill by mistake. | Go to Settings > Recycle Bin and click Restore. |
 | A buyer paid before buying anything. | Go to Sales Payments > Record Advance. |
 | Sales Payments says the advance tables are "not yet created". | One setup step is missing. Tell the person who looks after the app. |

@@ -1,14 +1,16 @@
-# Changelog - Siva Durga Traders
+# Changelog
 
 ## [Unreleased] - after 1.0.0
 
 This section was put together in December 2026 by comparing the app's code with the 1.0.0 notes and guides. Exact dates are not given, and some items listed as "Not covered in the 1.0.0 notes" may already have been in 1.0.0. The app's Settings screen still shows v1.0.0.
 
 ### Added
+- **Many businesses in one app:** each business signs in with its name and password and sees only its own records. Its name, phone and address appear on its screens and PDFs, beside the same bottle logo. Existing databases need `many_businesses.sql` once, and the Edge Functions `business-sign-in` and `business-admin`. See `INSTALLATION.md`.
+- **Admin page:** add, edit and pause businesses, give new passwords, and view (not change) the records of any business. The earlier owner login became the admin login.
 - **Pay with PhonePe:** save a UPI ID for a shop or worker, then pay from Purchasing Payments or the Salary Sheet. A computer shows a QR code with the name and amount, and a phone copies the UPI ID or mobile number. The app cannot see whether the payment went through. Existing databases need `upi_ids.sql` once.
 - **Add a QR code from a photo:** the app reads the UPI ID from a shop's or worker's own payment QR code. Existing databases need `upi_qr.sql` once.
 - **Backups:** the database copies all business records every night, and the owner can save a copy with Settings > Data Backup > Download Backup. See `BACKUP_AND_RESTORE.md` and `supabase/backups.sql`.
-- **Login:** people must sign in, and only owners can delete. The database gives records only to people on its access list. See `allow_people.sql` and `lock.sql`.
+- **Login:** people must sign in. The database gives records only to people on its access list.
 - **Top search bar:** finds shops, buyers, workers, purchase bills and sales bills by typing or voice, in English and Telugu, and opens the matching screen.
 - **Business logo** in the app header, the browser tab and all PDFs.
 - **Buyer advances:** record money received before a sale, use it on invoices or payments, and see the full history on the Advance Payments tab.
@@ -30,6 +32,8 @@ This section was put together in December 2026 by comparing the app's code with 
 - **Quantity types** (Nos, Kg and others) for each shop and item.
 
 ### Changed
+- Purchase bill numbers and buyer names are now counted separately for each business. Siva Durga Traders' bill numbers carry on as before.
+- **Download Backup** saves only the signed-in business's own records.
 - Sales invoices can be downloaded, printed or shared as soon as they are saved. In 1.0.0 this was possible only after payment.
 - An invoice with an advance starts as Partial Payment, or as Completed if the advance covers the full bill. In 1.0.0 every invoice started as Pending.
 - Saving a purchase bill updates that shop's rates. Saving a sales invoice updates the item's default cost.

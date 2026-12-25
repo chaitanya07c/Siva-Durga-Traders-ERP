@@ -1,9 +1,12 @@
 # Siva Durga Traders ERP
 
-A premium, state-of-the-art enterprise resource planning (ERP) system custom-built for **Siva Durga Traders** to streamline inventory management, purchasing flows, supplier settlements, loading workflows, sales operations, client billing, and worker payroll management.
+An ERP for bottle and scrap recycling businesses, first built for **Siva Durga Traders**. Each business signs in with its own name and sees only its own records. It covers inventory management, purchasing flows, supplier settlements, loading workflows, sales operations, client billing, and worker payroll management.
+
+Guides: [User manual](USER_MANUAL.md) · [Setup](INSTALLATION.md) · [Backup and restore](BACKUP_AND_RESTORE.md) · [Changelog](CHANGELOG.md)
 
 ## 🚀 Key Features
 
+- **Many businesses**: Each business has its own sign-in, records, bill numbers and name on bills. An admin page adds and manages them.
 - **Shop Details & Rates**: Maintain a centralized registry of supplier shops (Wines, Akividu Wines, Iron) with custom item-specific pricing rates.
 - **Purchasing workflow**: Record incoming purchase bills, manage previous balance calculations, and trace transactions with a distinct purchase session key.
 - **Supplier Payments**: Manage pending settlements, log partial payments, track outstanding balances, and mark completions.
@@ -35,6 +38,8 @@ Siva Durga Traders/
 │   └── main.tsx          # Application entry point
 ├── supabase/
 │   ├── schema.sql        # Consolidated production database schema
+│   ├── many_businesses.sql # Keeps each business's records apart (run last)
+│   ├── functions/        # Sign-in and admin Edge Functions
 │   ├── seed.sql          # Consolidated production seed data
 │   └── migrations/       # Archive migrations
 ├── package.json          # Dependency configurations
