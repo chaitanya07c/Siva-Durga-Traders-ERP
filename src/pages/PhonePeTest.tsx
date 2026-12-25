@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useOutletContext } from "react-router-dom"
 import { toast } from "sonner"
-import { isUpiId, phonePeLink, upiLink } from "@/lib/upi"
+import { isUpiId, phonePeLink, phoneType, upiLink } from "@/lib/upi"
 
 const TEST_AMOUNT = 1
 
@@ -16,8 +16,7 @@ export function PhonePeTest() {
   const [name, setName] = useState("")
 
   const text = (en: string, te: string) => (lang === "te" ? te : en)
-  const isAndroid = /Android/i.test(navigator.userAgent)
-  const isPhone = isAndroid || /iPhone|iPad|iPod/i.test(navigator.userAgent)
+  const phone = phoneType()
   const validId = isUpiId(upiId)
   const ready = validId && name.trim() !== ""
   const payment = { upiId, name, amount: TEST_AMOUNT }
@@ -50,7 +49,7 @@ export function PhonePeTest() {
         </p>
       </div>
 
-      {!isPhone && (
+      {!phone && (
         <p className="border rounded-md bg-card p-3 text-sm" role="status">
           {text("Open this page on the phone that has PhonePe.", "PhonePe ఉన్న ఫోన్‌లో ఈ పేజీ తెరవండి.")}
         </p>
@@ -83,8 +82,8 @@ export function PhonePeTest() {
         </div>
 
         <button
-          disabled={!ready || !isPhone}
-          onClick={() => open(phonePeLink(payment, isAndroid))}
+          disabled={!ready}
+          onClick={() => open(phonePeLink(payment, phone !== "iphone"))}
           className="w-full bg-primary text-primary-foreground rounded-md py-3 text-base font-semibold disabled:opacity-50"
         >
           {text("1. Pay ₹1 with PhonePe", "1. PhonePe తో ₹1 చెల్లించండి")}
@@ -94,7 +93,7 @@ export function PhonePeTest() {
           <p className="text-sm text-muted-foreground">
             {text("Only if button 1 does not work:", "బటన్ 1 పని చేయకపోతే మాత్రమే:")}
           </p>
-          <button disabled={!ready || !isPhone} onClick={() => open(upiLink(payment))} className={otherButton}>
+          <button disabled={!ready} onClick={() => open(upiLink(payment))} className={otherButton}>
             {text("2. Pay ₹1 and choose the app", "2. యాప్ ఎంచుకుని ₹1 చెల్లించండి")}
           </button>
           <button disabled={!validId} onClick={copy} className={otherButton}>

@@ -16,3 +16,16 @@ export const phonePeLink = (payment: UpiPayment, isAndroid: boolean) =>
   isAndroid
     ? `intent://pay?${payQuery(payment)}#Intent;scheme=upi;package=com.phonepe.app;end`
     : `phonepe://pay?${payQuery(payment)}`
+
+/**
+ * Which kind of phone this is. In "Desktop site" mode a phone's browser reports itself as a
+ * Linux or Mac computer, so a touch screen on either of those also counts as a phone.
+ */
+export const phoneType = (): "android" | "iphone" | null => {
+  const { userAgent, maxTouchPoints } = navigator
+  if (/Android/i.test(userAgent)) return "android"
+  if (/iPhone|iPad|iPod/i.test(userAgent)) return "iphone"
+  if (maxTouchPoints > 0 && /Linux/i.test(userAgent)) return "android"
+  if (maxTouchPoints > 1 && /Macintosh/i.test(userAgent)) return "iphone"
+  return null
+}
