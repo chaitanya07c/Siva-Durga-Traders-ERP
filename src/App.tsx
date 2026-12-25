@@ -14,6 +14,7 @@ import { Loading } from "./pages/Loading"
 import { Reports } from "./pages/Reports"
 import { Settings } from "./pages/Settings"
 import { SalesPayments } from "./pages/SalesPayments"
+import { PhonePeTest } from "./pages/PhonePeTest"
 
 function App() {
   return (
@@ -32,6 +33,7 @@ function App() {
           <Route path="stock" element={<Stock />} />
           <Route path="reports" element={<Reports />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="phonepe-test" element={<PhonePeTest />} />
         </Route>
       </Routes>
       <Toaster position="top-right" />
