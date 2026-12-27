@@ -5,6 +5,7 @@
 This section was put together in December 2026 by comparing the app's code with the 1.0.0 notes and guides. Exact dates are not given, and some items listed as "Not covered in the 1.0.0 notes" may already have been in 1.0.0. The app's Settings screen still shows v1.0.0.
 
 ### Added
+- **Installable app:** the site can be installed on phones and computers and opens from its own icon in its own window. It shows a clear message when there is no internet. Records are never kept on the device for offline use.
 - **Many businesses in one app:** each business signs in with its name and password and sees only its own records. Its name, phone and address appear on its screens and PDFs, beside the same bottle logo. Existing databases need `many_businesses.sql` once, and the Edge Functions `business-sign-in` and `business-admin`. See `INSTALLATION.md`.
 - **Admin page:** add, edit and pause businesses, give new passwords, and view (not change) the records of any business. The earlier owner login became the admin login.
 - **Pay with PhonePe:** save a UPI ID for a shop or worker, then pay from Purchasing Payments or the Salary Sheet. A computer shows a QR code with the name and amount, and a phone copies the UPI ID or mobile number. The app cannot see whether the payment went through. Existing databases need `upi_ids.sql` once.

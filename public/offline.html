@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>No internet</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #fbf7ec; color: #0f4a33; font-family: system-ui, sans-serif; text-align: center; }
+      main { padding: 24px; max-width: 340px; }
+      h1 { font-size: 22px; margin: 0 0 8px; }
+      p { margin: 0 0 24px; line-height: 1.5; }
+      button { font: inherit; font-weight: 600; color: #fff; background: #0f4a33; border: 0; border-radius: 8px; padding: 12px 24px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>No internet connection</h1>
+      <p>Your records are safe. Check your internet and try again.</p>
+      <h1 lang="te">ఇంటర్నెట్ లేదు</h1>
+      <p lang="te">మీ రికార్డులు భద్రంగా ఉన్నాయి. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.</p>
+      <button onclick="location.reload()">Try again / మళ్లీ ప్రయత్నించండి</button>
+    </main>
+    <script>addEventListener("online", () => location.reload())</script>
+  </body>
+</html>

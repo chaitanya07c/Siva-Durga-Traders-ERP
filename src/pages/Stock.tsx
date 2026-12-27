@@ -11,6 +11,7 @@ import autoTable from "jspdf-autotable"
 import * as XLSX from "xlsx"
 import { toast } from "sonner"
 import { drawPdfHeader } from "@/lib/pdfLogo"
+import { openPdfToPrint } from "@/lib/printPdf"
 
 const DEFAULT_PURCHASE_CATEGORIES = [
   "Beer",
@@ -392,8 +393,7 @@ export function Stock() {
     if (action === 'download') {
       doc.save(filename)
     } else if (action === 'print') {
-      doc.autoPrint()
-      window.open(doc.output('bloburl'), '_blank')
+      openPdfToPrint(doc, filename)
     }
   }
 

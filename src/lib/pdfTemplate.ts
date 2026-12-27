@@ -3,6 +3,7 @@ import autoTable from "jspdf-autotable"
 import { toast } from "sonner"
 import { formatDate, getItemUnit, toLocalDateString } from "./utils"
 import { drawPdfHeader } from "./pdfLogo"
+import { openPdfToPrint } from "./printPdf"
 
 const formatInr = (value: number) => new Intl.NumberFormat('en-IN').format(value)
 
@@ -505,8 +506,7 @@ export const generateProfessionalPDF = async (
     if (action === 'download') {
       doc.save(data.filename)
     } else if (action === 'print') {
-      doc.autoPrint()
-      window.open(doc.output('bloburl'), '_blank')
+      await openPdfToPrint(doc, data.filename)
     } else if (action === 'blob') {
       return doc.output('blob')
     }
@@ -594,8 +594,7 @@ export const generateTablePDF = async (
     if (action === 'download') {
       doc.save(data.filename)
     } else if (action === 'print') {
-      doc.autoPrint()
-      window.open(doc.output('bloburl'), '_blank')
+      await openPdfToPrint(doc, data.filename)
     }
   } catch (error) {
     console.error("Failed to generate Table PDF:", error)
@@ -778,8 +777,7 @@ export const generateQuantityOnlyPDF = async (
     if (action === 'download') {
       doc.save(data.filename)
     } else if (action === 'print') {
-      doc.autoPrint()
-      window.open(doc.output('bloburl'), '_blank')
+      await openPdfToPrint(doc, data.filename)
     } else if (action === 'blob') {
       return doc.output('blob')
     }

@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/lib/auth"
 import { businessName } from "@/lib/business"
 import { BackupCard } from "@/components/BackupCard"
+import { InstallApp } from "@/components/InstallApp"
 import type { Material } from "@/types/database"
 import { toast } from "sonner"
 import { useOutletContext } from "react-router-dom"
@@ -254,6 +255,8 @@ export function Settings() {
                   </button>
                 </div>
               </div>
+
+              <InstallApp lang={lang} />
 
               {isOwner && <BackupCard lang={lang} />}
 

@@ -1,8 +1,10 @@
 {
   "name": "Empty Bottles & Recycling",
   "short_name": "Recycling",
+  "id": "/",
   "start_url": "/",
-  "display": "browser",
+  "scope": "/",
+  "display": "standalone",
   "background_color": "#fbf7ec",
   "theme_color": "#0f4a33",
   "icons": [

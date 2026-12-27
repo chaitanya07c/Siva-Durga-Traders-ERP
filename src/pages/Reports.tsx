@@ -12,6 +12,7 @@ import autoTable from "jspdf-autotable"
 import * as XLSX from "xlsx"
 import { toast } from "sonner"
 import { drawPdfHeader } from "@/lib/pdfLogo"
+import { openPdfToPrint } from "@/lib/printPdf"
 
 const formatInr = (value: number) => {
   return new Intl.NumberFormat('en-IN').format(value)
@@ -616,8 +617,7 @@ export function Reports() {
     if (action === 'download') {
       doc.save(filename)
     } else if (action === 'print') {
-      doc.autoPrint()
-      window.open(doc.output('bloburl'), '_blank')
+      openPdfToPrint(doc, filename)
     }
   }
 

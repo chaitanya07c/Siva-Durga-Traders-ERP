@@ -2,6 +2,7 @@ import { useState } from "react"
 import type { FormEvent } from "react"
 import { Eye, EyeOff } from "lucide-react"
 import { supabase } from "@/lib/supabase"
+import { InstallApp } from "@/components/InstallApp"
 import { setRememberMe } from "@/lib/authStorage"
 import { signInBusiness } from "@/lib/auth"
 import type { SignInError } from "@/lib/auth"
@@ -163,6 +164,8 @@ export function Login() {
         </button>
 
         <p className="text-xs text-muted-foreground">{t.help}</p>
+
+        <InstallApp lang={lang} compact />
 
         <div className="flex gap-4 border-t pt-4 text-sm">
           <button type="button" onClick={() => chooseLang("en")} aria-pressed={lang === "en"} className={lang === "en" ? "font-semibold" : "text-muted-foreground"}>

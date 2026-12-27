@@ -23,6 +23,7 @@ This manual is for every business that uses the app. It explains each screen in 
 ## Before you start
 
 - **Sign in:** open the app and enter your **business name** and password. Capital letters and spaces in the name do not matter. Keep **Remember me** ticked to stay signed in on that phone or computer. Untick it on a shared one, and you will be signed out when you close the tab.
+- **Install the app:** press **Install app** on the sign-in page or in **Settings > General Settings**. On an iPhone, open the site in Safari, tap **Share**, then **Add to Home Screen**. The app then opens from its own icon, named Recycling, with the same records. On an iPhone you sign in once more inside the app. It needs the internet, and updates come by themselves.
 - **First sign in:** the admin gives you a first password. The app then asks you to choose your own. Use at least 8 characters, and do not use your business name in it.
 - **Your records are your own.** Every business sees only its own shops, bills, workers and payments. The admin can view them but cannot change them. A new business starts with empty lists.
 - **Sign out:** use **Sign out** at the bottom of the menu. Always do this on a shared phone or computer.
@@ -31,7 +32,7 @@ This manual is for every business that uses the app. It explains each screen in 
 - **Search everything:** use the search bar at the very top of the app. Type or say the name of a shop, buyer or worker, a phone number, a purchase bill number, or a sales invoice, vehicle or driver. Tap a result to open the right screen. You can type a name in English or Telugu. Expenses and stock are not in this search.
 - **Search one screen:** use the search box inside that screen.
 - **Microphone:** in the top search bar, Shop Details and Purchasing, tap the microphone in the search box and say the name. This works only in some browsers.
-- **Print:** the bill opens in a new tab. If nothing opens, allow pop-ups for this app in your browser.
+- **Print:** the bill opens in a new tab. If nothing opens, allow pop-ups for this app in your browser. In the installed app, an iPhone shows a share list where you choose **Print**, and an Android phone saves the PDF for you to open and print.
 - **Share via WhatsApp:** on most phones, a share list opens and you choose WhatsApp. If your browser cannot do this, the PDF is downloaded. Attach it in WhatsApp yourself.
 
 ### Take care when deleting
