@@ -49,6 +49,7 @@ This section was put together in December 2026 by comparing the app's code with 
 - Rewrote the user manual to cover all 12 screens.
 
 ### Fixed
+- **"Generating PDF..." message:** it no longer stays on the screen after a PDF is made, printed or shared.
 - **Editing a payment:** closing Session Details in Sales Payments without saving now drops the unfinished payment edit. Before, it stayed open and could appear in another buyer's details.
 - **Deleting a shop keeps its bills.** The shop is hidden and goes to the Recycle Bin. Its purchase bills and loading records stay, and restoring the shop brings it back with them. Shops are now marked `Deleted` in the `status` column instead of being removed, because the database deletes a shop's bills together with its row. No database change is needed.
 - **An advance typed in Receive Payment is counted once.** It is divided over the buyer's pending invoices, oldest first. Editing that invoice in Sales, or printing it, no longer counts the advance a second time.

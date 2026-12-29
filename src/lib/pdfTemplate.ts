@@ -1,6 +1,7 @@
 import jsPDF from "jspdf"
 import autoTable from "jspdf-autotable"
 import { toast } from "sonner"
+import { showLoading } from "./loadingMessage"
 import { formatDate, getItemUnit, toLocalDateString } from "./utils"
 import { drawPdfHeader } from "./pdfLogo"
 import { openPdfToPrint } from "./printPdf"
@@ -156,7 +157,7 @@ export const generateProfessionalPDF = async (
   data: PDFDocumentData, 
   action: 'download' | 'print' | 'blob'
 ): Promise<Blob | undefined> => {
-  const toastId = toast.loading("Generating PDF...")
+  const hideLoading = showLoading("Generating PDF...")
   try {
     const doc = new jsPDF()
     let y = 42
@@ -502,7 +503,7 @@ export const generateProfessionalPDF = async (
 
     y = summaryY + summaryHeight
 
-    toast.dismiss(toastId)
+    hideLoading()
     if (action === 'download') {
       doc.save(data.filename)
     } else if (action === 'print') {
@@ -512,7 +513,7 @@ export const generateProfessionalPDF = async (
     }
   } catch (error) {
     console.error("Failed to generate PDF:", error)
-    toast.dismiss(toastId)
+    hideLoading()
     toast.error("Error generating document")
   }
 }
@@ -531,7 +532,7 @@ export const generateTablePDF = async (
   data: PDFTableDocumentData, 
   action: 'download' | 'print'
 ): Promise<void> => {
-  const toastId = toast.loading("Generating PDF...")
+  const hideLoading = showLoading("Generating PDF...")
   try {
     const doc = new jsPDF({ orientation: data.orientation || 'portrait' })
     
@@ -590,7 +591,7 @@ export const generateTablePDF = async (
       margin: { left: 15, right: 15 }
     })
 
-    toast.dismiss(toastId)
+    hideLoading()
     if (action === 'download') {
       doc.save(data.filename)
     } else if (action === 'print') {
@@ -598,7 +599,7 @@ export const generateTablePDF = async (
     }
   } catch (error) {
     console.error("Failed to generate Table PDF:", error)
-    toast.dismiss(toastId)
+    hideLoading()
     toast.error("Error generating document")
   }
 }

@@ -1,6 +1,7 @@
 import { businessAddress, getBusiness, isSivaDurga } from '@/lib/business'
 import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
+import { showLoading } from "./loadingMessage"
 import { totalReceivedOnBills } from "@/lib/buyerLedger"
 import { formatDate, formatFilenameDate, getItemUnit } from "./utils"
 
@@ -169,7 +170,7 @@ export const generateSalesCombinedPDF = async (
   lang: 'en' | 'te' = 'en',
   preloadedBills?: SalesBillBreakdown[]
 ): Promise<Blob | undefined> => {
-  const toastId = toast.loading("Generating PDF...")
+  const hideLoading = showLoading("Generating PDF...")
   try {
     let bills = preloadedBills
     if (!bills) {
@@ -317,11 +318,11 @@ export const generateSalesCombinedPDF = async (
       }
     }
 
-    toast.dismiss(toastId)
+    hideLoading()
     return await generateProfessionalPDF(documentData, action)
   } catch (error) {
     console.error("Failed to generate Sales PDF:", error)
-    toast.dismiss(toastId)
+    hideLoading()
     toast.error("Error generating document")
   }
 }
@@ -332,7 +333,7 @@ export const generateSalesQuantityOnlyPDF = async (
   lang: 'en' | 'te' = 'en',
   preloadedBills?: SalesBillBreakdown[]
 ): Promise<Blob | undefined> => {
-  const toastId = toast.loading(
+  const hideLoading = showLoading(
     lang === 'te' ? "క్వాంటిటీ స్టేట్‌మెంట్ PDF తయారవుతోంది..." : "Generating Quantity-Only PDF..."
   )
   try {
@@ -369,11 +370,11 @@ export const generateSalesQuantityOnlyPDF = async (
       })
     }
 
-    toast.dismiss(toastId)
+    hideLoading()
     return await generateQuantityOnlyPDF(documentData, action)
   } catch (error) {
     console.error("Failed to generate Quantity-Only Sales PDF:", error)
-    toast.dismiss(toastId)
+    hideLoading()
     toast.error(lang === 'te' ? "PDF తయారీలో లోపం" : "Error generating Quantity-Only PDF")
   }
 }
@@ -397,14 +398,14 @@ export const shareSalesWhatsApp = async (
   preloadedBills?: SalesBillBreakdown[],
   format: SalesBillFormat = 'detailed'
 ) => {
-  const toastId = toast.loading(
+  const hideLoading = showLoading(
     lang === 'te' ? "షేర్ చేయడానికి PDF తయారవుతోంది..." : "Preparing PDF for sharing..."
   )
   try {
     const pdfBlob = await generateSalesBillPDF(session, 'blob', lang, preloadedBills, format)
     
     if (!pdfBlob) {
-      toast.dismiss(toastId)
+      hideLoading()
       toast.error(lang === 'te' ? "PDF తయారు చేయడంలో విఫలమైంది" : "Failed to generate PDF")
       return
     }
@@ -419,7 +420,7 @@ export const shareSalesWhatsApp = async (
 
     const file = new File([pdfBlob], filename, { type: "application/pdf" })
 
-    toast.dismiss(toastId)
+    hideLoading()
 
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
@@ -444,7 +445,7 @@ export const shareSalesWhatsApp = async (
     }
   } catch (error) {
     console.error("Failed to share Sales PDF via WhatsApp:", error)
-    toast.dismiss(toastId)
+    hideLoading()
     toast.error(lang === 'te' ? "PDF షేర్ చేయడంలో లోపం" : "Error sharing PDF")
   }
 }
