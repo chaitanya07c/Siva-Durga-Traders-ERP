@@ -5,7 +5,7 @@
 This section was put together in December 2026 by comparing the app's code with the 1.0.0 notes and guides. Exact dates are not given, and some items listed as "Not covered in the 1.0.0 notes" may already have been in 1.0.0. The app's Settings screen still shows v1.0.0.
 
 ### Added
-- **Phone screens:** on phones, each row of a list is shown as a card with all its details and buttons, the quantity boxes are wide enough to read, and the search bar opens from a search button. The computer view is the same as before.
+- **Phone screens:** on phones, each row of a list is shown as a card with all its details and buttons, the quantity and payment edit boxes are wide enough to read, and the search bar opens from a search button. The computer view is the same as before.
 - **Installable app:** the site can be installed on phones and computers and opens from its own icon in its own window. It shows a clear message when there is no internet. Records are never kept on the device for offline use.
 - **Many businesses in one app:** each business signs in with its name and password and sees only its own records. Its name, phone and address appear on its screens and PDFs, beside the same bottle logo. Existing databases need `many_businesses.sql` once, and the Edge Functions `business-sign-in` and `business-admin`. See `INSTALLATION.md`.
 - **Admin page:** add, edit and pause businesses, give new passwords, and view (not change) the records of any business. The earlier owner login became the admin login.
@@ -47,6 +47,7 @@ This section was put together in December 2026 by comparing the app's code with 
 - Rewrote the user manual to cover all 12 screens.
 
 ### Fixed
+- **Editing a payment:** closing Session Details in Sales Payments without saving now drops the unfinished payment edit. Before, it stayed open and could appear in another buyer's details.
 - **Deleting a shop keeps its bills.** The shop is hidden and goes to the Recycle Bin. Its purchase bills and loading records stay, and restoring the shop brings it back with them. Shops are now marked `Deleted` in the `status` column instead of being removed, because the database deletes a shop's bills together with its row. No database change is needed.
 - **An advance typed in Receive Payment is counted once.** It is divided over the buyer's pending invoices, oldest first. Editing that invoice in Sales, or printing it, no longer counts the advance a second time.
 - **A payment equal to the advance** already on the buyer's invoices is now counted.

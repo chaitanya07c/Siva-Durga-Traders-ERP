@@ -111,24 +111,24 @@ export function CompletedLoadingDetails({ loading, lang, onClose }: Props) {
                 <table className="w-full text-sm text-left">
                   <thead className="bg-muted text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-2">{t("name", lang)}</th>
-                      <th className="px-3 py-2 text-right">{t("quantity", lang)}</th>
-                      <th className="px-3 py-2 text-right">{t("rate", lang)}</th>
-                      <th className="px-3 py-2 text-right">{t("amount", lang)}</th>
+                      <th className="px-1.5 sm:px-3 py-2">{t("name", lang)}</th>
+                      <th className="px-1.5 sm:px-3 py-2 text-right">{t("quantity", lang)}</th>
+                      <th className="px-1.5 sm:px-3 py-2 text-right">{t("rate", lang)}</th>
+                      <th className="px-1.5 sm:px-3 py-2 text-right">{t("amount", lang)}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {bill.purchase_items.map(item => (
                       <tr key={item.id} className="border-t">
-                        <td className="px-3 py-2">{(te && item.materials?.name_te) || item.item_name || item.materials?.name || "-"}</td>
-                        <td className="px-3 py-2 text-right">{item.quantity} {item.unit}</td>
-                        <td className="px-3 py-2 text-right">{rupees(item.rate)}</td>
-                        <td className="px-3 py-2 text-right">{rupees(item.total)}</td>
+                        <td className="px-1.5 sm:px-3 py-2">{(te && item.materials?.name_te) || item.item_name || item.materials?.name || "-"}</td>
+                        <td className="px-1.5 sm:px-3 py-2 text-right">{item.quantity} {item.unit}</td>
+                        <td className="px-1.5 sm:px-3 py-2 text-right">{rupees(item.rate)}</td>
+                        <td className="px-1.5 sm:px-3 py-2 text-right">{rupees(item.total)}</td>
                       </tr>
                     ))}
                     <tr className="border-t font-bold">
-                      <td className="px-3 py-2" colSpan={3}>{t("grandTotal", lang)}</td>
-                      <td className="px-3 py-2 text-right">{rupees(bill.grand_total)}</td>
+                      <td className="px-1.5 sm:px-3 py-2" colSpan={3}>{t("grandTotal", lang)}</td>
+                      <td className="px-1.5 sm:px-3 py-2 text-right">{rupees(bill.grand_total)}</td>
                     </tr>
                   </tbody>
                 </table>

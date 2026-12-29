@@ -207,7 +207,7 @@ export function Settings() {
         </div>
 
         {/* Content Area */}
-        <div className="flex-1 bg-card rounded-xl border shadow-sm min-h-[500px]">
+        <div className="flex-1 min-w-0 bg-card rounded-xl border shadow-sm min-h-[500px]">
           
           {/* GENERAL SETTINGS TAB */}
           {activeTab === "general" && (

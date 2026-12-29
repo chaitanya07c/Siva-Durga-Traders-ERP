@@ -664,6 +664,8 @@ export function SalesPayments() {
     try {
       const bills = await fetchSalesBillBreakdowns(session, lang)
       initBillFormatForSession(session)
+      // Do not carry an unfinished payment edit over from another buyer
+      setEditingPaymentHistoryIdx(null)
       setDetailsModal({ session, bills })
     } catch (err: any) {
       toast.error("Failed to load details")
@@ -1538,7 +1540,7 @@ export function SalesPayments() {
                         <div className="space-y-2 border-t pt-3">
                           <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">{t("paymentHistorySection", lang)}</h4>
                           <div className="border rounded-lg overflow-hidden text-xs bg-background">
-                            <table className="w-full text-left">
+                            <table className="phone-cards w-full text-left">
                               <thead className="bg-slate-100 font-semibold text-slate-600">
                                 <tr>
                                   <th className="p-2 w-12">#</th>
@@ -1551,44 +1553,44 @@ export function SalesPayments() {
                               <tbody>
                                 {detailsModal.session.payment_history.map((h, hIdx) => (
                                   <tr key={hIdx} className="border-t">
-                                    <td className="p-2 text-muted-foreground">{hIdx + 1}</td>
-                                    <td className="p-2">
+                                    <td data-cell="no" className="p-2 text-muted-foreground">{hIdx + 1}</td>
+                                    <td data-cell="title" className="p-2">
                                       {editingPaymentHistoryIdx === hIdx ? (
                                         <input
                                           type="date"
-                                          className="border p-1 rounded text-xs bg-background"
+                                          className="border p-1 max-md:p-2 max-md:w-full rounded text-xs bg-background"
                                           value={editHistDate}
                                           onChange={e => setEditHistDate(e.target.value)}
                                         />
                                       ) : formatDate(h.date)}
                                     </td>
-                                    <td className="p-2 text-right font-bold text-green-600">
+                                    <td data-label="Amount Paid" className="p-2 text-right font-bold text-green-600">
                                       {editingPaymentHistoryIdx === hIdx ? (
                                         <input
                                           type="number"
                                           min="0.01"
                                           step="0.01"
-                                          className="border p-1 rounded text-xs text-right w-24 bg-background"
+                                          className="border p-1 max-md:p-2 max-md:w-full max-md:text-left rounded text-xs text-right w-24 bg-background"
                                           value={editHistAmount || ''}
                                           onChange={e => setEditHistAmount(Number(e.target.value))}
                                         />
                                       ) : `₹${formatInr(h.amount)}`}
                                     </td>
-                                    <td className="p-2 text-right font-medium text-slate-700">₹{formatInr(h.remainingBalance || 0)}</td>
-                                    <td className="p-2 text-right">
+                                    <td data-label="Running Balance" className="p-2 text-right font-medium text-slate-700">₹{formatInr(h.remainingBalance || 0)}</td>
+                                    <td data-cell="actions" className="p-2 text-right">
                                       {editingPaymentHistoryIdx === hIdx ? (
                                         <div className="flex items-center justify-end gap-1">
                                           <button
                                             type="button"
                                             onClick={() => handleSaveEditedPaymentHistory(hIdx)}
-                                            className="px-2 py-0.5 bg-green-600 text-white rounded text-[11px] font-semibold hover:bg-green-700"
+                                            className="px-2 py-0.5 max-md:flex-1 max-md:text-sm bg-green-600 text-white rounded text-[11px] font-semibold hover:bg-green-700"
                                           >
                                             {t("save", lang)}
                                           </button>
                                           <button
                                             type="button"
                                             onClick={() => setEditingPaymentHistoryIdx(null)}
-                                            className="px-2 py-0.5 border rounded text-[11px] hover:bg-muted"
+                                            className="px-2 py-0.5 max-md:flex-1 max-md:text-sm border rounded text-[11px] hover:bg-muted"
                                           >
                                             {t("cancel", lang)}
                                           </button>
@@ -1602,7 +1604,7 @@ export function SalesPayments() {
                                               setEditHistDate(h.date)
                                               setEditHistAmount(Number(h.amount || 0))
                                             }}
-                                            className="text-blue-600 hover:underline font-semibold"
+                                            className="max-md:px-3 max-md:text-sm max-md:rounded-lg max-md:border text-blue-600 hover:underline font-semibold"
                                           >
                                             {t("edit", lang)}
                                           </button>
@@ -1610,7 +1612,7 @@ export function SalesPayments() {
                                             <button
                                               type="button"
                                               onClick={() => handleDeletePaymentHistory(hIdx)}
-                                              className="text-red-600 hover:underline font-semibold"
+                                              className="max-md:px-3 max-md:text-sm max-md:rounded-lg max-md:border text-red-600 hover:underline font-semibold"
                                             >
                                               {t("delete", lang)}
                                             </button>
@@ -1855,7 +1857,7 @@ export function SalesPayments() {
                       <table className="w-full text-left">
                         <thead className="bg-slate-100 font-semibold text-slate-600">
                           <tr>
-                            <th className="p-2">#</th>
+                            <th className="max-sm:hidden p-2">#</th>
                             <th className="p-2">Date</th>
                             <th className="p-2 text-right font-semibold">Amount Paid</th>
                             <th className="p-2 text-right font-semibold">Running Balance</th>
@@ -1864,7 +1866,7 @@ export function SalesPayments() {
                         <tbody>
                           {paymentModal.payment_history.map((h, i) => (
                             <tr key={i} className="border-t">
-                              <td className="p-2 text-muted-foreground">{i + 1}</td>
+                              <td className="max-sm:hidden p-2 text-muted-foreground">{i + 1}</td>
                               <td className="p-2">
                                 {formatDate(h.date)}
                                 {h.remarks === "Advance Payment" && (
@@ -2015,7 +2017,7 @@ export function SalesPayments() {
                   </div>
                   {editInvoiceItems.map((item, idx) => (
                     <div key={idx} className="grid grid-cols-3 gap-2 items-center">
-                      <div className="text-xs font-medium text-slate-800 truncate">{item.name}</div>
+                      <div className="text-xs font-medium text-slate-800 sm:truncate">{item.name}</div>
                       <input 
                         type="number" 
                         className="border p-1 rounded text-xs text-center font-medium bg-background" 
@@ -2060,16 +2062,16 @@ export function SalesPayments() {
 
                 <div className="bg-slate-50 p-3 rounded-lg border space-y-2">
                   {editInvoiceAdditionalExpenses.map((exp, expIdx) => (
-                    <div key={expIdx} className="flex items-center gap-2">
+                    <div key={expIdx} className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                       <input 
                         type="text" 
                         list="edit-expense-suggestions"
                         placeholder="Expense Name (e.g. Van Charges)"
-                        className="flex-1 border p-1.5 rounded text-xs bg-background"
+                        className="basis-full sm:basis-0 sm:flex-1 min-w-0 border p-1.5 rounded text-xs bg-background"
                         value={exp.name}
                         onChange={e => handleEditInvoiceExpenseChange(expIdx, 'name', e.target.value)}
                       />
-                      <div className="w-28 flex items-center gap-1">
+                      <div className="flex-1 sm:flex-none sm:w-28 flex items-center gap-1">
                         <span className="text-xs font-bold text-muted-foreground">₹</span>
                         <input 
                           type="number" 

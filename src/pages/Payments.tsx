@@ -1354,7 +1354,7 @@ export function Payments() {
                             <table className="w-full text-left">
                               <thead className="bg-slate-100 font-semibold text-slate-600">
                                 <tr>
-                                  <th className="p-2">#</th>
+                                  <th className="max-sm:hidden p-2">#</th>
                                   <th className="p-2">Date</th>
                                   <th className="p-2 text-right font-semibold">Amount Paid</th>
                                   <th className="p-2 text-right font-semibold">Running Balance</th>
@@ -1363,7 +1363,7 @@ export function Payments() {
                               <tbody>
                                 {sessionHistory.map((h: any, i: number) => (
                                   <tr key={i} className="border-t">
-                                    <td className="p-2 text-muted-foreground">{i + 1}</td>
+                                    <td className="max-sm:hidden p-2 text-muted-foreground">{i + 1}</td>
                                     <td className="p-2">{formatDate(h.date)}</td>
                                     <td className="p-2 text-right font-bold text-green-600">₹{formatInr(h.amount)}</td>
                                     <td className="p-2 text-right font-medium text-slate-700">₹{formatInr(h.remainingBalance || 0)}</td>
@@ -1525,7 +1525,7 @@ export function Payments() {
                       <table className="w-full text-left">
                         <thead className="bg-slate-100 font-semibold text-slate-600">
                           <tr>
-                            <th className="p-2">#</th>
+                            <th className="max-sm:hidden p-2">#</th>
                             <th className="p-2">Date</th>
                             <th className="p-2 text-right font-semibold">Amount Paid</th>
                             <th className="p-2 text-right font-semibold">Running Balance</th>
@@ -1534,7 +1534,7 @@ export function Payments() {
                         <tbody>
                           {existingHistory.map((h: any, i: number) => (
                             <tr key={i} className="border-t">
-                              <td className="p-2 text-muted-foreground">{i + 1}</td>
+                              <td className="max-sm:hidden p-2 text-muted-foreground">{i + 1}</td>
                               <td className="p-2">{formatDate(h.date)}</td>
                               <td className="p-2 text-right font-bold text-green-600">₹{formatInr(h.amount)}</td>
                               <td className="p-2 text-right font-medium text-slate-700">₹{formatInr(h.remainingBalance || 0)}</td>
