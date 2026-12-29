@@ -33,8 +33,8 @@ This manual is for every business that uses the app. It explains each screen in 
 - **Search one screen:** use the search box inside that screen.
 - **Microphone:** in the top search bar, Shop Details and Purchasing, tap the microphone in the search box and say the name. This works only in some browsers.
 - **Print:** the bill opens in a new tab. If nothing opens, allow pop-ups for this app in your browser. In the installed app, an iPhone shows a share list where you choose **Print**, and an Android phone saves the PDF for you to open and print.
-- **Share via WhatsApp (shop bills, in Purchasing and Purchasing Payments):** a window opens with the shop's saved WhatsApp number. If none is saved, it shows the shop's mobile number. To send to someone else, type their number. Tap **Open WhatsApp chat**. The chat opens with the bill written in the message, and you press Send in WhatsApp. Tick **Save as this shop's WhatsApp number** to keep a new number.
-- **Send as PDF** in the same window: WhatsApp does not let a website choose the person for a file, so you pick the person in WhatsApp yourself. On most phones a share list opens. On other devices the PDF is downloaded for you to attach.
+- **Share via WhatsApp (shop bills, in Purchasing and Purchasing Payments):** a window opens with the shop's saved WhatsApp number. If none is saved, it shows the shop's mobile number. To send to someone else, type their number. Tap **Save PDF and open chat**. The PDF is saved on your device and that person's chat opens. In the chat, tap the attach button, then **Document**, choose the bill (for example, *Durga Bar - Bill 101.pdf*) and press Send. Tick **Save as this shop's WhatsApp number** to keep a new number.
+- **Share PDF from a list** in the same window: the PDF is attached for you, but you pick the person in WhatsApp yourself. On most phones a share list opens. On other devices the PDF is downloaded for you to attach.
 - **Share via WhatsApp (sales invoices for buyers):** on most phones, a share list opens and you choose WhatsApp. If your browser cannot do this, the PDF is downloaded. Attach it in WhatsApp yourself.
 
 ### Take care when deleting

@@ -72,8 +72,6 @@ export type PDFDocumentData = {
     previousBalance?: number
     advanceAmount?: number
     balanceAmount: number
-    /** What is still to be paid on purchase bills, whose totals already have the advance taken off. */
-    amountDue?: number
     partialPaid: number
     status: string
     paymentDate?: string | null

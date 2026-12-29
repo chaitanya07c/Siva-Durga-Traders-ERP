@@ -128,7 +128,7 @@ const isValidFieldValue = (val: unknown): val is string => {
 
 // Header drawing is now imported from pdfTemplate.ts
 
-/** Reads a shop's bills and works out what the PDF and the WhatsApp message show. */
+/** Reads a shop's bills and works out what its PDF shows. */
 export const buildCombinedBill = async (
   session: GroupedSession, 
   lang: 'en' | 'te' = 'en',
@@ -287,7 +287,6 @@ export const buildCombinedBill = async (
         overallAmount: overallBillAmount,
         advanceAmount: totalAdvance,
         balanceAmount: balance,
-        amountDue: session.status === 'Completed' ? 0 : Math.max(0, Number((overallBillAmount - (totalPaid - totalAdvance)).toFixed(2))),
         partialPaid: totalHistoryPaid > 0 ? totalHistoryPaid : legacyPartial,
         status: paymentStatus,
         paymentDate: effectivePaymentDate,
@@ -587,7 +586,6 @@ export const buildCombinedGroupBill = async (
         overallAmount: overallBillAmount,
         advanceAmount: totalAdvance,
         balanceAmount: balanceAmount,
-        amountDue: Math.max(0, Number((overallBillAmount - (totalPaid - totalAdvance)).toFixed(2))),
         partialPaid: partialPaymentsSum,
         status: paymentStatus,
         paymentHistory

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react"
-import { FileText, MessageCircle, X } from "lucide-react"
+import { CheckCircle2, MessageCircle, Share2, X } from "lucide-react"
 import { toast } from "sonner"
 import { generateProfessionalPDF, type PDFDocumentData } from "@/lib/pdfTemplate"
 import { mobileDigits } from "@/lib/phonePeNumber"
-import { billMessage, sharePdf, whatsAppLink } from "@/lib/shareBill"
+import { billFilename, savePdf, sharePdf, whatsAppLink } from "@/lib/shareBill"
 import { supabase } from "@/lib/supabase"
 import type { Shop } from "@/types/database"
 
@@ -19,7 +19,11 @@ type Props = WhatsAppBillRequest & {
   onNumberSaved: (shopId: string, whatsapp: string) => void
 }
 
-/** Sends a shop's bill to its saved WhatsApp number, or to another number typed here. */
+/**
+ * Sends a shop's bill as a PDF to its saved WhatsApp number, or to another number typed here.
+ * No link can put a file in a chosen chat, so the PDF is saved and the chat opened in one tap,
+ * and the person attaches the PDF there.
+ */
 export function WhatsAppBill({ shop, load, lang, onClose, onNumberSaved }: Props) {
   const text = (en: string, te: string) => (lang === "te" ? te : en)
   const saved = mobileDigits(shop?.whatsapp)
@@ -27,24 +31,28 @@ export function WhatsAppBill({ shop, load, lang, onClose, onNumberSaved }: Props
 
   const [number, setNumber] = useState(saved ?? contact ?? "")
   const [remember, setRemember] = useState(false)
-  const [sharing, setSharing] = useState(false)
-  // undefined = still reading
-  const [bill, setBill] = useState<PDFDocumentData | null | undefined>(undefined)
+  const [sentTo, setSentTo] = useState<string | null>(null)
+  // undefined = still being made. It is made beforehand, so one tap can save it and open the chat.
+  const [pdf, setPdf] = useState<{ file: Blob; name: string } | null | undefined>(undefined)
   const firstLoad = useRef(load)
 
   useEffect(() => {
     let open = true
-    firstLoad.current()
-      .then(result => { if (open) setBill(result ?? null) })
+    const makePdf = async () => {
+      const bill = await firstLoad.current()
+      const file = bill && await generateProfessionalPDF(bill, "blob")
+      return file ? { file, name: billFilename(bill) } : null
+    }
+    makePdf()
+      .then(result => { if (open) setPdf(result) })
       .catch(err => {
-        console.error("Reading the bill for WhatsApp failed:", err)
-        if (open) setBill(null)
+        console.error("Making the bill PDF for WhatsApp failed:", err)
+        if (open) setPdf(null)
       })
     return () => { open = false }
   }, [])
 
   const digits = mobileDigits(number)
-  const message = bill ? billMessage(bill, lang) : ""
   const canSave = !!shop && !!digits && digits !== saved
 
   const saveNumber = async () => {
@@ -59,17 +67,17 @@ export function WhatsAppBill({ shop, load, lang, onClose, onNumberSaved }: Props
     toast.success(text("WhatsApp number saved", "వాట్సాప్ నంబర్ సేవ్ అయింది"))
   }
 
-  const sendPdf = async () => {
-    if (!bill) return
-    setSharing(true)
-    try {
-      const pdf = await generateProfessionalPDF(bill, "blob")
-      if (!pdf || await sharePdf(pdf, bill.filename)) return
-      await generateProfessionalPDF(bill, "download")
-      toast.info(text("The PDF was downloaded. Attach it in WhatsApp.", "PDF డౌన్‌లోడ్ అయింది. దాన్ని వాట్సాప్‌లో జత చేయండి."))
-    } finally {
-      setSharing(false)
-    }
+  const openChat = () => {
+    if (!pdf || !digits) return
+    savePdf(pdf.file, pdf.name)
+    setSentTo(digits)
+    if (canSave && remember) void saveNumber()
+  }
+
+  const shareAnotherWay = async () => {
+    if (!pdf || await sharePdf(pdf.file, pdf.name)) return
+    savePdf(pdf.file, pdf.name)
+    toast.info(text("The PDF was downloaded. Attach it in WhatsApp.", "PDF డౌన్‌లోడ్ అయింది. దాన్ని వాట్సాప్‌లో జత చేయండి."))
   }
 
   const note = !number.trim()
@@ -115,44 +123,49 @@ export function WhatsAppBill({ shop, load, lang, onClose, onNumberSaved }: Props
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <div className="text-sm font-semibold">{text("Message", "సందేశం")}</div>
-          <div className="border rounded-lg bg-muted/40 p-3 text-sm whitespace-pre-wrap break-words max-h-48 overflow-y-auto">
-            {bill === undefined
-              ? text("Preparing the bill...", "బిల్లు తయారవుతోంది...")
-              : bill === null
-                ? text("The bill could not be read. Close this window and try again.", "బిల్లు చదవలేకపోయాం. ఈ విండో మూసి మళ్లీ ప్రయత్నించండి.")
-                : message.replace(/\*/g, "")}
+        {pdf === null ? (
+          <p className="border rounded-lg p-3 text-sm text-red-600">
+            {text("The PDF could not be made. Close this window and try again.", "PDF తయారు కాలేదు. ఈ విండో మూసి మళ్లీ ప్రయత్నించండి.")}
+          </p>
+        ) : (
+          <div className="border rounded-lg bg-muted/40 p-3 text-sm space-y-2">
+            {sentTo && (
+              <p className="flex items-center font-semibold text-green-700">
+                <CheckCircle2 className="w-4 h-4 mr-1.5 shrink-0" /> {text("PDF saved, chat opened", "PDF సేవ్ అయింది, చాట్ తెరిచాం")}
+              </p>
+            )}
+            <p>{text("In the WhatsApp chat, tap the attach button (📎 or +), then Document, and choose this file:", "వాట్సాప్ చాట్‌లో అటాచ్ బటన్ (📎 లేదా +) నొక్కి, Document ఎంచుకుని, ఈ ఫైల్‌ను ఎంచుకోండి:")}</p>
+            <p className="font-semibold break-words">{pdf ? pdf.name : text("Preparing the PDF...", "PDF తయారవుతోంది...")}</p>
           </div>
-        </div>
+        )}
 
-        {digits && bill ? (
+        {digits && pdf ? (
           <a
-            href={whatsAppLink(digits, message)}
+            href={whatsAppLink(digits)}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => { if (canSave && remember) void saveNumber() }}
+            onClick={openChat}
             className="w-full flex items-center justify-center py-3 bg-green-600 hover:bg-green-700 text-white rounded-xl font-semibold transition-colors"
           >
-            <MessageCircle className="w-5 h-5 mr-2" /> {text("Open WhatsApp chat", "వాట్సాప్ చాట్ తెరవండి")}
+            <MessageCircle className="w-5 h-5 mr-2 shrink-0" /> {text("Save PDF and open chat", "PDF సేవ్ చేసి చాట్ తెరవండి")}
           </a>
         ) : (
           <button type="button" disabled className="w-full flex items-center justify-center py-3 bg-green-600 text-white rounded-xl font-semibold opacity-50">
-            <MessageCircle className="w-5 h-5 mr-2" /> {text("Open WhatsApp chat", "వాట్సాప్ చాట్ తెరవండి")}
+            <MessageCircle className="w-5 h-5 mr-2 shrink-0" /> {text("Save PDF and open chat", "PDF సేవ్ చేసి చాట్ తెరవండి")}
           </button>
         )}
 
         <div className="border-t pt-3 space-y-1.5">
           <button
             type="button"
-            onClick={sendPdf}
-            disabled={!bill || sharing}
+            onClick={shareAnotherWay}
+            disabled={!pdf}
             className="w-full flex items-center justify-center py-2.5 border rounded-xl font-medium hover:bg-muted disabled:opacity-50 transition-colors"
           >
-            <FileText className="w-5 h-5 mr-2" /> {text("Send as PDF", "PDF గా పంపండి")}
+            <Share2 className="w-5 h-5 mr-2 shrink-0" /> {text("Share PDF from a list", "జాబితా నుండి PDF షేర్ చేయండి")}
           </button>
           <p className="text-xs text-muted-foreground text-center">
-            {text("For a PDF, you choose the person in WhatsApp.", "PDF అయితే, వ్యక్తిని మీరే వాట్సాప్‌లో ఎంచుకోవాలి.")}
+            {text("The PDF is attached for you, but you choose the person in WhatsApp.", "PDF దానంతట అదే జత అవుతుంది, కానీ వ్యక్తిని మీరే వాట్సాప్‌లో ఎంచుకోవాలి.")}
           </p>
         </div>
       </div>
