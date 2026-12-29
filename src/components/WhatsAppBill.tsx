@@ -1,26 +1,19 @@
 import { useEffect, useRef, useState } from "react"
 import { CheckCircle2, MessageCircle, Share2, X } from "lucide-react"
 import { toast } from "sonner"
-import { generateProfessionalPDF, type PDFDocumentData } from "@/lib/pdfTemplate"
+import { generateProfessionalPDF } from "@/lib/pdfTemplate"
 import { mobileDigits } from "@/lib/phonePeNumber"
-import { billFilename, savePdf, sharePdf, whatsAppLink } from "@/lib/shareBill"
+import { billFilename, savePdf, sharePdf, whatsAppLink, type BillToSend } from "@/lib/shareBill"
 import { supabase } from "@/lib/supabase"
-import type { Shop } from "@/types/database"
 
-export type WhatsAppBillRequest = {
-  shop: Shop | undefined
-  /** Reads the bill. Gives nothing when it could not be read. */
-  load: () => Promise<PDFDocumentData | undefined>
-}
-
-type Props = WhatsAppBillRequest & {
+type Props = BillToSend & {
   lang: "en" | "te"
   onClose: () => void
   onNumberSaved: (shopId: string, whatsapp: string) => void
 }
 
 /**
- * Sends a shop's bill as a PDF to its saved WhatsApp number, or to another number typed here.
+ * The window for computers; phones use shareBillOnPhone. Sends a shop's bill as a PDF to its saved WhatsApp number, or to another number typed here.
  * No link can put a file in a chosen chat, so the PDF is saved and the chat opened in one tap,
  * and the person attaches the PDF there.
  */
@@ -72,12 +65,6 @@ export function WhatsAppBill({ shop, load, lang, onClose, onNumberSaved }: Props
     savePdf(pdf.file, pdf.name)
     setSentTo(digits)
     if (canSave && remember) void saveNumber()
-  }
-
-  const shareAnotherWay = async () => {
-    if (!pdf || await sharePdf(pdf.file, pdf.name)) return
-    savePdf(pdf.file, pdf.name)
-    toast.info(text("The PDF was downloaded. Attach it in WhatsApp.", "PDF డౌన్‌లోడ్ అయింది. దాన్ని వాట్సాప్‌లో జత చేయండి."))
   }
 
   const note = !number.trim()
@@ -158,7 +145,7 @@ export function WhatsAppBill({ shop, load, lang, onClose, onNumberSaved }: Props
         <div className="border-t pt-3 space-y-1.5">
           <button
             type="button"
-            onClick={shareAnotherWay}
+            onClick={() => { if (pdf) void sharePdf(pdf.file, pdf.name, lang) }}
             disabled={!pdf}
             className="w-full flex items-center justify-center py-2.5 border rounded-xl font-medium hover:bg-muted disabled:opacity-50 transition-colors"
           >

@@ -6,7 +6,8 @@ import { toast } from "sonner"
 import { useSearchParams, useOutletContext } from "react-router-dom"
 import { generateCombinedPDF, buildCombinedBill, buildCurrentSession } from "@/lib/pdfUtils"
 import { Printer, Download, Share2, Save, StoreIcon, CheckCircle2, Search, Mic } from "lucide-react"
-import { WhatsAppBill, type WhatsAppBillRequest } from "@/components/WhatsAppBill"
+import { WhatsAppBill } from "@/components/WhatsAppBill"
+import { shareBillOnPhone, usesShareList, type BillToSend } from "@/lib/shareBill"
 import { t } from "@/lib/i18n"
 import { getItemUnit, toLocalDateString } from "@/lib/utils"
 import { NOT_DELETED_SHOP } from "@/lib/shops"
@@ -102,7 +103,11 @@ export function Purchasing() {
   const [remarks, setRemarks] = useState("")
   const [showBeerRow, setShowBeerRow] = useState(false)
 
-  const [whatsAppBill, setWhatsAppBill] = useState<WhatsAppBillRequest | null>(null)
+  const [whatsAppBill, setWhatsAppBill] = useState<BillToSend | null>(null)
+  const sendOnWhatsApp = (bill: BillToSend) => {
+    if (usesShareList()) void shareBillOnPhone(bill, lang)
+    else setWhatsAppBill(bill)
+  }
   const [savedBillId, setSavedBillId] = useState<string | null>(null)
   const [currentSessionId, setCurrentSessionId] = useState<string>(crypto.randomUUID())
 
@@ -299,7 +304,7 @@ export function Purchasing() {
 
   const handleWhatsAppAction = () => {
     if (!selectedShopId) return
-    setWhatsAppBill({
+    sendOnWhatsApp({
       shop: shops.find(s => s.id === selectedShopId),
       load: async () => {
         const session = await buildCurrentSession(currentSessionId)

@@ -7,7 +7,8 @@ import { Printer, Download, Share2, CheckCircle2, Eye, Clock, Search, Wallet, Tr
 import { toast } from "sonner"
 import { addToRecycleBin } from "@/lib/recycleBin"
 import { PayWithPhonePe } from "@/components/PayWithPhonePe"
-import { WhatsAppBill, type WhatsAppBillRequest } from "@/components/WhatsAppBill"
+import { WhatsAppBill } from "@/components/WhatsAppBill"
+import { shareBillOnPhone, usesShareList, type BillToSend } from "@/lib/shareBill"
 import { 
   fetchBillBreakdowns, 
   generateCombinedPDF, 
@@ -66,7 +67,11 @@ export function Payments() {
   const [paymentModal, setPaymentModal] = useState<GroupedSession | null>(null)
   const [paymentInputAmount, setPaymentInputAmount] = useState<number>(0)
   const [exportPromptSession, setExportPromptSession] = useState<GroupedSession | null>(null)
-  const [whatsAppBill, setWhatsAppBill] = useState<WhatsAppBillRequest | null>(null)
+  const [whatsAppBill, setWhatsAppBill] = useState<BillToSend | null>(null)
+  const sendOnWhatsApp = (bill: BillToSend) => {
+    if (usesShareList()) void shareBillOnPhone(bill, lang)
+    else setWhatsAppBill(bill)
+  }
   const [groupExportPrompt, setGroupExportPrompt] = useState<{ 
     shopsInGroup: Shop[], 
     targetShop: Shop, 
@@ -1437,9 +1442,9 @@ export function Payments() {
                   const targetShop = shops.find(sh => sh.id === s.shop_id)
                   if ((s as any).isCombinedGroup) {
                     const groupTargetShop = targetShop || (s as any).shopsInGroup[0]
-                    setWhatsAppBill({ shop: groupTargetShop, load: () => buildCombinedGroupBill((s as any).shopsInGroup, lang, groupTargetShop, s.bill_ids, detailsModal.bills, s.date) })
+                    sendOnWhatsApp({ shop: groupTargetShop, load: () => buildCombinedGroupBill((s as any).shopsInGroup, lang, groupTargetShop, s.bill_ids, detailsModal.bills, s.date) })
                   } else {
-                    setWhatsAppBill({ shop: targetShop, load: () => buildCombinedBill(s, lang, detailsModal.bills, targetShop) })
+                    sendOnWhatsApp({ shop: targetShop, load: () => buildCombinedBill(s, lang, detailsModal.bills, targetShop) })
                   }
                 }}
                 className="max-sm:order-last max-sm:col-span-2 px-4 py-2 bg-green-50 text-green-700 hover:bg-green-100 rounded-lg font-medium text-sm flex items-center max-sm:justify-center transition-colors border border-green-200"
@@ -1611,7 +1616,7 @@ export function Payments() {
               </button>
               <button onClick={() => {
                 const shop = shops.find(sh => sh.id === exportPromptSession.shop_id)
-                setWhatsAppBill({ shop, load: () => buildCombinedBill(exportPromptSession, lang, undefined, shop) })
+                sendOnWhatsApp({ shop, load: () => buildCombinedBill(exportPromptSession, lang, undefined, shop) })
               }} className="w-full flex items-center justify-center py-3 bg-green-50 text-green-700 hover:bg-green-100 rounded-xl font-medium transition-colors">
                 <Share2 className="w-5 h-5 mr-2" /> Share via WhatsApp
               </button>
@@ -1651,7 +1656,7 @@ export function Payments() {
                 <Printer className="w-5 h-5 mr-2" /> {lang === 'te' ? "ప్రింట్ బిల్" : "Print Bill"}
               </button>
               <button 
-                onClick={() => setWhatsAppBill({ shop: groupExportPrompt.targetShop, load: () => buildCombinedGroupBill(groupExportPrompt.shopsInGroup, lang, groupExportPrompt.targetShop, groupExportPrompt.billIds, undefined, groupExportPrompt.date) })}
+                onClick={() => sendOnWhatsApp({ shop: groupExportPrompt.targetShop, load: () => buildCombinedGroupBill(groupExportPrompt.shopsInGroup, lang, groupExportPrompt.targetShop, groupExportPrompt.billIds, undefined, groupExportPrompt.date) })}
                 className="w-full flex items-center justify-center py-3 bg-green-50 text-green-700 hover:bg-green-100 rounded-xl font-medium transition-colors"
               >
                 <Share2 className="w-5 h-5 mr-2" /> {lang === 'te' ? "వాట్సాప్ ద్వారా షేర్ చేయండి" : "Share via WhatsApp"}
