@@ -7,7 +7,7 @@ import { useSearchParams, useOutletContext } from "react-router-dom"
 import { generateCombinedPDF, buildCombinedBill, buildCurrentSession } from "@/lib/pdfUtils"
 import { Printer, Download, Share2, Save, StoreIcon, CheckCircle2, Search, Mic } from "lucide-react"
 import { WhatsAppBill } from "@/components/WhatsAppBill"
-import { shareBillOnPhone, usesShareList, type BillToSend } from "@/lib/shareBill"
+import { shareBillOnPhone, sendsInOneTap, type BillToSend } from "@/lib/shareBill"
 import { t } from "@/lib/i18n"
 import { getItemUnit, toLocalDateString } from "@/lib/utils"
 import { NOT_DELETED_SHOP } from "@/lib/shops"
@@ -105,7 +105,7 @@ export function Purchasing() {
 
   const [whatsAppBill, setWhatsAppBill] = useState<BillToSend | null>(null)
   const sendOnWhatsApp = (bill: BillToSend) => {
-    if (usesShareList()) void shareBillOnPhone(bill, lang)
+    if (sendsInOneTap()) void shareBillOnPhone(bill, lang)
     else setWhatsAppBill(bill)
   }
   const [savedBillId, setSavedBillId] = useState<string | null>(null)

@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/lib/auth"
 import { businessName } from "@/lib/business"
 import { BackupCard } from "@/components/BackupCard"
+import { BillAppCard } from "@/components/BillAppCard"
 import { InstallApp } from "@/components/InstallApp"
 import type { Material } from "@/types/database"
 import { toast } from "sonner"
@@ -257,6 +258,8 @@ export function Settings() {
               </div>
 
               <InstallApp lang={lang} />
+
+              <BillAppCard lang={lang} />
 
               {isOwner && <BackupCard lang={lang} />}
 

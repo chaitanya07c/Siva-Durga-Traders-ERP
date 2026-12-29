@@ -14,6 +14,7 @@ This section was put together in December 2026 by comparing the app's code with 
 - **Add a QR code from a photo:** the app reads the UPI ID from a shop's or worker's own payment QR code. Existing databases need `upi_qr.sql` once.
 - **PhonePe number:** an optional number for shops and workers, for when it differs from the contact number, with a copy button when paying. Existing databases need `phonepe_number.sql` once.
 - **WhatsApp bills for shops:** on a phone, Share via WhatsApp opens the phone's share list with the bill's PDF and copies the shop's number to paste in WhatsApp's search. On a computer it saves the PDF and opens the chat for the shop's saved WhatsApp number, or another number typed there.
+- **WhatsApp Bills app for Android:** a small app, downloaded from Settings, that opens the shop's WhatsApp chat with the bill's PDF ready to send. Its code is in `android/whatsapp-bills`. It is off until someone turns it on in Settings on their phone.
 - **Backups:** the database copies all business records every night, and the owner can save a copy with Settings > Data Backup > Download Backup. See `BACKUP_AND_RESTORE.md` and `supabase/backups.sql`.
 - **Login:** people must sign in. The database gives records only to people on its access list.
 - **Top search bar:** finds shops, buyers, workers, purchase bills and sales bills by typing or voice, in English and Telugu, and opens the matching screen.

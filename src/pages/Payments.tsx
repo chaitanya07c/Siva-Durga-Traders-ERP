@@ -8,7 +8,7 @@ import { toast } from "sonner"
 import { addToRecycleBin } from "@/lib/recycleBin"
 import { PayWithPhonePe } from "@/components/PayWithPhonePe"
 import { WhatsAppBill } from "@/components/WhatsAppBill"
-import { shareBillOnPhone, usesShareList, type BillToSend } from "@/lib/shareBill"
+import { shareBillOnPhone, sendsInOneTap, type BillToSend } from "@/lib/shareBill"
 import { 
   fetchBillBreakdowns, 
   generateCombinedPDF, 
@@ -69,7 +69,7 @@ export function Payments() {
   const [exportPromptSession, setExportPromptSession] = useState<GroupedSession | null>(null)
   const [whatsAppBill, setWhatsAppBill] = useState<BillToSend | null>(null)
   const sendOnWhatsApp = (bill: BillToSend) => {
-    if (usesShareList()) void shareBillOnPhone(bill, lang)
+    if (sendsInOneTap()) void shareBillOnPhone(bill, lang)
     else setWhatsAppBill(bill)
   }
   const [groupExportPrompt, setGroupExportPrompt] = useState<{ 
