@@ -211,7 +211,7 @@ export function Settings() {
           
           {/* GENERAL SETTINGS TAB */}
           {activeTab === "general" && (
-            <div className="p-6 space-y-8">
+            <div className="p-4 md:p-6 space-y-8">
               <div>
                 <h2 className="text-lg font-semibold mb-4 border-b pb-2 flex items-center gap-2">
                   <Globe className="w-5 h-5 text-primary" /> {t("appLanguage", lang)}
@@ -280,10 +280,10 @@ export function Settings() {
 
           {/* SALES ITEMS TAB */}
           {activeTab === "items" && (
-            <div className="p-6 space-y-6">
+            <div className="p-4 md:p-6 space-y-6">
               <div className="flex justify-between items-center">
                 <h2 className="text-lg font-semibold">Manage Items & Categories</h2>
-                <button onClick={() => openModal()} className="bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm flex items-center hover:bg-primary/90">
+                <button onClick={() => openModal()} className="bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm flex items-center shrink-0 whitespace-nowrap hover:bg-primary/90">
                   <Plus className="w-4 h-4 mr-2" /> Add Item
                 </button>
               </div>
@@ -297,7 +297,7 @@ export function Settings() {
               />
 
               <div className="border rounded-lg overflow-x-auto">
-                <table className="w-full text-sm text-left">
+                <table className="phone-cards w-full text-sm text-left">
                   <thead className="bg-muted">
                     <tr>
                       <th className="px-4 py-3">{t("category", lang)}</th>
@@ -310,15 +310,15 @@ export function Settings() {
                   <tbody className="divide-y">
                     {filteredMaterials.map(m => (
                       <tr key={m.id} className="hover:bg-muted/30">
-                        <td className="px-4 py-3 font-medium text-muted-foreground">{lang === 'te' && m.category_te ? m.category_te : m.category}</td>
-                        <td className="px-4 py-3 font-semibold">{lang === 'te' && m.name_te ? m.name_te : m.name}</td>
-                        <td className="px-4 py-3 text-center">
+                        <td data-label={t("category", lang)} className="px-4 py-3 font-medium text-muted-foreground">{lang === 'te' && m.category_te ? m.category_te : m.category}</td>
+                        <td data-cell="title" className="px-4 py-3 font-semibold">{lang === 'te' && m.name_te ? m.name_te : m.name}</td>
+                        <td data-label={t("unit", lang)} className="px-4 py-3 text-center">
                           <span className="bg-muted px-2.5 py-1 rounded-full text-xs font-semibold text-foreground border">
                             {m.unit || getDefaultSalesUnit(m.category, m.name)}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right font-semibold">₹{m.default_cost !== undefined && m.default_cost !== null ? Number(m.default_cost).toFixed(2) : "0.00"}</td>
-                        <td className="px-4 py-3 text-right">
+                        <td data-label={lang === 'te' ? "డిఫాల్ట్ ధర (₹)" : "Default Cost (₹)"} className="px-4 py-3 text-right font-semibold">₹{m.default_cost !== undefined && m.default_cost !== null ? Number(m.default_cost).toFixed(2) : "0.00"}</td>
+                        <td data-cell="actions" className="px-4 py-3 text-right">
                           <button onClick={() => openModal(m)} className="text-blue-600 hover:bg-blue-50 p-1.5 rounded mr-1"><Edit2 className="w-4 h-4" /></button>
                           {isOwner && (
                             <button onClick={() => handleDeleteItem(m.id, m.name)} className="text-red-600 hover:bg-red-50 p-1.5 rounded"><Trash2 className="w-4 h-4" /></button>
@@ -337,7 +337,7 @@ export function Settings() {
 
           {/* RECYCLE BIN TAB */}
           {activeTab === "recycle_bin" && (
-            <div className="p-6 space-y-6">
+            <div className="p-4 md:p-6 space-y-6">
               <div className="flex justify-between items-center border-b pb-4">
                 <div>
                   <h2 className="text-lg font-bold flex items-center gap-2">
@@ -371,7 +371,7 @@ export function Settings() {
                 </div>
               ) : (
                 <div className="border rounded-xl overflow-x-auto shadow-sm">
-                  <table className="w-full text-sm text-left">
+                  <table className="phone-cards w-full text-sm text-left">
                     <thead className="bg-muted">
                       <tr>
                         <th className="px-4 py-3 font-semibold">Module</th>
@@ -407,24 +407,24 @@ export function Settings() {
 
                         return (
                           <tr key={item.id} className="hover:bg-muted/20 transition-colors">
-                            <td className="px-4 py-3.5 whitespace-nowrap">
+                            <td data-label="Module" className="px-4 py-3.5 whitespace-nowrap">
                               <span className={`px-2.5 py-1 rounded text-xs font-bold ${badgeColor}`}>
                                 {typeLabel}
                               </span>
                             </td>
-                            <td className="px-4 py-3 font-bold text-foreground">
+                            <td data-cell="title" className="px-4 py-3 font-bold text-foreground">
                               {item.title || item.shop_name || (item.bill_number ? `Bill #${item.bill_number}` : 'Deleted Item')}
                             </td>
-                            <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                            <td data-label={t("deletedDate", lang)} className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
                               {formatDate(item.deleted_at)} {new Date(item.deleted_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                             </td>
-                            <td className="px-4 py-3 text-xs font-semibold text-amber-700 dark:text-amber-400 whitespace-nowrap">
+                            <td data-label={lang === 'te' ? "ఆటో డిలీట్ తేది" : "Auto Delete On"} className="px-4 py-3 text-xs font-semibold text-amber-700 dark:text-amber-400 whitespace-nowrap">
                               {formatDate(autoDeleteDate)}
                             </td>
-                            <td className="px-4 py-3 text-right font-extrabold text-foreground whitespace-nowrap">
+                            <td data-label={lang === 'te' ? "మొత్తం అమౌంట్" : "Amount"} className="px-4 py-3 text-right font-extrabold text-foreground whitespace-nowrap">
                               {Number(item.amount || 0) > 0 ? `₹${formatInr(item.amount)}` : '-'}
                             </td>
-                            <td className="px-4 py-3 text-center whitespace-nowrap">
+                            <td data-cell="actions" className="px-4 py-3 text-center whitespace-nowrap">
                               {isOwner ? (
                                 <div className="flex items-center justify-center gap-2">
                                   <button
@@ -461,8 +461,8 @@ export function Settings() {
 
       {/* Recycle Bin Action Confirmation Modal */}
       {confirmModal && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden p-6 text-center space-y-4">
+        <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden p-4 md:p-6 text-center space-y-4">
             <div className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto ${
               confirmModal.action === 'restore' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'
             }`}>
@@ -515,14 +515,14 @@ export function Settings() {
 
       {/* Item Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="!mt-0 fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-background w-full max-w-md rounded-xl shadow-lg flex flex-col overflow-hidden">
             <div className="p-4 border-b flex justify-between items-center bg-muted/30">
               <h2 className="text-lg font-bold">{editingItem ? "Edit Item" : "Add New Item"}</h2>
               <button onClick={() => setIsModalOpen(false)} className="text-muted-foreground hover:text-foreground">✕</button>
             </div>
             
-            <form onSubmit={handleSaveItem} className="p-6 space-y-4">
+            <form onSubmit={handleSaveItem} className="p-4 md:p-6 space-y-4">
               <div>
                 <label className="block text-sm font-medium mb-1">{t("name", lang)} *</label>
                 <input 

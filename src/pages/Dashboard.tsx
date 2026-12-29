@@ -369,17 +369,17 @@ export function Dashboard() {
       <h1 className="text-2xl font-bold">{t("dashboard", lang)}</h1>
       
       {/* Stat Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 md:gap-4">
         {statCards.map((stat, index) => {
           const Icon = stat.icon
           return (
-            <div key={index} className="bg-card p-6 rounded-xl border shadow-sm flex items-center space-x-4">
-              <div className={`p-3 rounded-lg ${stat.bg} shrink-0`}>
+            <div key={index} className="bg-card p-3 md:p-6 rounded-xl border shadow-sm flex max-md:flex-col max-md:gap-2 md:items-center md:space-x-4 max-md:last:col-span-2">
+              <div className={`p-2 md:p-3 rounded-lg ${stat.bg} shrink-0 max-md:self-start`}>
                 <Icon className={`w-6 h-6 ${stat.color}`} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-muted-foreground truncate">{getTitle(stat.title)}</p>
-                <h3 className="text-xl font-bold truncate mt-1">{stat.value}</h3>
+                <p className="text-xs font-medium text-muted-foreground md:truncate">{getTitle(stat.title)}</p>
+                <h3 className="text-lg md:text-xl font-bold truncate mt-1">{stat.value}</h3>
               </div>
             </div>
           )
@@ -396,7 +396,7 @@ export function Dashboard() {
               {t("paymentHistoryPurchasing", lang)}
             </span>
           </div>
-          <div className="p-6 space-y-4">
+          <div className="p-4 md:p-6 space-y-4">
             <div className="flex justify-between items-center text-sm">
               <span className="text-muted-foreground font-medium">{t("overallPaymentAmount", lang)}</span>
               <span className="font-semibold text-foreground">₹{formatInr(stats.overallPaymentAmount)}</span>
@@ -425,7 +425,7 @@ export function Dashboard() {
               {t("paymentHistorySales", lang)}
             </span>
           </div>
-          <div className="p-6 space-y-4">
+          <div className="p-4 md:p-6 space-y-4">
             <div className="flex justify-between items-center text-sm">
               <span className="text-muted-foreground font-medium">{t("overallSalesAmount", lang)}</span>
               <span className="font-semibold text-foreground">₹{formatInr(stats.overallSalesAmount)}</span>
@@ -459,7 +459,7 @@ export function Dashboard() {
               {isProfit ? (lang === 'te' ? 'లాభం' : 'Profit') : (lang === 'te' ? 'నష్టం' : 'Loss')}
             </span>
           </div>
-          <div className="p-6 space-y-4">
+          <div className="p-4 md:p-6 space-y-4">
             <div className="flex justify-between items-center text-sm">
               <span className="text-muted-foreground font-medium">{lang === 'te' ? "మొత్తం అమ్మకాల మొత్తం" : "Overall Sales Amount"}</span>
               <span className="font-semibold text-green-600">₹{formatInr(stats.overallSalesAmount)}</span>

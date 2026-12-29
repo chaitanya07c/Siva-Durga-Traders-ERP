@@ -84,7 +84,7 @@ export function CompletedLoadingDetails({ loading, lang, onClose }: Props) {
         role="dialog"
         aria-modal="true"
         aria-label={shopName}
-        className="bg-background w-full max-w-lg rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="bg-background w-full max-w-lg rounded-2xl shadow-xl overflow-hidden flex flex-col modal-height"
         onClick={e => e.stopPropagation()}
       >
         <div className="p-5 border-b">

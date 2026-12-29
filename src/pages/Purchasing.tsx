@@ -337,12 +337,12 @@ export function Purchasing() {
         <h1 className="text-2xl font-bold">{t("purchasing", lang)}</h1>
       </div>
 
-      <div className="flex border-b overflow-x-auto">
+      <div className="grid grid-cols-2 sm:flex border-b sm:overflow-x-auto">
         {shopTypes().map((tab) => (
           <button
             key={tab}
             onClick={() => { setActiveTab(tab as any); setSearch(""); }}
-            className={`px-6 py-3 font-medium text-sm whitespace-nowrap transition-colors ${
+            className={`px-2 sm:px-6 py-3 font-medium text-sm sm:whitespace-nowrap transition-colors ${
               activeTab === tab 
                 ? 'border-b-2 border-primary text-primary' 
                 : 'text-muted-foreground hover:text-foreground'
@@ -379,7 +379,7 @@ export function Purchasing() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Bill Details */}
-        <div className="bg-card p-6 rounded-xl border shadow-sm lg:col-span-2 space-y-4">
+        <div className="bg-card p-4 md:p-6 rounded-xl border shadow-sm lg:col-span-2 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium mb-1">Select Shop *</label>
@@ -408,7 +408,7 @@ export function Purchasing() {
           </div>
 
           <div className="overflow-x-auto mt-6">
-              <table className="w-full text-sm text-left">
+              <table className="phone-cards w-full text-sm text-left">
                 <thead className="bg-muted text-muted-foreground">
                   <tr>
                     <th className="px-4 py-3">{t("name", lang)}</th>
@@ -429,7 +429,7 @@ export function Purchasing() {
                       const originalIndex = items.findIndex(i => i.name === item.name)
                       return (
                         <tr key={item.name} className="hover:bg-muted/30">
-                          <td className="px-4 py-3.5 font-bold text-slate-800">
+                          <td data-cell="title" className="px-4 py-3.5 font-bold text-slate-800">
                             <div className="flex items-center gap-2">
                               <span>{getItemName(item.name, lang)}</span>
                               {activeTab === 'Iron' && item.name === 'Beer' && !savedBillId && (
@@ -448,7 +448,7 @@ export function Purchasing() {
                               )}
                             </div>
                           </td>
-                          <td className="px-3 py-2">
+                          <td data-wide data-label={t("quantity", lang)} className="px-3 py-2">
                             <div className="flex items-center gap-1.5">
                               <input 
                                 type="number" 
@@ -463,7 +463,7 @@ export function Purchasing() {
                               </span>
                             </div>
                           </td>
-                          <td className="px-3 py-2">
+                          <td data-label={t("rate", lang)} className="px-3 py-2">
                             <input 
                               type="number" 
                               className={`w-full border p-2 rounded text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400/60 ${
@@ -478,7 +478,7 @@ export function Purchasing() {
                               title={savedBillId ? '' : 'Rate is editable — changes save automatically to Shop Details on bill save'}
                             />
                           </td>
-                          <td className="px-3 py-2 text-right font-medium">₹{formatInr(item.total)}</td>
+                          <td data-cell="side" className="px-3 py-2 text-right font-medium">₹{formatInr(item.total)}</td>
                         </tr>
                       )
                     })}

@@ -678,27 +678,27 @@ export function Reports() {
         <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
           {/* Date Pickers */}
           <div className="flex items-center gap-2 bg-muted/40 p-1.5 px-3 rounded-xl border w-full sm:w-auto">
-            <Calendar className="w-4 h-4 text-primary shrink-0" />
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full text-xs font-medium">
-              <div className="flex items-center gap-1">
-                <span className="text-muted-foreground whitespace-nowrap">{lang === 'te' ? "ప్రారంభం:" : "From:"}</span>
+            <Calendar className="w-4 h-4 text-primary shrink-0 max-sm:hidden" />
+            <div className="flex max-sm:flex-col sm:items-center gap-2 w-full text-xs font-medium">
+              <div className="flex items-center gap-1 min-w-0">
+                <span className="text-muted-foreground whitespace-nowrap max-sm:w-16 max-sm:shrink-0">{lang === 'te' ? "ప్రారంభం:" : "From:"}</span>
                 <input
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="bg-background border rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/50 cursor-pointer"
+                  className="bg-background border rounded-lg px-2 sm:px-2.5 py-1 max-sm:w-full max-sm:min-w-0 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/50 cursor-pointer"
                 />
               </div>
 
               <span className="text-muted-foreground hidden sm:inline">–</span>
 
-              <div className="flex items-center gap-1">
-                <span className="text-muted-foreground whitespace-nowrap">{lang === 'te' ? "ముగింపు:" : "To:"}</span>
+              <div className="flex items-center gap-1 min-w-0">
+                <span className="text-muted-foreground whitespace-nowrap max-sm:w-16 max-sm:shrink-0">{lang === 'te' ? "ముగింపు:" : "To:"}</span>
                 <input
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="bg-background border rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/50 cursor-pointer"
+                  className="bg-background border rounded-lg px-2 sm:px-2.5 py-1 max-sm:w-full max-sm:min-w-0 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/50 cursor-pointer"
                 />
               </div>
             </div>
@@ -772,7 +772,7 @@ export function Reports() {
                 {t("paymentHistoryPurchasing", lang)}
               </span>
             </div>
-            <div className="p-6 space-y-4">
+            <div className="p-4 md:p-6 space-y-4">
               <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground font-medium">{t("overallPaymentAmount", lang)}</span>
                 <span className="font-semibold text-foreground">₹{formatInr(stats.purchasingOverallPayment)}</span>
@@ -801,7 +801,7 @@ export function Reports() {
                 {t("paymentHistorySales", lang)}
               </span>
             </div>
-            <div className="p-6 space-y-4">
+            <div className="p-4 md:p-6 space-y-4">
               <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground font-medium">{t("overallSalesAmount", lang)}</span>
                 <span className="font-semibold text-foreground">₹{formatInr(stats.salesOverallSalesAmount)}</span>
@@ -835,7 +835,7 @@ export function Reports() {
                 {isProfit ? (lang === 'te' ? 'లాభం' : 'Profit') : (lang === 'te' ? 'నష్టం' : 'Loss')}
               </span>
             </div>
-            <div className="p-6 space-y-4">
+            <div className="p-4 md:p-6 space-y-4">
               <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground font-medium">{lang === 'te' ? "మొత్తం అమ్మకాల మొత్తం" : "Overall Sales Amount"}</span>
                 <span className="font-semibold text-green-600">₹{formatInr(stats.periodSalesPayments)}</span>
@@ -885,7 +885,7 @@ export function Reports() {
                 {t("paymentHistoryPurchasing", lang)}
               </span>
             </div>
-            <div className="p-6 space-y-4">
+            <div className="p-4 md:p-6 space-y-4">
               <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground font-medium">{t("overallPaymentAmount", lang)}</span>
                 <span className="font-semibold text-foreground">₹{formatInr(overallStats.purchasingOverallPayment)}</span>
@@ -914,7 +914,7 @@ export function Reports() {
                 {t("paymentHistorySales", lang)}
               </span>
             </div>
-            <div className="p-6 space-y-4">
+            <div className="p-4 md:p-6 space-y-4">
               <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground font-medium">{t("overallSalesAmount", lang)}</span>
                 <span className="font-semibold text-foreground">₹{formatInr(overallStats.salesOverallSalesAmount)}</span>
@@ -948,7 +948,7 @@ export function Reports() {
                 {isOverallProfit ? (lang === 'te' ? 'లాభం' : 'Profit') : (lang === 'te' ? 'నష్టం' : 'Loss')}
               </span>
             </div>
-            <div className="p-6 space-y-4">
+            <div className="p-4 md:p-6 space-y-4">
               <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground font-medium">{lang === 'te' ? "మొత్తం అమ్మకాల మొత్తం" : "Overall Sales Amount"}</span>
                 <span className="font-semibold text-green-600">₹{formatInr(overallStats.overallSalesPayments)}</span>

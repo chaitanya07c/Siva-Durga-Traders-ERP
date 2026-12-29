@@ -52,7 +52,7 @@ export function Layout() {
   )
 
   return (
-    <div className="flex flex-col h-screen">
+    <div className="flex flex-col app-height">
     {stopViewing && (
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-amber-200 text-amber-950 px-4 py-1.5 text-sm" role="status">
         <span><b>{business}</b>: {lang === "te" ? "చూడడం మాత్రమే" : "view only"}</span>

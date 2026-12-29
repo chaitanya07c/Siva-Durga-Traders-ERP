@@ -495,27 +495,27 @@ export function Stock() {
         <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
           {/* Date Selector */}
           <div className="flex items-center gap-2 bg-muted/40 p-1.5 px-3 rounded-xl border w-full sm:w-auto">
-            <Calendar className="w-4 h-4 text-primary shrink-0" />
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full text-xs font-medium">
-              <div className="flex items-center gap-1">
-                <span className="text-muted-foreground whitespace-nowrap">{lang === 'te' ? "ప్రారంభం:" : "From:"}</span>
+            <Calendar className="w-4 h-4 text-primary shrink-0 max-sm:hidden" />
+            <div className="flex max-sm:flex-col sm:items-center gap-2 w-full text-xs font-medium">
+              <div className="flex items-center gap-1 min-w-0">
+                <span className="text-muted-foreground whitespace-nowrap max-sm:w-16 max-sm:shrink-0">{lang === 'te' ? "ప్రారంభం:" : "From:"}</span>
                 <input
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="bg-background border rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/50 cursor-pointer"
+                  className="bg-background border rounded-lg px-2 sm:px-2.5 py-1 max-sm:w-full max-sm:min-w-0 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/50 cursor-pointer"
                 />
               </div>
 
               <span className="text-muted-foreground hidden sm:inline">–</span>
 
-              <div className="flex items-center gap-1">
-                <span className="text-muted-foreground whitespace-nowrap">{lang === 'te' ? "ముగింపు:" : "To:"}</span>
+              <div className="flex items-center gap-1 min-w-0">
+                <span className="text-muted-foreground whitespace-nowrap max-sm:w-16 max-sm:shrink-0">{lang === 'te' ? "ముగింపు:" : "To:"}</span>
                 <input
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="bg-background border rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/50 cursor-pointer"
+                  className="bg-background border rounded-lg px-2 sm:px-2.5 py-1 max-sm:w-full max-sm:min-w-0 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/50 cursor-pointer"
                 />
               </div>
             </div>
@@ -581,13 +581,13 @@ export function Stock() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
               {purchasingItemNames.map((item) => {
                 const qty = purchasingRangeStock[item] || 0
                 return (
                   <div
                     key={`pur-range-${item}`}
-                    className="bg-card p-5 rounded-2xl border shadow-sm flex flex-col justify-between hover:border-primary/50 transition-colors"
+                    className="bg-card p-3 sm:p-5 rounded-2xl border shadow-sm flex flex-col justify-between hover:border-primary/50 transition-colors"
                   >
                     <div>
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
@@ -597,7 +597,7 @@ export function Stock() {
                         {t("purchasedQuantity", lang)}
                       </p>
                     </div>
-                    <div className="mt-4 flex items-baseline justify-between">
+                    <div className="mt-2 sm:mt-4 flex items-baseline justify-between">
                       <h3 className="text-2xl font-extrabold text-foreground">
                         {formatQuantity(qty)}
                       </h3>
@@ -623,13 +623,13 @@ export function Stock() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
               {purchasingItemNames.map((item) => {
                 const qty = purchasingOverallStock[item] || 0
                 return (
                   <div
                     key={`pur-overall-${item}`}
-                    className="bg-card p-5 rounded-2xl border shadow-sm flex flex-col justify-between hover:border-purple-500/50 transition-colors"
+                    className="bg-card p-3 sm:p-5 rounded-2xl border shadow-sm flex flex-col justify-between hover:border-purple-500/50 transition-colors"
                   >
                     <div>
                       <p className="text-xs font-semibold text-purple-600 dark:text-purple-400 uppercase tracking-wider">
@@ -639,7 +639,7 @@ export function Stock() {
                         {t("purchasedQuantity", lang)}
                       </p>
                     </div>
-                    <div className="mt-4 flex items-baseline justify-between">
+                    <div className="mt-2 sm:mt-4 flex items-baseline justify-between">
                       <h3 className="text-2xl font-extrabold text-foreground">
                         {formatQuantity(qty)}
                       </h3>
@@ -688,13 +688,13 @@ export function Stock() {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+                    <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
                       {group.items.map((item) => {
                         const qty = salesRangeStock[item] || 0
                         return (
                           <div
                             key={`sale-range-${item}`}
-                            className="bg-card p-5 rounded-2xl border shadow-sm flex flex-col justify-between hover:border-primary/50 transition-colors"
+                            className="bg-card p-3 sm:p-5 rounded-2xl border shadow-sm flex flex-col justify-between hover:border-primary/50 transition-colors"
                           >
                             <div>
                               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
@@ -704,7 +704,7 @@ export function Stock() {
                                 {t("soldQuantity", lang)}
                               </p>
                             </div>
-                            <div className="mt-4 flex items-baseline justify-between">
+                            <div className="mt-2 sm:mt-4 flex items-baseline justify-between">
                               <h3 className="text-2xl font-extrabold text-foreground">
                                 {formatQuantity(qty)}
                               </h3>
@@ -754,13 +754,13 @@ export function Stock() {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+                    <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
                       {group.items.map((item) => {
                         const qty = salesOverallStock[item] || 0
                         return (
                           <div
                             key={`sale-overall-${item}`}
-                            className="bg-card p-5 rounded-2xl border shadow-sm flex flex-col justify-between hover:border-purple-500/50 transition-colors"
+                            className="bg-card p-3 sm:p-5 rounded-2xl border shadow-sm flex flex-col justify-between hover:border-purple-500/50 transition-colors"
                           >
                             <div>
                               <p className="text-xs font-semibold text-purple-600 dark:text-purple-400 uppercase tracking-wider">
@@ -770,7 +770,7 @@ export function Stock() {
                                 {t("soldQuantity", lang)}
                               </p>
                             </div>
-                            <div className="mt-4 flex items-baseline justify-between">
+                            <div className="mt-2 sm:mt-4 flex items-baseline justify-between">
                               <h3 className="text-2xl font-extrabold text-foreground">
                                 {formatQuantity(qty)}
                               </h3>

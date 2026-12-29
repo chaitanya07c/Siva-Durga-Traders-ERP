@@ -648,7 +648,7 @@ export function Sales() {
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {/* Sales Form */}
-        <div className="bg-card p-6 rounded-xl border shadow-sm md:col-span-3 space-y-4 min-h-[500px]">
+        <div className="bg-card p-4 md:p-6 rounded-xl border shadow-sm md:col-span-3 space-y-4 min-h-[500px]">
           {editingSaleId && (
             <div className="bg-blue-50 border border-blue-200 text-blue-800 p-3 rounded-lg flex justify-between items-center mb-2">
               <div className="text-xs font-semibold flex items-center gap-2">
@@ -769,8 +769,8 @@ export function Sales() {
                 </button>
               )}
             </div>
-            <div className="overflow-x-auto min-h-[150px]">
-              <table className="w-full text-sm text-left">
+            <div className="overflow-x-auto md:min-h-[150px]">
+              <table className="phone-cards w-full text-sm text-left">
                 <thead className="bg-muted/30">
                   <tr>
                     <th className="px-4 py-2">Item Name</th>
@@ -783,8 +783,8 @@ export function Sales() {
                 <tbody className="divide-y">
                   {selectedItems.map((item, index) => (
                     <tr key={index} className="hover:bg-muted/10">
-                      <td className="px-4 py-3 font-medium">{item.name}</td>
-                      <td className="px-4 py-2">
+                      <td data-cell="title" className="px-4 py-3 font-medium">{item.name}</td>
+                      <td data-wide data-label="Quantity" className="px-4 py-2">
                         <div className="flex items-center gap-1.5">
                           <input type="number" className="w-full border p-1.5 rounded text-sm" value={item.quantity || ""} onChange={e => updateItem(index, 'quantity', Number(e.target.value))} disabled={!!savedSaleId} placeholder="0" />
                           <span className="text-xs font-semibold text-muted-foreground bg-muted px-2 py-1 rounded shrink-0 border">
@@ -792,12 +792,12 @@ export function Sales() {
                           </span>
                         </div>
                       </td>
-                      <td className="px-4 py-2">
+                      <td data-label="Rate (₹)" className="px-4 py-2">
                         <input type="number" className="w-full border p-1.5 rounded text-sm" value={item.rate || ""} onChange={e => updateItem(index, 'rate', Number(e.target.value))} disabled={!!savedSaleId} placeholder="0.00" />
                       </td>
-                      <td className="px-4 py-2 text-right font-medium text-primary">₹{formatInr(item.total)}</td>
+                      <td data-cell="side" className="px-4 py-2 text-right font-medium text-primary">₹{formatInr(item.total)}</td>
                       {!savedSaleId && (
-                        <td className="px-4 py-2 text-right">
+                        <td data-cell="remove" className="px-4 py-2 text-right">
                           <button onClick={() => removeItem(index)} className="text-red-500 hover:text-red-700 p-1"><Trash2 className="w-4 h-4" /></button>
                         </td>
                       )}
@@ -831,7 +831,7 @@ export function Sales() {
               {!savedSaleId && (
                 <button 
                   onClick={handleAddExpense} 
-                  className="bg-primary text-primary-foreground px-3 py-1.5 rounded-md text-sm flex items-center font-medium hover:bg-primary/90 transition-colors shadow-sm"
+                  className="bg-primary text-primary-foreground px-3 py-1.5 rounded-md text-sm flex items-center shrink-0 whitespace-nowrap font-medium hover:bg-primary/90 transition-colors shadow-sm"
                 >
                   <Plus className="w-4 h-4 mr-1" /> {t("addExpense", lang)}
                 </button>
@@ -849,8 +849,8 @@ export function Sales() {
               </datalist>
 
               {additionalExpenses.map((exp) => (
-                <div key={exp.id} className="flex items-center gap-3 bg-background p-2.5 rounded-lg border shadow-sm">
-                  <div className="flex-1">
+                <div key={exp.id} className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 bg-background p-2.5 rounded-lg border shadow-sm">
+                  <div className="basis-full sm:basis-0 sm:flex-1">
                     <input 
                       type="text" 
                       list="expense-suggestions"
@@ -861,7 +861,7 @@ export function Sales() {
                       disabled={!!savedSaleId}
                     />
                   </div>
-                  <div className="w-44 flex items-center gap-1.5">
+                  <div className="flex-1 sm:flex-none sm:w-44 flex items-center gap-1.5">
                     <span className="text-sm font-bold text-muted-foreground">₹</span>
                     <input 
                       type="number" 
@@ -994,7 +994,7 @@ export function Sales() {
 
         {/* Action Sidebar */}
         <div className="space-y-6">
-          <div className="bg-card p-6 rounded-xl border shadow-sm flex flex-col gap-3">
+          <div className="bg-card p-4 md:p-6 rounded-xl border shadow-sm flex flex-col gap-3">
             {!savedSaleId ? (
               <button onClick={handleSaveSale} disabled={loading} className="w-full bg-primary text-primary-foreground py-3 rounded-lg font-medium flex justify-center items-center hover:bg-primary/90 disabled:opacity-50 transition-colors shadow-sm">
                 <Save className="w-5 h-5 mr-2" /> {loading ? "Saving..." : (editingSaleId ? (lang === 'te' ? "ఇన్వాయిస్ అప్‌డేట్ చేయి" : "Update Invoice") : t("saveInvoice", lang))}
@@ -1026,7 +1026,7 @@ export function Sales() {
             )}
           </div>
           
-          <div className="bg-card p-6 rounded-xl border shadow-sm">
+          <div className="bg-card p-4 md:p-6 rounded-xl border shadow-sm">
             <h2 className="font-semibold mb-4 flex items-center border-b pb-2">
               <List className="w-4 h-4 mr-2" /> {t("recentSales", lang)}
             </h2>
@@ -1068,8 +1068,8 @@ export function Sales() {
 
       {/* Item Selector Modal */}
       {isItemModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-lg rounded-lg shadow-lg flex flex-col max-h-[90vh]">
+        <div className="!mt-0 fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-lg rounded-lg shadow-lg flex flex-col modal-height">
             <div className="p-4 border-b flex justify-between items-center bg-muted/30">
               <h2 className="text-lg font-bold">Select Sales Item</h2>
               <button onClick={() => {setIsItemModalOpen(false); setItemSearch("");}} className="text-muted-foreground hover:text-foreground"><X className="w-5 h-5"/></button>
@@ -1119,8 +1119,8 @@ export function Sales() {
 
       {/* Buyer CRUD Modal */}
       {isBuyerModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-xl rounded-lg shadow-lg flex flex-col max-h-[90vh]">
+        <div className="!mt-0 fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-xl rounded-lg shadow-lg flex flex-col modal-height">
             <div className="p-4 border-b flex justify-between items-center bg-muted/30">
               <h2 className="text-lg font-bold">Manage Buyers</h2>
               <button onClick={() => { setIsBuyerModalOpen(false); setEditingBuyer(null); setBuyerFormName(""); setBuyerFormNameTe(""); setBuyerFormMobile(""); }} className="text-muted-foreground hover:text-foreground"><X className="w-5 h-5"/></button>

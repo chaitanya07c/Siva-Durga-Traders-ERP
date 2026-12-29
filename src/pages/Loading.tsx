@@ -214,11 +214,11 @@ export function Loading() {
         <h1 className="text-2xl font-bold">Loading</h1>
       </div>
 
-      <div className="flex justify-between items-center border-b pb-4">
+      <div className="flex flex-wrap justify-between items-center gap-3 border-b pb-4">
         <div className="flex gap-2">
           <button
             onClick={() => setActiveTab('Pending')}
-            className={`px-5 py-2.5 rounded-lg font-medium text-sm flex items-center transition-colors ${
+            className={`px-3 md:px-5 py-2.5 rounded-lg font-medium text-sm flex items-center transition-colors ${
               activeTab === 'Pending' 
                 ? 'bg-orange-100 text-orange-700' 
                 : 'text-muted-foreground hover:bg-muted'
@@ -228,7 +228,7 @@ export function Loading() {
           </button>
           <button
             onClick={() => setActiveTab('Completed')}
-            className={`px-5 py-2.5 rounded-lg font-medium text-sm flex items-center transition-colors ${
+            className={`px-3 md:px-5 py-2.5 rounded-lg font-medium text-sm flex items-center transition-colors ${
               activeTab === 'Completed' 
                 ? 'bg-green-100 text-green-700' 
                 : 'text-muted-foreground hover:bg-muted'
@@ -301,7 +301,7 @@ export function Loading() {
 
           <div className="bg-card border rounded-lg overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm text-left">
+              <table className="phone-cards w-full text-sm text-left">
                 <thead className="bg-muted text-muted-foreground">
                   <tr>
                     <th className="px-4 py-3 w-16">S.No.</th>
@@ -322,19 +322,19 @@ export function Loading() {
                     <tr><td colSpan={9} className="text-center py-8 text-muted-foreground">No completed loadings found matching filters.</td></tr>
                   ) : filteredLoadings.map((row, index) => (
                     <tr key={row.id} className="border-b last:border-0 hover:bg-muted/50">
-                      <td className="px-4 py-3 text-muted-foreground">{index + 1}</td>
-                      <td className="px-4 py-3">{new Date(row.completed_at).toLocaleString('en-IN')}</td>
-                      <td className="px-4 py-3">{formatDate(row.loading_date)}</td>
-                      <td className="px-4 py-3 font-medium">{lang === 'te' && (row as any).shops?.name_te ? (row as any).shops.name_te : row.shop_name}</td>
-                      <td className="px-4 py-3">{row.shop_type}</td>
-                      <td className="px-4 py-3">{row.purchase_bill_number ? `#${row.purchase_bill_number}` : '-'}</td>
-                      <td className="px-4 py-3 font-semibold text-green-600">
+                      <td data-cell="no" className="px-4 py-3 text-muted-foreground">{index + 1}</td>
+                      <td data-label={lang === 'te' ? "పూర్తయిన సమయం" : "Completed On"} className="px-4 py-3">{new Date(row.completed_at).toLocaleString('en-IN')}</td>
+                      <td data-label={t("loadingDate", lang)} className="px-4 py-3">{formatDate(row.loading_date)}</td>
+                      <td data-cell="title" className="px-4 py-3 font-medium">{lang === 'te' && (row as any).shops?.name_te ? (row as any).shops.name_te : row.shop_name}</td>
+                      <td data-label={t("type", lang)} className="px-4 py-3">{row.shop_type}</td>
+                      <td data-label={t("billNo", lang)} className="px-4 py-3">{row.purchase_bill_number ? `#${row.purchase_bill_number}` : '-'}</td>
+                      <td data-label={t("amount", lang)} className="px-4 py-3 font-semibold text-green-600">
                         ₹{row.purchase_amount.toLocaleString('en-IN')}
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label={t("status", lang)} className="px-4 py-3">
                         <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-semibold">{t("completed", lang)}</span>
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td data-cell="actions" className="px-4 py-3 text-right">
                         <button
                           onClick={() => setViewLoading(row)}
                           className="text-blue-600 hover:bg-blue-50 p-1.5 rounded-md"
@@ -366,7 +366,7 @@ export function Loading() {
               <p className="text-sm text-center text-muted-foreground">{lang === 'te' && completeModal.name_te ? completeModal.name_te : completeModal.name}</p>
             </div>
             
-            <div className="p-6 space-y-4">
+            <div className="p-4 md:p-6 space-y-4">
               <div className="space-y-2">
                 <label className="block font-medium text-sm text-slate-700">{t("amount", lang)} (₹)</label>
                 <input 

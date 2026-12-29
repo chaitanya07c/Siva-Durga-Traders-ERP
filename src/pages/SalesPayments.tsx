@@ -1090,7 +1090,7 @@ export function SalesPayments() {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-card p-6 rounded-xl border shadow-sm flex items-center space-x-4">
+        <div className="bg-card p-4 md:p-6 rounded-xl border shadow-sm flex items-center space-x-4">
           <div className="p-3 rounded-lg bg-orange-100 dark:bg-orange-950">
             <Clock className="w-6 h-6 text-orange-500" />
           </div>
@@ -1104,7 +1104,7 @@ export function SalesPayments() {
           </div>
         </div>
 
-        <div className="bg-card p-6 rounded-xl border shadow-sm flex items-center space-x-4">
+        <div className="bg-card p-4 md:p-6 rounded-xl border shadow-sm flex items-center space-x-4">
           <div className="p-3 rounded-lg bg-green-100 dark:bg-green-950">
             <CheckCircle2 className="w-6 h-6 text-green-500" />
           </div>
@@ -1118,7 +1118,7 @@ export function SalesPayments() {
           </div>
         </div>
 
-        <div className="bg-card p-6 rounded-xl border shadow-sm flex items-center space-x-4">
+        <div className="bg-card p-4 md:p-6 rounded-xl border shadow-sm flex items-center space-x-4">
           <div className="p-3 rounded-lg bg-purple-100 dark:bg-purple-950">
             <Wallet className="w-6 h-6 text-purple-600" />
           </div>
@@ -1133,37 +1133,37 @@ export function SalesPayments() {
         </div>
       </div>
 
-      <div className="flex justify-between items-center border-b pb-4">
-        <div className="flex gap-2">
+      <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 border-b pb-4">
+        <div className="grid grid-cols-3 md:flex gap-2">
           <button
             onClick={() => setActiveTab('Pending')}
-            className={`px-5 py-2.5 rounded-lg font-medium text-sm flex items-center transition-colors ${
+            className={`px-1 md:px-5 py-2.5 rounded-lg font-medium text-xs md:text-sm flex max-md:flex-col max-md:gap-1 items-center transition-colors ${
               activeTab === 'Pending' 
                 ? 'bg-orange-100 text-orange-700' 
                 : 'text-muted-foreground hover:bg-muted'
             }`}
           >
-            <Clock className="w-4 h-4 mr-2" /> {t("pendingPayments", lang)}
+            <Clock className="w-4 h-4 md:mr-2" /> {t("pendingPayments", lang)}
           </button>
           <button
             onClick={() => setActiveTab('Completed')}
-            className={`px-5 py-2.5 rounded-lg font-medium text-sm flex items-center transition-colors ${
+            className={`px-1 md:px-5 py-2.5 rounded-lg font-medium text-xs md:text-sm flex max-md:flex-col max-md:gap-1 items-center transition-colors ${
               activeTab === 'Completed' 
                 ? 'bg-green-100 text-green-700' 
                 : 'text-muted-foreground hover:bg-muted'
             }`}
           >
-            <CheckCircle2 className="w-4 h-4 mr-2" /> {t("completedPayments", lang)}
+            <CheckCircle2 className="w-4 h-4 md:mr-2" /> {t("completedPayments", lang)}
           </button>
           <button
             onClick={() => setActiveTab('Advance')}
-            className={`px-5 py-2.5 rounded-lg font-medium text-sm flex items-center transition-colors ${
+            className={`px-1 md:px-5 py-2.5 rounded-lg font-medium text-xs md:text-sm flex max-md:flex-col max-md:gap-1 items-center transition-colors ${
               activeTab === 'Advance' 
                 ? 'bg-purple-100 text-purple-700' 
                 : 'text-muted-foreground hover:bg-muted'
             }`}
           >
-            <Wallet className="w-4 h-4 mr-2" /> {t("advancePayments", lang)}
+            <Wallet className="w-4 h-4 md:mr-2" /> {t("advancePayments", lang)}
           </button>
         </div>
 
@@ -1172,7 +1172,7 @@ export function SalesPayments() {
           <input 
             type="text" 
             placeholder={t("searchBuyer", lang)} 
-            className="pl-9 pr-4 py-2 border rounded-lg text-sm w-64"
+            className="pl-9 pr-4 py-2 border rounded-lg text-sm w-full md:w-64"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
           />
@@ -1186,8 +1186,8 @@ export function SalesPayments() {
             <div className="p-4 border-b flex justify-between items-center bg-purple-50/50">
               <h2 className="font-bold text-base text-purple-900">{t("availableAdvance", lang)}</h2>
             </div>
-            <div className="overflow-x-auto p-4">
-              <table className="w-full text-sm text-left">
+            <div className="overflow-x-auto md:p-4">
+              <table className="phone-cards w-full text-sm text-left">
                 <thead className="bg-muted">
                   <tr>
                     <th className="px-4 py-3 font-semibold">S.No.</th>
@@ -1204,10 +1204,10 @@ export function SalesPayments() {
                       .filter(b => b.buyer_name.toLowerCase().includes(searchQuery.toLowerCase()))
                       .map((item, idx) => (
                         <tr key={item.buyer_name} className="border-b hover:bg-muted/10">
-                          <td className="px-4 py-3 text-muted-foreground">{idx + 1}</td>
-                          <td className="px-4 py-3 font-semibold text-primary">{item.buyer_name}</td>
-                          <td className="px-4 py-3 text-right font-bold text-purple-700">₹{formatInr(item.availableAdvance)}</td>
-                          <td className="px-4 py-3">{item.latestReceivedDate ? formatDate(item.latestReceivedDate) : "-"}</td>
+                          <td data-cell="no" className="px-4 py-3 text-muted-foreground">{idx + 1}</td>
+                          <td data-cell="title" className="px-4 py-3 font-semibold text-primary">{item.buyer_name}</td>
+                          <td data-label={t("advanceAmount", lang)} className="px-4 py-3 text-right font-bold text-purple-700">₹{formatInr(item.availableAdvance)}</td>
+                          <td data-label={t("advanceReceivedDate", lang)} className="px-4 py-3">{item.latestReceivedDate ? formatDate(item.latestReceivedDate) : "-"}</td>
                         </tr>
                       ))
                   )}
@@ -1221,8 +1221,8 @@ export function SalesPayments() {
             <div className="p-4 border-b bg-muted/20">
               <h2 className="font-bold text-base">{t("advanceHistory", lang)}</h2>
             </div>
-            <div className="overflow-x-auto p-4">
-              <table className="w-full text-sm text-left">
+            <div className="overflow-x-auto md:p-4">
+              <table className="phone-cards w-full text-sm text-left">
                 <thead className="bg-muted">
                   <tr>
                     <th className="px-4 py-3 font-semibold">S.No.</th>
@@ -1242,9 +1242,9 @@ export function SalesPayments() {
                       .filter(tx => tx.buyer_name.toLowerCase().includes(searchQuery.toLowerCase()))
                       .map((tx, idx) => (
                         <tr key={tx.id} className="border-b hover:bg-muted/10">
-                          <td className="px-4 py-3 text-muted-foreground">{idx + 1}</td>
-                          <td className="px-4 py-3 font-semibold">{tx.buyer_name}</td>
-                          <td className="px-4 py-3">
+                          <td data-cell="no" className="px-4 py-3 text-muted-foreground">{idx + 1}</td>
+                          <td data-cell="title" className="px-4 py-3 font-semibold">{tx.buyer_name}</td>
+                          <td data-label={t("type", lang)} className="px-4 py-3">
                             <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                               tx.transaction_type === "received" ? "bg-purple-100 text-purple-700" :
                               tx.transaction_type === "applied" ? "bg-blue-100 text-blue-700" :
@@ -1253,13 +1253,13 @@ export function SalesPayments() {
                               {tx.transaction_type}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-right font-bold">₹{formatInr(tx.amount)}</td>
-                          <td className="px-4 py-3">{formatDate(tx.transaction_date)}</td>
-                          <td className="px-4 py-3 text-xs text-muted-foreground">
+                          <td data-label={t("amount", lang)} className="px-4 py-3 text-right font-bold">₹{formatInr(tx.amount)}</td>
+                          <td data-label={t("date", lang)} className="px-4 py-3">{formatDate(tx.transaction_date)}</td>
+                          <td data-label={t("remarks", lang)} className="px-4 py-3 text-xs text-muted-foreground">
                             {tx.transaction_type !== "received" && tx.invoice_number ? `#${tx.invoice_number} • ` : ""}
                             {tx.remarks || "-"}
                           </td>
-                          <td className="px-4 py-3 text-right">
+                          <td data-cell="actions" className="px-4 py-3 text-right">
                             {isOwner && (
                               <button
                                 type="button"
@@ -1279,9 +1279,9 @@ export function SalesPayments() {
           </div>
         </div>
       ) : (
-      <div className="bg-card border rounded-xl shadow-sm overflow-hidden min-h-[500px]">
-        <div className="overflow-x-auto p-4">
-          <table className="w-full text-sm text-left">
+      <div className="bg-card border rounded-xl shadow-sm overflow-hidden md:min-h-[500px]">
+        <div className="overflow-x-auto md:p-4">
+          <table className="phone-cards w-full text-sm text-left">
             <thead className="bg-muted">
               <tr>
                 <th className="px-4 py-3 font-semibold w-16">S.No.</th>
@@ -1306,18 +1306,18 @@ export function SalesPayments() {
                   const totalDue = Number((obVal + currentRem).toFixed(2))
                   return (
                   <tr key={session.id} className="border-b hover:bg-muted/10 transition-colors">
-                    <td className="px-4 py-4 text-muted-foreground">{index + 1}</td>
-                    <td className="px-4 py-4 font-semibold text-primary">{session.buyer_name}</td>
-                    <td className="px-4 py-4 text-center">
+                    <td data-cell="no" className="px-4 py-4 text-muted-foreground">{index + 1}</td>
+                    <td data-cell="title" className="px-4 py-4 font-semibold text-primary">{session.buyer_name}</td>
+                    <td data-label={t("invoiceCount", lang)} className="px-4 py-4 text-center">
                       <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold">{session.billsCount}</span>
                     </td>
-                    <td className="px-4 py-4">{formatDate(session.date)}</td>
-                    <td className="px-4 py-4 text-right font-semibold text-amber-700">
+                    <td data-label={t("latestDate", lang)} className="px-4 py-4">{formatDate(session.date)}</td>
+                    <td data-label={t("oldBalance", lang)} className="px-4 py-4 text-right font-semibold text-amber-700">
                       ₹{formatInr(obVal)}
                     </td>
-                    <td className="px-4 py-4 text-right font-bold text-[15px]">₹{formatInr(session.overallTotal)}</td>
-                    <td className="px-4 py-4 text-right font-bold text-red-600">₹{formatInr(activeTab === 'Pending' ? totalDue : 0)}</td>
-                    <td className="px-4 py-4 text-center">
+                    <td data-label={t("overallAmount", lang)} className="px-4 py-4 text-right font-bold text-[15px]">₹{formatInr(session.overallTotal)}</td>
+                    <td data-label={t("totalDue", lang)} className="px-4 py-4 text-right font-bold text-red-600">₹{formatInr(activeTab === 'Pending' ? totalDue : 0)}</td>
+                    <td data-label={t("status", lang)} className="px-4 py-4 text-center">
                       {session.status === 'Completed' ? (
                         <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-semibold">Completed</span>
                       ) : session.status === 'Partial Payment' ? (
@@ -1326,7 +1326,7 @@ export function SalesPayments() {
                         <span className="bg-amber-100 text-amber-700 px-3 py-1 rounded-full text-xs font-semibold">Pending</span>
                       )}
                     </td>
-                    <td className="px-4 py-4">
+                    <td data-cell="actions" className="px-4 py-4">
                       <div className="flex items-center justify-end gap-2">
                         {session.status !== 'Completed' && session.billsCount >= 2 && (
                           <button 
@@ -1372,8 +1372,8 @@ export function SalesPayments() {
 
       {/* Details Modal */}
       {detailsModal && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-xl flex flex-col">
+        <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-2xl modal-height overflow-y-auto rounded-2xl shadow-xl flex flex-col">
             <div className="p-5 border-b flex justify-between items-center sticky top-0 bg-background z-10">
               <div>
                 <h2 className="text-xl font-bold">Session Details</h2>
@@ -1389,11 +1389,11 @@ export function SalesPayments() {
               </div>
             </div>
             
-            <div className="p-6 space-y-6 bg-slate-50 flex-1">
+            <div className="p-4 md:p-6 space-y-6 bg-slate-50 flex-1">
               <div className="space-y-4">
                 {detailsModal.bills.map((bill, index) => (
                   <div key={index} className="bg-card border rounded-lg overflow-hidden shadow-sm">
-                    <div className="bg-slate-100 px-4 py-2 border-b flex justify-between items-center font-semibold">
+                    <div className="bg-slate-100 px-4 py-2 border-b flex flex-wrap sm:flex-nowrap justify-between items-center gap-x-2 gap-y-1 font-semibold">
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span>Invoice {index + 1} {bill.invoiceNumber ? `(#${bill.invoiceNumber})` : ''} {bill.vehicleNumber ? `• Vehicle: ${bill.vehicleNumber}` : ''} • Date: {formatDate(bill.date || detailsModal.session.date)}</span>
@@ -1427,21 +1427,21 @@ export function SalesPayments() {
                         <table className="w-full text-sm">
                           <thead className="text-muted-foreground border-b text-left">
                             <tr>
-                              <th className="pb-2 w-12">S.No.</th>
+                              <th className="max-sm:hidden pb-2 w-12">S.No.</th>
                               <th className="pb-2">Item</th>
-                              <th className="pb-2 text-center">Qty</th>
-                              <th className="pb-2 text-right">Rate</th>
-                              <th className="pb-2 text-right">Total</th>
+                              <th className="pb-2 pl-2 text-center">Qty</th>
+                              <th className="pb-2 pl-2 text-right">Rate</th>
+                              <th className="pb-2 pl-2 text-right">Total</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
                             {bill.items.filter(i => i.quantity > 0).map((item, i) => (
                               <tr key={i}>
-                                <td className="py-2 text-muted-foreground">{i + 1}</td>
+                                <td className="max-sm:hidden py-2 text-muted-foreground">{i + 1}</td>
                                 <td className="py-2">{item.name}</td>
-                                <td className="py-2 text-center">{formatQuantity(item.name, item.quantity, (item as any).unit)}</td>
-                                <td className="py-2 text-right">₹{item.rate}</td>
-                                <td className="py-2 text-right font-medium">₹{formatInr(item.total)}</td>
+                                <td className="py-2 pl-2 text-center">{formatQuantity(item.name, item.quantity, (item as any).unit)}</td>
+                                <td className="py-2 pl-2 text-right">₹{item.rate}</td>
+                                <td className="py-2 pl-2 text-right font-medium">₹{formatInr(item.total)}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -1680,8 +1680,8 @@ export function SalesPayments() {
         else if (totalPaid > 0) statusText = 'Partial Payment'
 
         return (
-          <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-            <div className="bg-background w-full max-w-lg rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+          <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+            <div className="bg-background w-full max-w-lg rounded-2xl shadow-xl overflow-hidden modal-height flex flex-col">
               <div className="p-5 border-b bg-slate-50 flex justify-between items-center sticky top-0 bg-background z-10">
                 <div>
                   <h2 className="text-xl font-bold">{t("paymentSummary", lang)}</h2>
@@ -1694,7 +1694,7 @@ export function SalesPayments() {
                 <button onClick={() => setPaymentModal(null)} className="text-slate-400 hover:text-slate-600 text-lg font-medium">✕</button>
               </div>
               
-              <div className="p-6 space-y-5 overflow-y-auto flex-1">
+              <div className="p-4 md:p-6 space-y-5 overflow-y-auto flex-1">
                 {/* Real-time breakdown metrics */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border text-center">
                   <div>
@@ -1911,8 +1911,8 @@ export function SalesPayments() {
 
       {/* Post-Completion Export Prompt */}
       {exportPromptSession && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col items-center p-6 text-center max-h-[90vh] overflow-y-auto">
+        <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col items-center p-4 md:p-6 text-center modal-height overflow-y-auto">
             <div className="w-14 h-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-3">
               <CheckCircle2 className="w-7 h-7" />
             </div>
@@ -1950,8 +1950,8 @@ export function SalesPayments() {
 
       {/* Edit Invoice Modal */}
       {editingInvoice && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-lg rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-lg rounded-2xl shadow-xl overflow-hidden flex flex-col modal-height">
             <div className="p-5 border-b bg-slate-50 flex justify-between items-center sticky top-0 bg-background z-10">
               <div>
                 <h2 className="text-xl font-bold">Edit Invoice</h2>
@@ -1960,7 +1960,7 @@ export function SalesPayments() {
               <button onClick={() => setEditingInvoice(null)} className="text-slate-400 hover:text-slate-600 text-lg font-medium">✕</button>
             </div>
 
-            <div className="p-6 overflow-y-auto space-y-4 flex-1">
+            <div className="p-4 md:p-6 overflow-y-auto space-y-4 flex-1">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">Date</label>
@@ -2182,8 +2182,8 @@ export function SalesPayments() {
 
       {/* Sales Combined Export Prompt Modal */}
       {salesGroupExportPrompt && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col items-center p-6 text-center max-h-[90vh] overflow-y-auto">
+        <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col items-center p-4 md:p-6 text-center modal-height overflow-y-auto">
             <div className="w-14 h-14 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center mb-3">
               <Printer className="w-7 h-7" />
             </div>
@@ -2235,8 +2235,8 @@ export function SalesPayments() {
 
       {/* Share Bill Modal (opened from View Details) */}
       {shareBillContext && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col items-center p-6 text-center max-h-[90vh] overflow-y-auto">
+        <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col items-center p-4 md:p-6 text-center modal-height overflow-y-auto">
             <div className="w-14 h-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-3">
               <Share2 className="w-7 h-7" />
             </div>
@@ -2291,8 +2291,8 @@ export function SalesPayments() {
 
       {/* Delete Sales Bill Confirmation Modal */}
       {deletingSalesBill && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden p-6 space-y-4">
+        <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden p-4 md:p-6 space-y-4">
             <div className="flex items-center gap-3 text-red-600">
               <div className="p-3 bg-red-100 rounded-full">
                 <Trash2 className="w-6 h-6" />
@@ -2341,8 +2341,8 @@ export function SalesPayments() {
       )}
       {/* Record Standalone Advance Modal */}
       {recordAdvanceModalOpen && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden p-6 space-y-4">
+        <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden p-4 md:p-6 space-y-4">
             <div className="flex justify-between items-center border-b pb-3">
               <h3 className="text-lg font-bold">{t("recordAdvance", lang)}</h3>
               <button onClick={() => setRecordAdvanceModalOpen(false)} className="text-muted-foreground hover:text-foreground">✕</button>
@@ -2405,8 +2405,8 @@ export function SalesPayments() {
 
       {/* Old Balance Modal */}
       {oldBalanceModalOpen && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-lg rounded-2xl shadow-xl overflow-hidden p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-lg rounded-2xl shadow-xl overflow-hidden p-4 md:p-6 space-y-4 modal-height overflow-y-auto">
             <div className="flex justify-between items-center border-b pb-3">
               <h3 className="text-lg font-bold">{editingOldBalance ? t("editOldBalance", lang) : t("addOldBalance", lang)}</h3>
               <button onClick={() => setOldBalanceModalOpen(false)} className="text-muted-foreground hover:text-foreground">✕</button>
@@ -2538,14 +2538,14 @@ export function SalesPayments() {
 
       {/* Buyer-Wise Payment Summary Modal */}
       {buyerSummaryOpen && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-4xl rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-4xl rounded-2xl shadow-xl overflow-hidden flex flex-col modal-height">
             <div className="p-5 border-b flex justify-between items-center">
               <h3 className="text-lg font-bold">{t("buyerSummary", lang)}</h3>
               <button onClick={() => setBuyerSummaryOpen(false)} className="text-muted-foreground hover:text-foreground">✕</button>
             </div>
             <div className="p-4 overflow-auto flex-1">
-              <table className="w-full text-xs text-left">
+              <table className="phone-cards w-full text-xs text-left">
                 <thead className="bg-muted">
                   <tr>
                     <th className="px-3 py-2">{t("addBuyer", lang).replace("New ", "")}</th>
@@ -2573,15 +2573,15 @@ export function SalesPayments() {
                     if (ob === 0 && currentRem === 0 && availAdv === 0 && advReceived === 0) return null
                     return (
                       <tr key={b.name} className="border-b">
-                        <td className="px-3 py-2 font-semibold">{lang === 'te' && b.name_te ? b.name_te : b.name}</td>
-                        <td className="px-3 py-2 text-right text-amber-700 font-semibold">₹{formatInr(ob)}</td>
-                        <td className="px-3 py-2 text-right">₹{formatInr(currentRem)}</td>
-                        <td className="px-3 py-2 text-right font-bold">₹{formatInr(totalOut)}</td>
-                        <td className="px-3 py-2 text-right text-purple-600">₹{formatInr(advReceived)}</td>
-                        <td className="px-3 py-2 text-right text-blue-600">₹{formatInr(advApplied)}</td>
-                        <td className="px-3 py-2 text-right text-purple-700 font-semibold">₹{formatInr(availAdv)}</td>
-                        <td className="px-3 py-2 text-right text-green-600">₹{formatInr(paymentsRec)}</td>
-                        <td className="px-3 py-2 text-right text-red-600 font-bold">₹{formatInr(totalOut)}</td>
+                        <td data-cell="title" className="px-3 py-2 font-semibold">{lang === 'te' && b.name_te ? b.name_te : b.name}</td>
+                        <td data-label={t("oldBalance", lang)} className="px-3 py-2 text-right text-amber-700 font-semibold">₹{formatInr(ob)}</td>
+                        <td data-label={t("currentBills", lang)} className="px-3 py-2 text-right">₹{formatInr(currentRem)}</td>
+                        <td data-label={t("outstandingAmount", lang)} className="px-3 py-2 text-right font-bold">₹{formatInr(totalOut)}</td>
+                        <td data-label={t("advanceReceived", lang)} className="px-3 py-2 text-right text-purple-600">₹{formatInr(advReceived)}</td>
+                        <td data-label={t("advanceApplied", lang)} className="px-3 py-2 text-right text-blue-600">₹{formatInr(advApplied)}</td>
+                        <td data-label={t("availableAdvance", lang)} className="px-3 py-2 text-right text-purple-700 font-semibold">₹{formatInr(availAdv)}</td>
+                        <td data-label={t("amountReceived", lang)} className="px-3 py-2 text-right text-green-600">₹{formatInr(paymentsRec)}</td>
+                        <td data-label={t("totalDue", lang)} className="px-3 py-2 text-right text-red-600 font-bold">₹{formatInr(totalOut)}</td>
                       </tr>
                     )
                   })}

@@ -301,12 +301,12 @@ export function Shops() {
         </button>
       </div>
 
-      <div className="flex border-b overflow-x-auto">
+      <div className="grid grid-cols-2 sm:flex border-b sm:overflow-x-auto">
         {shopTypes().map((tab) => (
           <button
             key={tab}
             onClick={() => setTypeFilter(tab as any)}
-            className={`px-6 py-3 font-medium text-sm whitespace-nowrap transition-colors ${
+            className={`px-2 sm:px-6 py-3 font-medium text-sm sm:whitespace-nowrap transition-colors ${
               typeFilter === tab 
                 ? 'border-b-2 border-primary text-primary' 
                 : 'text-muted-foreground hover:text-foreground'
@@ -343,7 +343,7 @@ export function Shops() {
 
       <div className="bg-card border rounded-lg overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
+          <table className="phone-cards w-full text-sm text-left">
             <thead className="bg-muted text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 w-16">S.No.</th>
@@ -361,12 +361,12 @@ export function Shops() {
               ) : filteredShops.map((shop, index) => {
                 return (
                   <tr key={shop.id} className="border-b last:border-0 hover:bg-muted/50">
-                    <td className="px-4 py-3 text-muted-foreground font-medium">{index + 1}</td>
-                    <td className="px-4 py-3 font-medium">{lang === 'te' && shop.name_te ? shop.name_te : shop.name}</td>
-                    <td className="px-4 py-3">{shop.type}</td>
-                    <td className="px-4 py-3">{shop.mobile || '-'}</td>
-                    <td className="px-4 py-3">{lang === 'te' && shop.landmark_te ? shop.landmark_te : (shop.landmark || '-')}</td>
-                    <td className="px-4 py-3 text-center">
+                    <td data-cell="no" className="px-4 py-3 text-muted-foreground font-medium">{index + 1}</td>
+                    <td data-cell="title" className="px-4 py-3 font-medium">{lang === 'te' && shop.name_te ? shop.name_te : shop.name}</td>
+                    <td data-label={t("type", lang)} className="px-4 py-3">{shop.type}</td>
+                    <td data-label={t("mobile", lang)} className="px-4 py-3">{shop.mobile || '-'}</td>
+                    <td data-label={t("landmark", lang)} className="px-4 py-3">{lang === 'te' && shop.landmark_te ? shop.landmark_te : (shop.landmark || '-')}</td>
+                    <td data-label={lang === 'te' ? "రేపటి లోడింగ్" : "Loading Tmro"} className="px-4 py-3 text-center">
                       <button
                         onClick={async () => {
                           try {
@@ -395,7 +395,7 @@ export function Shops() {
                         )}
                       </button>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td data-cell="actions" className="px-4 py-3 text-right">
                       <button onClick={() => openHistory(shop)} className="text-gray-600 hover:bg-gray-100 p-2 rounded-md mr-1" title="History">
                         <History className="w-4 h-4" />
                       </button>
@@ -417,8 +417,8 @@ export function Shops() {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-background w-full max-w-2xl rounded-lg shadow-lg p-6 max-h-[90vh] overflow-y-auto">
+        <div className="!mt-0 fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-2xl rounded-lg shadow-lg p-4 md:p-6 modal-height overflow-y-auto">
             <div className="flex items-center justify-between mb-4 border-b pb-3">
               <h2 className="text-xl font-bold">{editingShop ? t("editShop", lang) : t("addShop", lang)}</h2>
               <button 
@@ -686,8 +686,8 @@ export function Shops() {
       )}
 
       {isHistoryOpen && editingShop && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-background w-full max-w-2xl rounded-lg shadow-lg p-6 max-h-[90vh] overflow-y-auto">
+        <div className="!mt-0 fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-2xl rounded-lg shadow-lg p-4 md:p-6 modal-height overflow-y-auto">
             <h2 className="text-xl font-bold mb-4">{editingShop.name} - Purchase History</h2>
             {shopHistory.length === 0 ? (
               <p className="text-muted-foreground text-sm">No purchases recorded for this shop.</p>

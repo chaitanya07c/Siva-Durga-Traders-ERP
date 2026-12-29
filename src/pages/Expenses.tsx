@@ -553,7 +553,7 @@ export function Expenses() {
       </div>
 
       {/* Filters Container */}
-      <div className="bg-card p-6 border rounded-xl shadow-sm space-y-4">
+      <div className="bg-card p-4 md:p-6 border rounded-xl shadow-sm space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
           {/* Search */}
           <div className="relative">
@@ -633,7 +633,7 @@ export function Expenses() {
       {/* Expenses Table */}
       <div className="bg-card border rounded-xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left border-collapse">
+          <table className="phone-cards w-full text-sm text-left border-collapse">
             <thead className="bg-muted">
               <tr>
                 <th className="px-4 py-3 w-16 font-semibold">S.No.</th>
@@ -655,19 +655,19 @@ export function Expenses() {
               ) : (
                 filteredExpenses.map((exp, index) => (
                   <tr key={exp.id} className="border-b hover:bg-muted/30 transition-colors">
-                    <td className="px-4 py-3 text-muted-foreground">{index + 1}</td>
-                    <td className="px-4 py-3 whitespace-nowrap">{formatDate(exp.date)}</td>
-                    <td className="px-4 py-3 font-medium text-slate-800 whitespace-nowrap">
+                    <td data-cell="no" className="px-4 py-3 text-muted-foreground">{index + 1}</td>
+                    <td data-label={t("date", lang)} className="px-4 py-3 whitespace-nowrap">{formatDate(exp.date)}</td>
+                    <td data-label="Category" className="px-4 py-3 font-medium text-slate-800 whitespace-nowrap">
                       <span className="bg-slate-100 text-slate-700 px-2 py-1 rounded text-xs font-semibold inline-block">
                         {exp.category}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-medium text-slate-900">{getExpenseDetails(exp)}</td>
-                    <td className="px-4 py-3 text-right font-bold text-[15px] text-red-600 whitespace-nowrap">
+                    <td data-cell="title" className="px-4 py-3 font-medium text-slate-900">{getExpenseDetails(exp)}</td>
+                    <td data-label="Amount" className="px-4 py-3 text-right font-bold text-[15px] text-red-600 whitespace-nowrap">
                       ₹{Number(exp.amount).toLocaleString('en-IN')}
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground text-xs">{exp.remarks || '-'}</td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <td data-label="Remarks" className="px-4 py-3 text-muted-foreground text-xs">{exp.remarks || '-'}</td>
+                    <td data-cell="actions" className="px-4 py-3 text-right whitespace-nowrap">
                       <div className="flex justify-end gap-1.5">
                         <button 
                           onClick={() => handleEditClick(exp)}
@@ -697,15 +697,15 @@ export function Expenses() {
 
       {/* CRUD Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-lg rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+        <div className="!mt-0 fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-lg rounded-2xl shadow-xl overflow-hidden modal-height flex flex-col">
             <div className="p-5 border-b bg-slate-50 flex justify-between items-center shrink-0">
               <h2 className="text-xl font-bold text-slate-800">
                 {editingExpense ? "Edit Expense" : "Add New Expense"}
               </h2>
             </div>
             
-            <form onSubmit={handleSaveExpense} className="p-6 space-y-4 overflow-y-auto flex-1">
+            <form onSubmit={handleSaveExpense} className="p-4 md:p-6 space-y-4 overflow-y-auto flex-1">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-1">Date *</label>

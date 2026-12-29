@@ -57,3 +57,130 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer components {
+  /* dvh leaves out the phone browser's address bar. Older browsers use the first line. */
+  .app-height {
+    height: 100vh;
+    height: 100dvh;
+  }
+  .modal-height {
+    max-height: 90vh;
+    max-height: 90dvh;
+  }
+}
+
+/* Phones only. The width matches Tailwind's md breakpoint. */
+@media screen and (max-width: 767.98px) {
+  /* iPhones zoom the whole page in when a box with smaller letters is tapped. */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /*
+   * A wide table becomes one card for each row, so nothing is hidden off the side.
+   * Each cell says what it is:
+   *   data-label="..."      heading shown above the value
+   *   data-wide             takes more than half of the line
+   *   data-cell="no"        serial number, beside the title
+   *   data-cell="title"     the card's heading
+   *   data-cell="side"      shown at the end of the heading line
+   *   data-cell="remove"    a delete button at the end of the heading line
+   *   data-cell="actions"   row of buttons at the bottom
+   */
+  .phone-cards,
+  .phone-cards tbody {
+    display: block;
+  }
+  .phone-cards thead {
+    display: none;
+  }
+  .phone-cards tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    padding: 0.75rem;
+  }
+  .phone-cards td {
+    display: block;
+    width: 50%;
+    padding: 0.25rem 0.5rem 0.25rem 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .phone-cards td[colspan] {
+    width: 100%;
+    text-align: center;
+  }
+  .phone-cards td:empty {
+    display: none;
+  }
+  .phone-cards td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 400;
+    color: hsl(var(--muted-foreground));
+  }
+  /* More room for a typed quantity, less for the rate after it. */
+  .phone-cards td[data-wide] {
+    width: 62%;
+  }
+  .phone-cards td[data-wide] + td {
+    width: 38%;
+  }
+  .phone-cards td[data-cell="no"] {
+    order: -5;
+    width: auto;
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+  .phone-cards td[data-cell="no"]::after {
+    content: ".";
+  }
+  .phone-cards td[data-cell="title"] {
+    order: -4;
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+  .phone-cards td[data-cell="side"],
+  .phone-cards td[data-cell="remove"] {
+    order: -3;
+    width: auto;
+    padding-right: 0;
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+  .phone-cards td[data-cell="remove"] {
+    order: -2;
+  }
+  /* Starts a new line after the heading line. */
+  .phone-cards tr:has(> [data-cell="title"])::before {
+    content: "";
+    order: -1;
+    width: 100%;
+  }
+  .phone-cards td[data-cell="actions"] {
+    width: 100%;
+    padding: 0.5rem 0 0;
+    text-align: right;
+  }
+  .phone-cards td[data-cell="actions"] > div {
+    flex-wrap: wrap;
+  }
+  .phone-cards td[data-cell="actions"] button {
+    min-width: 2.75rem;
+    min-height: 2.5rem;
+    justify-content: center;
+  }
+  .phone-cards td[data-cell="actions"] button > svg:only-child:not([class*="mr-"]) {
+    margin-inline: auto;
+  }
+}

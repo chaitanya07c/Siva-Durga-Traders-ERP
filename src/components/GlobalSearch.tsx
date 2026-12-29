@@ -101,6 +101,8 @@ export function GlobalSearch({ lang }: { lang: "en" | "te" }) {
   const isLoading = (!directory && !directoryFailed) || !billsReady
   const hasFailed = directoryFailed || (billsReady && bills.failed)
   const showPanel = isOpen && trimmed !== ""
+  // On phones the box is only a search button until it is used.
+  const expanded = isOpen || isListening
 
   const changeQuery = (value: string) => {
     setQuery(value)
@@ -158,8 +160,14 @@ export function GlobalSearch({ lang }: { lang: "en" | "te" }) {
 
   return (
     // On phones the header leaves little room, so the box covers it while in use.
-    <div ref={boxRef} className="flex-1 max-w-2xl relative flex items-center min-w-0 bg-card max-md:focus-within:absolute max-md:focus-within:inset-x-2 max-md:focus-within:z-10">
-      <Search className="w-5 h-5 absolute left-3 text-muted-foreground" />
+    <div
+      ref={boxRef}
+      className={cn(
+        "max-w-2xl flex items-center min-w-0 bg-card md:flex-1 md:relative",
+        expanded ? "max-md:absolute max-md:inset-x-2 max-md:z-10" : "relative max-md:w-11 max-md:shrink-0 max-md:ml-auto"
+      )}
+    >
+      <Search className="w-5 h-5 absolute left-3 text-muted-foreground pointer-events-none" />
       <input
         ref={inputRef}
         type="text"
@@ -174,14 +182,17 @@ export function GlobalSearch({ lang }: { lang: "en" | "te" }) {
         onChange={e => changeQuery(e.target.value)}
         onFocus={() => { setIsOpen(true); refreshDirectory() }}
         onKeyDown={handleKeyDown}
-        className="w-full pl-10 pr-16 py-2 bg-muted/50 border rounded-full focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
+        className={cn(
+          "w-full pl-10 pr-16 py-2 bg-muted/50 border rounded-full focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm",
+          !expanded && "max-md:h-11 max-md:px-0 max-md:text-transparent max-md:placeholder:text-transparent max-md:cursor-pointer"
+        )}
       />
       {query && (
         <button
           type="button"
           onClick={() => { changeQuery(""); inputRef.current?.focus() }}
           aria-label={text("Clear search", "తొలగించు")}
-          className="absolute right-10 p-1.5 rounded-full text-muted-foreground hover:bg-muted"
+          className={cn("absolute right-10 p-1.5 rounded-full text-muted-foreground hover:bg-muted", !expanded && "max-md:hidden")}
         >
           <X className="w-4 h-4" />
         </button>
@@ -190,7 +201,11 @@ export function GlobalSearch({ lang }: { lang: "en" | "te" }) {
         type="button"
         onClick={handleVoiceSearch}
         aria-label={text("Search by voice", "వాయిస్ ద్వారా వెతకండి")}
-        className={`absolute right-3 p-1.5 rounded-full ${isListening ? 'bg-red-100 text-red-600 animate-pulse' : 'text-muted-foreground hover:bg-muted'}`}
+        className={cn(
+          "absolute right-3 p-1.5 rounded-full",
+          isListening ? "bg-red-100 text-red-600 animate-pulse" : "text-muted-foreground hover:bg-muted",
+          !expanded && "max-md:hidden"
+        )}
       >
         <Mic className="w-4 h-4" />
       </button>

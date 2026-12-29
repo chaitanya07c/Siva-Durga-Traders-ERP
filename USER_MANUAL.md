@@ -29,7 +29,7 @@ This manual is for every business that uses the app. It explains each screen in 
 - **Sign out:** use **Sign out** at the bottom of the menu. Always do this on a shared phone or computer.
 - **Menu:** on a computer, the menu is on the left. On a phone, tap the three lines at the top left.
 - **Language:** go to **Settings > General Settings > Application Language** and choose English or తెలుగు. Some buttons and messages stay in English.
-- **Search everything:** use the search bar at the very top of the app. Type or say the name of a shop, buyer or worker, a phone number, a purchase bill number, or a sales invoice, vehicle or driver. Tap a result to open the right screen. You can type a name in English or Telugu. Expenses and stock are not in this search.
+- **Search everything:** use the search bar at the very top of the app. On a phone, tap the round search button at the top right. Type or say the name of a shop, buyer or worker, a phone number, a purchase bill number, or a sales invoice, vehicle or driver. Tap a result to open the right screen. You can type a name in English or Telugu. Expenses and stock are not in this search.
 - **Search one screen:** use the search box inside that screen.
 - **Microphone:** in the top search bar, Shop Details and Purchasing, tap the microphone in the search box and say the name. This works only in some browsers.
 - **Print:** the bill opens in a new tab. If nothing opens, allow pop-ups for this app in your browser. In the installed app, an iPhone shows a share list where you choose **Print**, and an Android phone saves the PDF for you to open and print.

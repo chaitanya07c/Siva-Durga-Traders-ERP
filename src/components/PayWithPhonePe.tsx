@@ -80,7 +80,7 @@ export function PayWithPhonePe({ lang, payeeName, upiId, upiQr, mobile, amount, 
   const copyButton = "w-full flex items-center justify-center rounded-xl py-3 text-sm font-semibold"
   const mobileButton = onPhone && mobileNumber && amount > 0 && (
     <button type="button" onClick={() => copy(mobileNumber)} className={`${copyButton} border hover:bg-muted`}>
-      <Copy className="w-4 h-4 mr-2" />
+      <Copy className="w-4 h-4 mr-2 shrink-0" />
       {text(`Copy mobile number ${mobileNumber}`, `మొబైల్ నంబర్ ${mobileNumber} కాపీ చేయండి`)}
     </button>
   )
@@ -169,7 +169,7 @@ export function PayWithPhonePe({ lang, payeeName, upiId, upiQr, mobile, amount, 
             <div className="space-y-2">
               <p className="text-sm">{text(`Amount to pay: ${amountLabel}`, `చెల్లించే మొత్తం: ${amountLabel}`)}</p>
               <button type="button" onClick={() => copy(savedId)} className={`${copyButton} text-white bg-[#5f259f] hover:bg-[#4f1f85]`}>
-                <Copy className="w-4 h-4 mr-2" />
+                <Copy className="w-4 h-4 mr-2 shrink-0" />
                 {text("Copy UPI ID for PhonePe", "PhonePe కోసం UPI ID కాపీ చేయండి")}
               </button>
               {mobileButton}

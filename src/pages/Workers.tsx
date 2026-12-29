@@ -444,7 +444,7 @@ export function Workers() {
         </div>
         <button 
           onClick={() => openAddModal(genderTag)} 
-          className="bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center transition-colors shadow-sm"
+          className="bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center shrink-0 whitespace-nowrap transition-colors shadow-sm"
         >
           <Plus className="w-3.5 h-3.5 mr-1" />
           {lang === 'te' ? `+ ${genderTag === 'Gents' ? 'జెండ్స్' : 'లేడీస్'} జోడించు` : `+ Add ${genderTag}`}
@@ -452,7 +452,7 @@ export function Workers() {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-sm text-left border-collapse">
+        <table className="phone-cards w-full text-sm text-left border-collapse">
           <thead className="bg-muted/70">
             <tr>
               <th className="px-4 py-3 w-14 font-semibold">S.No.</th>
@@ -478,31 +478,31 @@ export function Workers() {
             ) : (
               list.map((emp, index) => (
                 <tr key={emp.id} className="hover:bg-muted/30 transition-colors">
-                  <td className="px-4 py-3.5 text-muted-foreground font-medium">{index + 1}</td>
-                  <td className="px-4 py-3.5 font-bold text-foreground">
+                  <td data-cell="no" className="px-4 py-3.5 text-muted-foreground font-medium">{index + 1}</td>
+                  <td data-cell="title" className="px-4 py-3.5 font-bold text-foreground">
                     {lang === 'te' && emp.name_te ? emp.name_te : emp.name}
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td data-label={t("gender", lang)} className="px-4 py-3.5">
                     <span className={`px-2 py-0.5 rounded-md text-xs font-semibold ${
                       (emp.gender || '').toLowerCase() === 'ladies' ? 'bg-pink-50 text-pink-700 border border-pink-200' : 'bg-blue-50 text-blue-700 border border-blue-200'
                     }`}>
                       {(emp.gender || '').toLowerCase() === 'ladies' ? (lang === 'te' ? 'లేడీస్' : 'Ladies') : (lang === 'te' ? 'జెండ్స్' : 'Gents')}
                     </span>
                   </td>
-                  <td className="px-4 py-3.5 text-muted-foreground font-medium">{emp.mobile || '-'}</td>
-                  <td className="px-4 py-3.5 text-foreground">{emp.role}</td>
-                  <td className="px-4 py-3.5 text-muted-foreground">{formatDate(emp.joining_date)}</td>
-                  <td className="px-4 py-3.5 text-right font-extrabold text-foreground">
+                  <td data-label={t("mobile", lang)} className="px-4 py-3.5 text-muted-foreground font-medium">{emp.mobile || '-'}</td>
+                  <td data-label={t("role", lang)} className="px-4 py-3.5 text-foreground">{emp.role}</td>
+                  <td data-label={t("joiningDate", lang)} className="px-4 py-3.5 text-muted-foreground">{formatDate(emp.joining_date)}</td>
+                  <td data-label={lang === 'te' ? "రోజువారీ జీతం" : "Daily Salary"} className="px-4 py-3.5 text-right font-extrabold text-foreground">
                     ₹{Number(emp.daily_wage || 0).toLocaleString('en-IN')}
                   </td>
-                  <td className="px-4 py-3.5 text-center">
+                  <td data-label={t("status", lang)} className="px-4 py-3.5 text-center">
                     <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
                       emp.status === 'Active' ? 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300' : 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
                     }`}>
                       {emp.status}
                     </span>
                   </td>
-                  <td className="px-4 py-3.5 text-right">
+                  <td data-cell="actions" className="px-4 py-3.5 text-right">
                     <div className="flex items-center justify-end gap-1">
                       <button 
                         onClick={() => openEditModal(emp)} 
@@ -567,22 +567,22 @@ export function Workers() {
       </div>
 
       {/* Sub-Tabs View Switcher */}
-      <div className="flex border-b bg-card rounded-t-xl px-2 pt-2 flex-wrap">
-        <button onClick={() => setActiveTab("List")} className={`px-4 py-2 font-medium flex items-center gap-2 ${activeTab === 'List' ? 'border-b-2 border-primary text-primary font-bold' : 'text-muted-foreground hover:text-foreground'}`}>
+      <div className="grid grid-cols-2 sm:flex border-b bg-card rounded-t-xl px-2 pt-2 sm:flex-wrap">
+        <button onClick={() => setActiveTab("List")} className={`px-2 sm:px-4 py-2.5 sm:py-2 text-left max-sm:text-sm font-medium flex items-center gap-2 ${activeTab === 'List' ? 'border-b-2 border-primary text-primary font-bold' : 'text-muted-foreground hover:text-foreground'}`}>
           <Users className="w-4 h-4" /> {lang === "te" ? "జాబితా" : "Worker List"}
         </button>
-        <button onClick={() => setActiveTab("Attendance")} className={`px-4 py-2 font-medium flex items-center gap-2 ${activeTab === 'Attendance' ? 'border-b-2 border-primary text-primary font-bold' : 'text-muted-foreground hover:text-foreground'}`}>
+        <button onClick={() => setActiveTab("Attendance")} className={`px-2 sm:px-4 py-2.5 sm:py-2 text-left max-sm:text-sm font-medium flex items-center gap-2 ${activeTab === 'Attendance' ? 'border-b-2 border-primary text-primary font-bold' : 'text-muted-foreground hover:text-foreground'}`}>
           <ClipboardList className="w-4 h-4" /> {lang === "te" ? "హాజరు" : "Daily Attendance"}
         </button>
-        <button onClick={() => setActiveTab("Calendar")} className={`px-4 py-2 font-medium flex items-center gap-2 ${activeTab === 'Calendar' ? 'border-b-2 border-primary text-primary font-bold' : 'text-muted-foreground hover:text-foreground'}`}>
+        <button onClick={() => setActiveTab("Calendar")} className={`px-2 sm:px-4 py-2.5 sm:py-2 text-left max-sm:text-sm font-medium flex items-center gap-2 ${activeTab === 'Calendar' ? 'border-b-2 border-primary text-primary font-bold' : 'text-muted-foreground hover:text-foreground'}`}>
           <CalendarIcon className="w-4 h-4" /> {lang === "te" ? "క్యాలెండర్" : "Monthly Calendar"}
         </button>
-        <button onClick={() => setActiveTab("Salary")} className={`px-4 py-2 font-medium flex items-center gap-2 ${activeTab === 'Salary' ? 'border-b-2 border-primary text-primary font-bold' : 'text-muted-foreground hover:text-foreground'}`}>
+        <button onClick={() => setActiveTab("Salary")} className={`px-2 sm:px-4 py-2.5 sm:py-2 text-left max-sm:text-sm font-medium flex items-center gap-2 ${activeTab === 'Salary' ? 'border-b-2 border-primary text-primary font-bold' : 'text-muted-foreground hover:text-foreground'}`}>
           <IndianRupee className="w-4 h-4" /> {lang === "te" ? "జీతాలు" : "Salary Sheet"}
         </button>
       </div>
 
-      <div className="bg-card border rounded-b-xl shadow-sm p-4 md:p-6 min-h-[500px]">
+      <div className="bg-card border rounded-b-xl shadow-sm p-2 md:p-6 min-h-[500px]">
         {/* ==================== WORKER LIST VIEW (STACKED GENTS & LADIES SECTIONS) ==================== */}
         {activeTab === "List" && (
           <div className="space-y-8">
@@ -679,9 +679,9 @@ export function Workers() {
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row justify-between items-center gap-4 border-b pb-4">
               <div className="flex items-center gap-2">
-                <button onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))} className="px-4 py-2 border rounded-xl hover:bg-muted font-semibold text-xs transition-colors">Previous Month</button>
-                <h2 className="text-lg font-bold min-w-[150px] text-center">{currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })}</h2>
-                <button onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))} className="px-4 py-2 border rounded-xl hover:bg-muted font-semibold text-xs transition-colors">Next Month</button>
+                <button onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))} className="px-3 sm:px-4 py-2 border rounded-xl hover:bg-muted font-semibold text-xs transition-colors">Previous Month</button>
+                <h2 className="text-lg font-bold min-w-0 sm:min-w-[150px] text-center max-sm:text-base max-sm:flex-1">{currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })}</h2>
+                <button onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))} className="px-3 sm:px-4 py-2 border rounded-xl hover:bg-muted font-semibold text-xs transition-colors">Next Month</button>
               </div>
 
               {/* Exports */}
@@ -702,13 +702,13 @@ export function Workers() {
               <table className="w-full text-xs text-center border-collapse">
                 <thead>
                   <tr className="bg-muted sticky top-0 z-20">
-                    <th className="border p-2 text-left sticky left-0 bg-muted z-30 min-w-[50px] w-12">S.No.</th>
-                    <th className="border p-2 text-left sticky left-[48px] bg-muted z-30 min-w-[150px]">Employee</th>
-                    <th className="border p-2">Gender</th>
+                    <th className="max-md:hidden border p-2 text-left sticky left-0 bg-muted z-30 min-w-[50px] w-12">S.No.</th>
+                    <th className="border p-2 text-left sticky left-0 md:left-[48px] bg-muted z-30 min-w-[96px] md:min-w-[150px]">Employee</th>
+                    <th className="max-md:hidden border p-2">Gender</th>
                     {[...Array(daysInMonth)].map((_, i) => {
                       const isDayToday = currentMonth.getFullYear() === new Date().getFullYear() && currentMonth.getMonth() === new Date().getMonth() && (i + 1) === new Date().getDate()
                       return (
-                        <th key={i} className={`border p-1 w-8 ${isDayToday ? 'bg-primary text-primary-foreground font-extrabold border-primary' : ''}`}>
+                        <th key={i} className={`border p-1 w-8 max-md:min-w-9 ${isDayToday ? 'bg-primary text-primary-foreground font-extrabold border-primary' : ''}`}>
                           {i + 1}
                         </th>
                       )
@@ -723,7 +723,7 @@ export function Workers() {
                   {gentsList.length > 0 && ladiesList.length > 0 && (
                     <tr className="bg-blue-50/80 dark:bg-blue-950/40 border-y border-blue-200 dark:border-blue-900 font-bold">
                       <td colSpan={daysInMonth + 6} className="py-2 px-4 text-left font-bold text-xs uppercase tracking-wider text-blue-700 dark:text-blue-300 sticky left-0 z-10 bg-blue-50/90 dark:bg-blue-950/90">
-                        👨 {lang === 'te' ? "జెండ్స్ పనివారు" : "Gents Workers"} ({gentsList.length})
+                        <span className="sticky left-4">👨 {lang === 'te' ? "జెండ్స్ పనివారు" : "Gents Workers"} ({gentsList.length})</span>
                       </td>
                     </tr>
                   )}
@@ -733,9 +733,9 @@ export function Workers() {
                     const stats = getStats(emp.id)
                     return (
                       <tr key={emp.id} className="hover:bg-muted/30">
-                        <td className="border p-2 text-left text-muted-foreground sticky left-0 bg-card z-10 w-12">{index + 1}</td>
-                        <td className="border p-2 text-left font-medium sticky left-[48px] bg-card z-10">{lang === 'te' && emp.name_te ? emp.name_te : emp.name}</td>
-                        <td className="border p-2 text-muted-foreground font-semibold">Gents</td>
+                        <td className="max-md:hidden border p-2 text-left text-muted-foreground sticky left-0 bg-card z-10 w-12">{index + 1}</td>
+                        <td className="border p-2 text-left font-medium sticky left-0 md:left-[48px] bg-card z-10">{lang === 'te' && emp.name_te ? emp.name_te : emp.name}</td>
+                        <td className="max-md:hidden border p-2 text-muted-foreground font-semibold">Gents</td>
                         {[...Array(daysInMonth)].map((_, i) => {
                           const status = getAttendanceForDate(emp.id, i + 1)
                           let color = ""
@@ -749,7 +749,7 @@ export function Workers() {
                           const isDayToday = currentMonth.getFullYear() === new Date().getFullYear() && currentMonth.getMonth() === new Date().getMonth() && (i + 1) === new Date().getDate()
 
                           return (
-                            <td key={i} className={`border p-0 cursor-pointer hover:opacity-80 transition-opacity ${color} ${isDayToday ? 'ring-2 ring-primary/80 ring-offset-1 font-bold' : ''}`}
+                            <td key={i} className={`border p-0 max-md:h-9 cursor-pointer hover:opacity-80 transition-opacity ${color} ${isDayToday ? 'ring-2 ring-primary/80 ring-offset-1 font-bold' : ''}`}
                                 onClick={(e) => {
                                   e.stopPropagation()
                                   const rect = (e.target as HTMLElement).getBoundingClientRect()
@@ -775,7 +775,7 @@ export function Workers() {
                   {ladiesList.length > 0 && (
                     <tr className="bg-pink-50/90 dark:bg-pink-950/60 border-y-2 border-pink-300 dark:border-pink-800 font-bold">
                       <td colSpan={daysInMonth + 6} className="py-2.5 px-4 text-left font-extrabold text-xs uppercase tracking-wider text-pink-700 dark:text-pink-300 sticky left-0 z-10 bg-pink-50/95 dark:bg-pink-950/95">
-                        👩 {lang === 'te' ? "లేడీస్ పనివారు" : "Ladies Workers"} ({ladiesList.length})
+                        <span className="sticky left-4">👩 {lang === 'te' ? "లేడీస్ పనివారు" : "Ladies Workers"} ({ladiesList.length})</span>
                       </td>
                     </tr>
                   )}
@@ -785,9 +785,9 @@ export function Workers() {
                     const stats = getStats(emp.id)
                     return (
                       <tr key={emp.id} className="hover:bg-muted/30">
-                        <td className="border p-2 text-left text-muted-foreground sticky left-0 bg-card z-10 w-12">{gentsList.length + index + 1}</td>
-                        <td className="border p-2 text-left font-medium sticky left-[48px] bg-card z-10">{lang === 'te' && emp.name_te ? emp.name_te : emp.name}</td>
-                        <td className="border p-2 text-muted-foreground font-semibold">Ladies</td>
+                        <td className="max-md:hidden border p-2 text-left text-muted-foreground sticky left-0 bg-card z-10 w-12">{gentsList.length + index + 1}</td>
+                        <td className="border p-2 text-left font-medium sticky left-0 md:left-[48px] bg-card z-10">{lang === 'te' && emp.name_te ? emp.name_te : emp.name}</td>
+                        <td className="max-md:hidden border p-2 text-muted-foreground font-semibold">Ladies</td>
                         {[...Array(daysInMonth)].map((_, i) => {
                           const status = getAttendanceForDate(emp.id, i + 1)
                           let color = ""
@@ -801,7 +801,7 @@ export function Workers() {
                           const isDayToday = currentMonth.getFullYear() === new Date().getFullYear() && currentMonth.getMonth() === new Date().getMonth() && (i + 1) === new Date().getDate()
 
                           return (
-                            <td key={i} className={`border p-0 cursor-pointer hover:opacity-80 transition-opacity ${color} ${isDayToday ? 'ring-2 ring-primary/80 ring-offset-1 font-bold' : ''}`}
+                            <td key={i} className={`border p-0 max-md:h-9 cursor-pointer hover:opacity-80 transition-opacity ${color} ${isDayToday ? 'ring-2 ring-primary/80 ring-offset-1 font-bold' : ''}`}
                                 onClick={(e) => {
                                   e.stopPropagation()
                                   const rect = (e.target as HTMLElement).getBoundingClientRect()
@@ -844,8 +844,12 @@ export function Workers() {
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setActivePopup(null)}></div>
                 <div 
-                  className="absolute z-50 bg-white border shadow-lg rounded-md overflow-hidden flex flex-col w-32"
-                  style={{ top: activePopup.y, left: activePopup.x }}
+                  className="fixed !mt-0 z-50 bg-white border shadow-lg rounded-md overflow-hidden flex flex-col w-32"
+                  style={{
+                    // Keep the whole menu on the screen for days near its edges.
+                    top: Math.min(activePopup.y, window.innerHeight - 124),
+                    left: Math.min(activePopup.x, window.innerWidth - 136),
+                  }}
                 >
                   <button 
                     onClick={() => markAttendance(activePopup.empId, 'Present', activePopup.dateStr)}
@@ -876,9 +880,9 @@ export function Workers() {
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row justify-between items-center gap-4 border-b pb-4">
               <div className="flex items-center gap-2">
-                <button onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))} className="px-4 py-2 border rounded-xl hover:bg-muted font-semibold text-xs transition-colors">Previous Month</button>
-                <h2 className="text-lg font-bold min-w-[150px] text-center">{currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })}</h2>
-                <button onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))} className="px-4 py-2 border rounded-xl hover:bg-muted font-semibold text-xs transition-colors">Next Month</button>
+                <button onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))} className="px-3 sm:px-4 py-2 border rounded-xl hover:bg-muted font-semibold text-xs transition-colors">Previous Month</button>
+                <h2 className="text-lg font-bold min-w-0 sm:min-w-[150px] text-center max-sm:text-base max-sm:flex-1">{currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })}</h2>
+                <button onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))} className="px-3 sm:px-4 py-2 border rounded-xl hover:bg-muted font-semibold text-xs transition-colors">Next Month</button>
               </div>
 
               <div className="flex gap-2">
@@ -895,7 +899,7 @@ export function Workers() {
             </div>
 
             <div className="overflow-x-auto border rounded-xl shadow-sm">
-              <table className="w-full text-sm text-left border-collapse">
+              <table className="phone-cards w-full text-sm text-left border-collapse">
                 <thead className="bg-muted/70">
                   <tr>
                     <th className="px-4 py-3 w-14 font-semibold">S.No.</th>
@@ -924,18 +928,18 @@ export function Workers() {
                     const payable = (stats.present + stats.half * 0.5) * Number(emp.daily_wage || 0)
                     return (
                       <tr key={emp.id} className="hover:bg-muted/30 transition-colors">
-                        <td className="px-4 py-3 text-muted-foreground font-medium">{index + 1}</td>
-                        <td className="px-4 py-3 font-bold text-foreground">{lang === 'te' && emp.name_te ? emp.name_te : emp.name}</td>
-                        <td className="px-4 py-3">
+                        <td data-cell="no" className="px-4 py-3 text-muted-foreground font-medium">{index + 1}</td>
+                        <td data-cell="title" className="px-4 py-3 font-bold text-foreground">{lang === 'te' && emp.name_te ? emp.name_te : emp.name}</td>
+                        <td data-label={t("gender", lang)} className="px-4 py-3">
                           <span className="px-2 py-0.5 rounded text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                             {lang === 'te' ? 'జెండ్స్' : 'Gents'}
                           </span>
                         </td>
-                        <td className="px-4 py-3 font-semibold">₹{Number(emp.daily_wage || 0).toLocaleString('en-IN')}</td>
-                        <td className="px-4 py-3 text-center text-green-600 font-bold">{stats.present}</td>
-                        <td className="px-4 py-3 text-center text-yellow-600 font-bold">{stats.half}</td>
-                        <td className="px-4 py-3 text-center text-red-600 font-bold">{stats.absent}</td>
-                        <td className="px-4 py-3 text-right font-extrabold text-green-700 text-base">₹{payable.toLocaleString('en-IN')}{renderPayButton(emp, payable)}</td>
+                        <td data-label={lang === 'te' ? "రోజువారీ జీతం" : "Daily Salary"} className="px-4 py-3 font-semibold">₹{Number(emp.daily_wage || 0).toLocaleString('en-IN')}</td>
+                        <td data-label="Present" className="px-4 py-3 text-center text-green-600 font-bold">{stats.present}</td>
+                        <td data-label="Half Day" className="px-4 py-3 text-center text-yellow-600 font-bold">{stats.half}</td>
+                        <td data-label="Absent" className="px-4 py-3 text-center text-red-600 font-bold">{stats.absent}</td>
+                        <td data-label={lang === 'te' ? "చెల్లించవలసిన జీతం" : "Salary Payable"} className="px-4 py-3 text-right font-extrabold text-green-700 text-base">₹{payable.toLocaleString('en-IN')}{renderPayButton(emp, payable)}</td>
                       </tr>
                     )
                   })}
@@ -955,18 +959,18 @@ export function Workers() {
                     const payable = (stats.present + stats.half * 0.5) * Number(emp.daily_wage || 0)
                     return (
                       <tr key={emp.id} className="hover:bg-muted/30 transition-colors">
-                        <td className="px-4 py-3 text-muted-foreground font-medium">{gentsList.length + index + 1}</td>
-                        <td className="px-4 py-3 font-bold text-foreground">{lang === 'te' && emp.name_te ? emp.name_te : emp.name}</td>
-                        <td className="px-4 py-3">
+                        <td data-cell="no" className="px-4 py-3 text-muted-foreground font-medium">{gentsList.length + index + 1}</td>
+                        <td data-cell="title" className="px-4 py-3 font-bold text-foreground">{lang === 'te' && emp.name_te ? emp.name_te : emp.name}</td>
+                        <td data-label={t("gender", lang)} className="px-4 py-3">
                           <span className="px-2 py-0.5 rounded text-xs font-semibold bg-pink-50 text-pink-700 border border-pink-200">
                             {lang === 'te' ? 'లేడీస్' : 'Ladies'}
                           </span>
                         </td>
-                        <td className="px-4 py-3 font-semibold">₹{Number(emp.daily_wage || 0).toLocaleString('en-IN')}</td>
-                        <td className="px-4 py-3 text-center text-green-600 font-bold">{stats.present}</td>
-                        <td className="px-4 py-3 text-center text-yellow-600 font-bold">{stats.half}</td>
-                        <td className="px-4 py-3 text-center text-red-600 font-bold">{stats.absent}</td>
-                        <td className="px-4 py-3 text-right font-extrabold text-green-700 text-base">₹{payable.toLocaleString('en-IN')}{renderPayButton(emp, payable)}</td>
+                        <td data-label={lang === 'te' ? "రోజువారీ జీతం" : "Daily Salary"} className="px-4 py-3 font-semibold">₹{Number(emp.daily_wage || 0).toLocaleString('en-IN')}</td>
+                        <td data-label="Present" className="px-4 py-3 text-center text-green-600 font-bold">{stats.present}</td>
+                        <td data-label="Half Day" className="px-4 py-3 text-center text-yellow-600 font-bold">{stats.half}</td>
+                        <td data-label="Absent" className="px-4 py-3 text-center text-red-600 font-bold">{stats.absent}</td>
+                        <td data-label={lang === 'te' ? "చెల్లించవలసిన జీతం" : "Salary Payable"} className="px-4 py-3 text-right font-extrabold text-green-700 text-base">₹{payable.toLocaleString('en-IN')}{renderPayButton(emp, payable)}</td>
                       </tr>
                     )
                   })}
@@ -1000,8 +1004,8 @@ export function Workers() {
         if (!emp) return null
         const close = () => setSalaryPayment(null)
         return (
-          <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-            <div className="bg-background w-full max-w-md rounded-2xl shadow-xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+            <div className="bg-background w-full max-w-md rounded-2xl shadow-xl p-5 space-y-4 modal-height overflow-y-auto">
               <div>
                 <h2 className="text-xl font-bold">{lang === 'te' ? "జీతం చెల్లించండి" : "Pay salary"}</h2>
                 <p className="text-sm text-muted-foreground">
@@ -1043,8 +1047,8 @@ export function Workers() {
 
       {/* ==================== ADD / EDIT WORKER MODAL WITH MANDATORY GENDER FIELD ==================== */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col modal-height">
             <div className="p-5 border-b bg-slate-50 dark:bg-slate-900/50 flex justify-between items-center">
               <h2 className="text-xl font-bold text-foreground">
                 {editingEmp ? (lang === 'te' ? "పనిమనిషి వివరాలను సవరించండి" : "Edit Worker Info") : (lang === 'te' ? "కొత్త పనిమనిషిని జోడించండి" : "Add New Worker")}
@@ -1052,7 +1056,7 @@ export function Workers() {
               <button onClick={() => setIsModalOpen(false)} className="text-muted-foreground hover:text-foreground font-bold">✕</button>
             </div>
 
-            <form onSubmit={handleSaveEmployee} className="p-6 space-y-4 overflow-y-auto">
+            <form onSubmit={handleSaveEmployee} className="p-4 md:p-6 space-y-4 overflow-y-auto">
               <div>
                 <label className="block text-xs font-semibold text-muted-foreground mb-1">{t("name", lang)} (English) *</label>
                 <input 

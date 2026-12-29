@@ -947,7 +947,7 @@ export function Payments() {
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Pending Card */}
-        <div className="bg-card p-6 rounded-xl border shadow-sm flex items-center space-x-4">
+        <div className="bg-card p-4 md:p-6 rounded-xl border shadow-sm flex items-center space-x-4">
           <div className="p-3 rounded-lg bg-orange-100 dark:bg-orange-950">
             <Clock className="w-6 h-6 text-orange-500" />
           </div>
@@ -962,7 +962,7 @@ export function Payments() {
         </div>
 
         {/* Completed Card */}
-        <div className="bg-card p-6 rounded-xl border shadow-sm flex items-center space-x-4">
+        <div className="bg-card p-4 md:p-6 rounded-xl border shadow-sm flex items-center space-x-4">
           <div className="p-3 rounded-lg bg-green-100 dark:bg-green-950">
             <CheckCircle2 className="w-6 h-6 text-green-500" />
           </div>
@@ -977,7 +977,7 @@ export function Payments() {
         </div>
 
         {/* Overall Advance Given Card */}
-        <div className="bg-card p-6 rounded-xl border shadow-sm flex items-center space-x-4">
+        <div className="bg-card p-4 md:p-6 rounded-xl border shadow-sm flex items-center space-x-4">
           <div className="p-3 rounded-lg bg-purple-100 dark:bg-purple-950">
             <Wallet className="w-6 h-6 text-purple-500" />
           </div>
@@ -996,7 +996,7 @@ export function Payments() {
         <div className="flex gap-2">
           <button
             onClick={() => setActiveTab('Pending')}
-            className={`px-5 py-2.5 rounded-lg font-medium text-sm flex items-center transition-colors ${
+            className={`px-3 md:px-5 py-2.5 rounded-lg font-medium text-sm flex items-center transition-colors ${
               activeTab === 'Pending' 
                 ? 'bg-orange-100 text-orange-700' 
                 : 'text-muted-foreground hover:bg-muted'
@@ -1006,7 +1006,7 @@ export function Payments() {
           </button>
           <button
             onClick={() => setActiveTab('Completed')}
-            className={`px-5 py-2.5 rounded-lg font-medium text-sm flex items-center transition-colors ${
+            className={`px-3 md:px-5 py-2.5 rounded-lg font-medium text-sm flex items-center transition-colors ${
               activeTab === 'Completed' 
                 ? 'bg-green-100 text-green-700' 
                 : 'text-muted-foreground hover:bg-muted'
@@ -1029,10 +1029,10 @@ export function Payments() {
       </div>
 
       {/* Category Tabs */}
-      <div className="flex border-b bg-card rounded-t-xl px-2 pt-2 gap-2 overflow-x-auto">
+      <div className="grid grid-cols-2 sm:flex border-b bg-card rounded-t-xl px-2 pt-2 gap-x-2 sm:overflow-x-auto">
         <button
           onClick={() => setActiveCategory('Wine')}
-          className={`px-4 py-2 font-semibold text-sm whitespace-nowrap transition-colors border-b-2 ${
+          className={`px-2 sm:px-4 py-2.5 sm:py-2 font-semibold text-sm sm:whitespace-nowrap transition-colors border-b-2 ${
             activeCategory === 'Wine'
               ? 'border-primary text-primary'
               : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -1042,7 +1042,7 @@ export function Payments() {
         </button>
         {shopTypes().includes("Akividu Wine") && <button
           onClick={() => setActiveCategory('Akividu Wine')}
-          className={`px-4 py-2 font-semibold text-sm whitespace-nowrap transition-colors border-b-2 ${
+          className={`px-2 sm:px-4 py-2.5 sm:py-2 font-semibold text-sm sm:whitespace-nowrap transition-colors border-b-2 ${
             activeCategory === 'Akividu Wine'
               ? 'border-primary text-primary'
               : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -1052,7 +1052,7 @@ export function Payments() {
         </button>}
         <button
           onClick={() => setActiveCategory('Iron')}
-          className={`px-4 py-2 font-semibold text-sm whitespace-nowrap transition-colors border-b-2 ${
+          className={`px-2 sm:px-4 py-2.5 sm:py-2 font-semibold text-sm sm:whitespace-nowrap transition-colors border-b-2 ${
             activeCategory === 'Iron'
               ? 'border-primary text-primary'
               : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -1062,7 +1062,7 @@ export function Payments() {
         </button>
         <button
           onClick={() => setActiveCategory('Local Shop')}
-          className={`px-4 py-2 font-semibold text-sm whitespace-nowrap transition-colors border-b-2 ${
+          className={`px-2 sm:px-4 py-2.5 sm:py-2 font-semibold text-sm sm:whitespace-nowrap transition-colors border-b-2 ${
             activeCategory === 'Local Shop'
               ? 'border-primary text-primary'
               : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -1072,9 +1072,9 @@ export function Payments() {
         </button>
       </div>
 
-      <div className="bg-card border rounded-b-xl shadow-sm overflow-hidden min-h-[500px]">
-        <div className="overflow-x-auto p-4">
-          <table className="w-full text-sm text-left">
+      <div className="bg-card border rounded-b-xl shadow-sm overflow-hidden md:min-h-[500px]">
+        <div className="overflow-x-auto md:p-4">
+          <table className="phone-cards w-full text-sm text-left">
             <thead className="bg-muted">
               <tr>
                 <th className="px-4 py-3 font-semibold w-16">S.No.</th>
@@ -1093,22 +1093,22 @@ export function Payments() {
               ) : (
                 filteredSessions.map((session, index) => (
                   <tr key={session.id} className="border-b hover:bg-muted/10 transition-colors">
-                    <td className="px-4 py-4 text-muted-foreground">{index + 1}</td>
-                    <td className="px-4 py-4 font-semibold text-primary">{session.shop_name}</td>
-                    <td className="px-4 py-4 text-muted-foreground">{session.shop_type}</td>
-                    <td className="px-4 py-4 text-center">
+                    <td data-cell="no" className="px-4 py-4 text-muted-foreground">{index + 1}</td>
+                    <td data-cell="title" className="px-4 py-4 font-semibold text-primary">{session.shop_name}</td>
+                    <td data-label={t("type", lang)} className="px-4 py-4 text-muted-foreground">{session.shop_type}</td>
+                    <td data-label={t("totalBills", lang)} className="px-4 py-4 text-center">
                       <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold">{session.billsCount}</span>
                     </td>
-                    <td className="px-4 py-4">{formatDate(session.date)}</td>
-                    <td className="px-4 py-4 text-right font-bold text-[15px]">₹{formatInr(session.overallTotal)}</td>
-                    <td className="px-4 py-4 text-center">
+                    <td data-label={t("date", lang)} className="px-4 py-4">{formatDate(session.date)}</td>
+                    <td data-label={t("overallTotal", lang)} className="px-4 py-4 text-right font-bold text-[15px]">₹{formatInr(session.overallTotal)}</td>
+                    <td data-label={t("status", lang)} className="px-4 py-4 text-center">
                       {session.status === 'Pending' ? (
                         <span className="bg-orange-100 text-orange-700 px-3 py-1 rounded-full text-xs font-semibold">Pending</span>
                       ) : (
                         <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-semibold">Completed</span>
                       )}
                     </td>
-                    <td className="px-4 py-4">
+                    <td data-cell="actions" className="px-4 py-4">
                       <div className="flex items-center justify-end gap-2">
                         {shouldShowCombinedToggle(session) && (
                           <button 
@@ -1168,8 +1168,8 @@ export function Payments() {
 
       {/* Details Modal */}
       {detailsModal && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-xl flex flex-col">
+        <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-2xl modal-height overflow-y-auto rounded-2xl shadow-xl flex flex-col">
             {/* Header with Prominent Shop Name Banner */}
             <div className="p-5 border-b sticky top-0 bg-background z-10 space-y-3">
               <div className="flex justify-between items-start">
@@ -1206,7 +1206,7 @@ export function Payments() {
               </div>
             </div>
             
-            <div className="p-6 space-y-6 bg-slate-50 flex-1">
+            <div className="p-4 md:p-6 space-y-6 bg-slate-50 flex-1">
               {(() => {
                 // Group bills by session
                 const sessionGroups = new Map<string, BillBreakdown[]>()
@@ -1232,7 +1232,7 @@ export function Payments() {
                       globalBillCounter++
                       return (
                         <div key={index} className="bg-card border rounded-lg overflow-hidden shadow-sm">
-                          <div className="bg-slate-100 px-4 py-2 border-b flex justify-between items-center font-semibold">
+                          <div className="bg-slate-100 px-4 py-2 border-b flex flex-wrap sm:flex-nowrap justify-between items-center gap-x-2 gap-y-1 font-semibold">
                             <div className="flex items-center gap-2">
                               <span>Bill {globalBillCounter} {bill.billNumber ? `(#${bill.billNumber})` : ''}</span>
                               {(detailsModal.session.status === 'Pending' || detailsModal.session.status === 'Partial Payment') && (
@@ -1273,21 +1273,21 @@ export function Payments() {
                               <table className="w-full text-sm">
                                 <thead className="text-muted-foreground border-b text-left">
                                   <tr>
-                                    <th className="pb-2 w-12">S.No.</th>
+                                    <th className="max-sm:hidden pb-2 w-12">S.No.</th>
                                     <th className="pb-2">Item</th>
-                                    <th className="pb-2 text-center">Qty</th>
-                                    <th className="pb-2 text-right">Rate</th>
-                                    <th className="pb-2 text-right">Total</th>
+                                    <th className="pb-2 pl-2 text-center">Qty</th>
+                                    <th className="pb-2 pl-2 text-right">Rate</th>
+                                    <th className="pb-2 pl-2 text-right">Total</th>
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
                                   {bill.items.filter(i => i.quantity > 0).map((item, i) => (
                                     <tr key={i}>
-                                      <td className="py-2 text-muted-foreground">{i + 1}</td>
+                                      <td className="max-sm:hidden py-2 text-muted-foreground">{i + 1}</td>
                                       <td className="py-2">{item.name}</td>
-                                      <td className="py-2 text-center">{formatQuantity(item.name, item.quantity, (item as any).unit || getItemUnit(item.name, 'purchasing', bill.shop?.shop_units || bill.shop))}</td>
-                                      <td className="py-2 text-right">₹{item.rate}</td>
-                                      <td className="py-2 text-right font-medium">₹{formatInr(item.total)}</td>
+                                      <td className="py-2 pl-2 text-center">{formatQuantity(item.name, item.quantity, (item as any).unit || getItemUnit(item.name, 'purchasing', bill.shop?.shop_units || bill.shop))}</td>
+                                      <td className="py-2 pl-2 text-right">₹{item.rate}</td>
+                                      <td className="py-2 pl-2 text-right font-medium">₹{formatInr(item.total)}</td>
                                     </tr>
                                   ))}
                                 </tbody>
@@ -1380,7 +1380,7 @@ export function Payments() {
               })()}
             </div>
 
-            <div className="p-4 border-t sticky bottom-0 bg-background flex flex-wrap justify-end gap-2">
+            <div className="p-4 border-t sticky bottom-0 bg-background grid grid-cols-2 sm:flex sm:flex-wrap justify-end gap-2">
               <button
                 onClick={() => {
                   const s = detailsModal.session
@@ -1392,7 +1392,7 @@ export function Payments() {
                     generateCombinedPDF(s, 'download', lang, detailsModal.bills, targetShop)
                   }
                 }}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg font-medium text-sm flex items-center transition-colors border"
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg font-medium text-sm flex items-center max-sm:justify-center transition-colors border"
               >
                 <Download className="w-4 h-4 mr-1.5" /> Download PDF
               </button>
@@ -1408,7 +1408,7 @@ export function Payments() {
                     generateCombinedPDF(s, 'print', lang, detailsModal.bills, targetShop)
                   }
                 }}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg font-medium text-sm flex items-center transition-colors border"
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg font-medium text-sm flex items-center max-sm:justify-center transition-colors border"
               >
                 <Printer className="w-4 h-4 mr-1.5" /> Print Bill
               </button>
@@ -1424,14 +1424,14 @@ export function Payments() {
                     shareWhatsApp(s, lang, detailsModal.bills, targetShop)
                   }
                 }}
-                className="px-4 py-2 bg-green-50 text-green-700 hover:bg-green-100 rounded-lg font-medium text-sm flex items-center transition-colors border border-green-200"
+                className="max-sm:order-last max-sm:col-span-2 px-4 py-2 bg-green-50 text-green-700 hover:bg-green-100 rounded-lg font-medium text-sm flex items-center max-sm:justify-center transition-colors border border-green-200"
               >
                 <Share2 className="w-4 h-4 mr-1.5" /> Share via WhatsApp
               </button>
 
               <button 
                 onClick={() => setDetailsModal(null)} 
-                className="px-6 py-2 border rounded-lg font-medium hover:bg-muted text-sm"
+                className="max-sm:order-last max-sm:col-span-2 px-6 py-2 border rounded-lg font-medium hover:bg-muted text-sm"
               >
                 Close Details
               </button>
@@ -1455,14 +1455,14 @@ export function Payments() {
         const payeeShop = shops.find(s => s.id === paymentModal.shop_id)
 
         return (
-          <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-            <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+            <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col modal-height">
               <div className="p-5 border-b bg-slate-50">
                 <h2 className="text-xl font-bold text-center">Payment Summary</h2>
                 <p className="text-sm text-center text-muted-foreground">{paymentModal.shop_name} • {paymentModal.date}</p>
               </div>
               
-              <div className="p-6 space-y-4 overflow-y-auto flex-1">
+              <div className="p-4 md:p-6 space-y-4 overflow-y-auto flex-1">
                 <div className="flex justify-between items-center pb-3 border-b">
                   <span className="font-medium text-slate-700">Overall Bill Amount</span>
                   <span className="text-xl font-bold text-primary">₹{formatInr(overallTotal)}</span>
@@ -1574,7 +1574,7 @@ export function Payments() {
 
       {/* Post-Completion Export Prompt */}
       {exportPromptSession && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+        <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
           <div className="bg-background w-full max-w-sm rounded-2xl shadow-xl overflow-hidden flex flex-col items-center p-8 text-center">
             <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-4">
               <CheckCircle2 className="w-8 h-8" />
@@ -1602,7 +1602,7 @@ export function Payments() {
 
       {/* Predefined Group / Akividu Export Prompt Modal */}
       {groupExportPrompt && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+        <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
           <div className="bg-background w-full max-w-sm rounded-2xl shadow-xl overflow-hidden flex flex-col items-center p-8 text-center">
             <div className="w-16 h-16 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center mb-4">
               <Printer className="w-8 h-8" />
@@ -1646,8 +1646,8 @@ export function Payments() {
 
       {/* Edit Bill Modal */}
       {editingBill && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-lg rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-lg rounded-2xl shadow-xl overflow-hidden flex flex-col modal-height">
             <div className="p-5 border-b bg-slate-50 flex justify-between items-center sticky top-0 bg-background z-10">
               <div>
                 <h2 className="text-xl font-bold">Edit Bill Info</h2>
@@ -1656,7 +1656,7 @@ export function Payments() {
               <button onClick={() => setEditingBill(null)} className="text-slate-400 hover:text-slate-600 text-lg font-medium">✕</button>
             </div>
 
-            <div className="p-6 overflow-y-auto space-y-4 flex-1">
+            <div className="p-4 md:p-6 overflow-y-auto space-y-4 flex-1">
               <div>
                 <label className="block text-xs font-semibold text-muted-foreground mb-1">Date</label>
                 <input 
@@ -1672,29 +1672,29 @@ export function Payments() {
                 <h3 className="text-sm font-bold text-slate-800 mb-1">Items Breakdown</h3>
                 <div className="bg-slate-50 p-3 rounded-lg border space-y-3">
                   <div className="grid grid-cols-12 gap-1 text-[11px] font-bold text-slate-500 border-b pb-1">
-                    <div className="col-span-4">Item</div>
-                    <div className="col-span-2 text-center">Qty</div>
-                    <div className="col-span-2 text-center">Unit</div>
-                    <div className="col-span-3 text-center">Rate (₹)</div>
-                    <div className="col-span-1 text-center"></div>
+                    <div className="max-sm:hidden col-span-4">Item</div>
+                    <div className="col-span-4 sm:col-span-2 text-center">Qty</div>
+                    <div className="col-span-4 sm:col-span-2 text-center">Unit</div>
+                    <div className="col-span-4 sm:col-span-3 text-center">Rate (₹)</div>
+                    <div className="max-sm:hidden col-span-1 text-center"></div>
                   </div>
                   {editBillItems.map((item, idx) => {
                     const currentUnit = item.unit || getItemUnit(item.name, 'purchasing', editingBill.shop?.shop_units || editingBill.shop)
                     const unitOptions = Array.from(new Set([...STANDARD_UNIT_OPTIONS, currentUnit])).filter(Boolean)
                     return (
-                      <div key={idx} className="grid grid-cols-12 gap-1 items-center py-0.5">
-                        <div className="col-span-4 text-xs font-medium text-slate-800 truncate" title={item.name}>{item.name}</div>
+                      <div key={idx} className="grid grid-cols-12 gap-x-1 gap-y-1.5 items-center py-0.5 max-sm:border-b max-sm:last:border-0 max-sm:pb-3">
+                        <div className="col-span-11 max-sm:order-first sm:col-span-4 text-sm sm:text-xs font-medium text-slate-800 sm:truncate" title={item.name}>{item.name}</div>
                         <input 
                           type="number"
                           min="0"
                           step="any"
-                          className="col-span-2 border p-1 rounded text-xs text-center font-medium bg-background"
+                          className="col-span-4 sm:col-span-2 border p-1 rounded text-xs text-center font-medium bg-background"
                           value={item.quantity || ''}
                           onChange={e => handleEditBillItemChange(idx, 'quantity', Number(e.target.value))}
                           placeholder="0"
                         />
                         <select
-                          className="col-span-2 border p-1 rounded text-xs text-center font-medium bg-background cursor-pointer"
+                          className="col-span-4 sm:col-span-2 border p-1 rounded text-xs text-center font-medium bg-background cursor-pointer"
                           value={currentUnit}
                           onChange={e => handleEditBillItemChange(idx, 'unit', e.target.value)}
                         >
@@ -1706,12 +1706,12 @@ export function Payments() {
                           type="number"
                           min="0"
                           step="0.01"
-                          className="col-span-3 border p-1 rounded text-xs text-center font-medium bg-background"
+                          className="col-span-4 sm:col-span-3 border p-1 rounded text-xs text-center font-medium bg-background"
                           value={item.rate || ''}
                           onChange={e => handleEditBillItemChange(idx, 'rate', Number(e.target.value))}
                           placeholder="0.00"
                         />
-                        <div className="col-span-1 text-center">
+                        <div className="col-span-1 text-center max-sm:order-first">
                           <button
                             type="button"
                             onClick={() => handleRemoveEditBillItem(idx)}
@@ -1977,8 +1977,8 @@ export function Payments() {
 
       {/* Delete Bill Confirmation Modal */}
       {deletingBill && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden p-6 text-center space-y-4">
+        <div className="!mt-0 fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-background w-full max-w-md rounded-2xl shadow-xl overflow-hidden p-4 md:p-6 text-center space-y-4">
             <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6" />
             </div>
