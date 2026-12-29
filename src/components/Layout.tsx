@@ -185,7 +185,7 @@ export function Layout() {
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Global Header */}
-        <header className="h-16 border-b bg-card flex items-center justify-between px-4 md:px-6 shrink-0 gap-2 sm:gap-4">
+        <header className="max-sm:relative h-16 border-b bg-card flex items-center justify-between px-4 md:px-6 shrink-0 gap-2 sm:gap-4">
           <div className="flex items-center gap-2 sm:gap-3 shrink-0 md:hidden">
             <button 
               onClick={() => setIsSidebarOpen(true)}
@@ -194,8 +194,11 @@ export function Layout() {
             >
               <Menu className="w-6 h-6" />
             </button>
-            <img src={logoMark} alt="" width={236} height={480} className="h-8 sm:h-9 w-auto shrink-0" />
-            <BusinessName name={business} width={132} />
+            {/* On phones the logo and name sit in the middle of the screen */}
+            <div className="flex items-center gap-2 sm:gap-3 max-sm:absolute max-sm:left-1/2 max-sm:-translate-x-1/2">
+              <img src={logoMark} alt="" width={236} height={480} className="h-8 sm:h-9 w-auto shrink-0" />
+              <BusinessName name={business} width={132} />
+            </div>
           </div>
 
           <GlobalSearch lang={lang} />
