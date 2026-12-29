@@ -14,6 +14,7 @@ import { addToRecycleBin } from "@/lib/recycleBin"
 import { PayWithPhonePe } from "@/components/PayWithPhonePe"
 import { isUpiId } from "@/lib/upi"
 import { UpiIdField } from "@/components/UpiIdField"
+import { badPhonePeNumber, mobileDigits } from "@/lib/phonePeNumber"
 import * as XLSX from "xlsx"
 
 export function Workers() {
@@ -86,6 +87,8 @@ export function Workers() {
     e.preventDefault()
     if (!formData.name?.trim()) return toast.error("Please enter worker name")
     if (!formData.gender) return toast.error("Please select gender")
+    const phonePeNumber = mobileDigits(formData.phonepe_number)
+    if (formData.phonepe_number?.trim() && !phonePeNumber) return toast.error(badPhonePeNumber(lang))
     const upiId = formData.upi_id?.trim() || null
     if (upiId && !isUpiId(upiId)) return toast.error(lang === 'te' ? "UPI ID సరిగా లేదు. అది name@ybl లాగా ఉంటుంది." : "The UPI ID is not right. It looks like name@ybl.")
 
@@ -95,6 +98,7 @@ export function Workers() {
         name_te: formData.name_te || "",
         gender: formData.gender || "Gents",
         mobile: formData.mobile || "",
+        phonepe_number: phonePeNumber,
         upi_id: upiId,
         upi_qr: upiId ? formData.upi_qr || null : null,
         role: formData.role || "Worker",
@@ -121,6 +125,12 @@ export function Workers() {
     const { error } = await supabase.from('employees').update({ upi_id: upiId, upi_qr: upiQr }).eq('id', empId)
     if (error) throw error
     setEmployees(prev => prev.map(e => (e.id === empId ? { ...e, upi_id: upiId, upi_qr: upiQr } : e)))
+  }
+
+  const saveWorkerPhonePeNumber = async (empId: string, phonepe_number: string | null) => {
+    const { error } = await supabase.from('employees').update({ phonepe_number }).eq('id', empId)
+    if (error) throw error
+    setEmployees(prev => prev.map(e => (e.id === empId ? { ...e, phonepe_number } : e)))
   }
 
   const deleteEmployee = async (id: string) => {
@@ -1030,7 +1040,9 @@ export function Workers() {
                 payeeName={emp.name}
                 upiId={emp.upi_id}
                 upiQr={emp.upi_qr}
+                phonePeNumber={emp.phonepe_number}
                 mobile={emp.mobile}
+                onSavePhonePeNumber={number => saveWorkerPhonePeNumber(emp.id, number)}
                 amount={salaryPayment.amount}
                 afterPaying={lang === 'te'
                   ? "జీతం చెల్లించినట్లు ఈ యాప్ నమోదు చేయదు. PhonePe హిస్టరీలో చూడండి."
@@ -1120,6 +1132,11 @@ export function Workers() {
                   onChange={e => setFormData({...formData, mobile: e.target.value})} 
                   placeholder="e.g. 9876543210"
                 />
+              </div>
+
+              <div>
+                <label htmlFor="worker-phonepe-number" className="block text-xs font-semibold text-muted-foreground mb-1">{lang === 'te' ? "PhonePe నంబర్ (ఐచ్ఛికం)" : "PhonePe number (optional)"}</label>
+                <input id="worker-phonepe-number" type="tel" autoComplete="off" className="w-full border p-2.5 rounded-xl text-sm font-semibold bg-background" value={formData.phonepe_number || ""} onChange={e => setFormData({...formData, phonepe_number: e.target.value})} placeholder={lang === 'te' ? "కాంటాక్ట్ నంబర్ కంటే వేరైతే" : "If different from Mobile"} />
               </div>
 
               <div>

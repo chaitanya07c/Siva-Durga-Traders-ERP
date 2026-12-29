@@ -11,6 +11,7 @@ export type Shop = {
   whatsapp: string | null
   upi_id?: string | null
   upi_qr?: string | null
+  phonepe_number?: string | null
   address: string | null
   address_te?: string | null
   purchase_rate: string | null
@@ -114,6 +115,7 @@ export type Employee = {
   mobile: string | null
   upi_id?: string | null
   upi_qr?: string | null
+  phonepe_number?: string | null
   role: string
   joining_date: string
   daily_wage: number

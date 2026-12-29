@@ -12,6 +12,7 @@ This section was put together in December 2026 by comparing the app's code with 
 - **Admin page:** add, edit and pause businesses, give new passwords, and view (not change) the records of any business. The earlier owner login became the admin login.
 - **Pay with PhonePe:** save a UPI ID for a shop or worker, then pay from Purchasing Payments or the Salary Sheet. The app shows a QR code with the name and amount. On a phone it can also be saved as a picture to open in PhonePe, and the UPI ID or mobile number can be copied. The app cannot see whether the payment went through. Existing databases need `upi_ids.sql` once.
 - **Add a QR code from a photo:** the app reads the UPI ID from a shop's or worker's own payment QR code. Existing databases need `upi_qr.sql` once.
+- **PhonePe number:** an optional number for shops and workers, for when it differs from the contact number, with a copy button when paying. Existing databases need `phonepe_number.sql` once.
 - **Backups:** the database copies all business records every night, and the owner can save a copy with Settings > Data Backup > Download Backup. See `BACKUP_AND_RESTORE.md` and `supabase/backups.sql`.
 - **Login:** people must sign in. The database gives records only to people on its access list.
 - **Top search bar:** finds shops, buyers, workers, purchase bills and sales bills by typing or voice, in English and Telugu, and opens the matching screen.

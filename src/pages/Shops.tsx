@@ -10,6 +10,7 @@ import { t } from "@/lib/i18n"
 import { deleteShop, NOT_DELETED_SHOP } from "@/lib/shops"
 import { isUpiId } from "@/lib/upi"
 import { UpiIdField } from "@/components/UpiIdField"
+import { badPhonePeNumber, mobileDigits } from "@/lib/phonePeNumber"
 import { DEFAULT_PURCHASE_UNITS, STANDARD_UNIT_OPTIONS, getShopEffectiveCombinableIds } from "@/lib/utils"
 
 const WINE_FIXED_ITEMS = ["Beer", "L.C.'s", "Full's", "Atta", "Plastic", "Nibe Box", "Beer Box"]
@@ -107,6 +108,11 @@ export function Shops() {
     e.preventDefault()
     
     const payload = { ...formData }
+    payload.phonepe_number = mobileDigits(formData.phonepe_number)
+    if (formData.phonepe_number?.trim() && !payload.phonepe_number) {
+      toast.error(badPhonePeNumber(lang))
+      return
+    }
     payload.upi_id = formData.upi_id?.trim() || null
     if (payload.upi_id && !isUpiId(payload.upi_id)) {
       toast.error(lang === 'te' ? "UPI ID సరిగా లేదు. అది name@ybl లాగా ఉంటుంది." : "The UPI ID is not right. It looks like name@ybl.")
@@ -472,6 +478,10 @@ export function Shops() {
                 <div>
                   <label className="block text-sm font-medium mb-1">{t("whatsapp", lang)}</label>
                   <input type="text" className="w-full border p-2 rounded" value={formData.whatsapp || ""} onChange={e => setFormData({...formData, whatsapp: e.target.value})} />
+                </div>
+                <div>
+                  <label htmlFor="shop-phonepe-number" className="block text-sm font-medium mb-1">{lang === 'te' ? "PhonePe నంబర్ (ఐచ్ఛికం)" : "PhonePe number (optional)"}</label>
+                  <input id="shop-phonepe-number" type="tel" autoComplete="off" className="w-full border p-2 rounded" value={formData.phonepe_number || ""} onChange={e => setFormData({...formData, phonepe_number: e.target.value})} placeholder={lang === 'te' ? "కాంటాక్ట్ నంబర్ కంటే వేరైతే" : "If different from Mobile"} />
                 </div>
                 <div>
                   <UpiIdField

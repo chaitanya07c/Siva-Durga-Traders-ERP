@@ -372,6 +372,12 @@ export function Payments() {
     setShops(prev => prev.map(s => (s.id === shopId ? { ...s, upi_id: upiId, upi_qr: upiQr } : s)))
   }
 
+  const saveShopPhonePeNumber = async (shopId: string, phonepe_number: string | null) => {
+    const { error } = await supabase.from('shops').update({ phonepe_number }).eq('id', shopId)
+    if (error) throw error
+    setShops(prev => prev.map(s => (s.id === shopId ? { ...s, phonepe_number } : s)))
+  }
+
   const handleSavePaymentWithHistory = async (isFinalComplete: boolean = false) => {
     if (!paymentModal) return
     try {
@@ -1518,7 +1524,9 @@ export function Payments() {
                     payeeName={payeeShop.name}
                     upiId={payeeShop.upi_id}
                     upiQr={payeeShop.upi_qr}
+                    phonePeNumber={payeeShop.phonepe_number}
                     mobile={payeeShop.mobile}
+                    onSavePhonePeNumber={number => saveShopPhonePeNumber(payeeShop.id, number)}
                     amount={amountToPay}
                     afterPaying={payingPart
                       ? (lang === 'te' ? "PhonePe లో చెల్లింపు పూర్తయ్యాక, కింద Save Partial Payment నొక్కండి." : "After PhonePe shows success, press Save Partial Payment below.")

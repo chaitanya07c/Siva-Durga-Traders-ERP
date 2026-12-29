@@ -18,7 +18,7 @@ export function UpiIdField({ id, lang, upiId, labelClass, inputClass, onChange }
 
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className={labelClass}>{text("UPI ID (for PhonePe)", "UPI ID (PhonePe)")}</label>
+      <label htmlFor={id} className={labelClass}>{text("UPI ID (optional)", "UPI ID (ఐచ్ఛికం)")}</label>
       <input
         id={id}
         type="text"

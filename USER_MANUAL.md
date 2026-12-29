@@ -140,14 +140,15 @@ The bill stays in Pending Payments, and the payment appears in its history.
 ### Pay the shop through PhonePe
 
 1. Click **Complete Payment** next to the shop. To pay only a part, type the amount.
-2. The first time, add the shop in one of these ways. You can also do this in **Shop Details > Edit**.
+2. The window shows the shop's **PhonePe number** with a **Copy** button. Paste it in PhonePe's search and type the amount. If no PhonePe number is saved, it shows the contact number, so check the name in PhonePe before you pay. Click the pencil to save a different PhonePe number.
+   To pay with a QR code instead, add one of these once. Both are optional, and you can also add them in **Shop Details > Edit**.
    - Type the shop's **UPI ID** and click **Save**.
    - Click **Choose QR photo** and pick a photo of the shop's QR code, or **Take QR photo** on a phone. Check the name and UPI ID, then click **Yes, save it**. The photo itself is not saved.
 3. On a computer, scan the QR code with PhonePe on your phone. The name and amount are filled in. For some business QR codes the amount cannot be filled in, and the screen tells you to type it. If PhonePe refuses the QR code, click **Show their original QR code** and type the amount.
    On your phone, use the same QR code in one of these ways:
    - Scan it with PhonePe on another phone.
    - Tap **Save QR picture**. In PhonePe, open the scanner and choose the picture from the gallery. For some shops this is refused above ₹2,000. Save a new picture for each payment, because the amount is inside it.
-   - Tap **Copy UPI ID for PhonePe** or **Copy mobile number**, paste it in PhonePe's search and type the amount.
+   - Tap **Copy UPI ID for PhonePe**, or **Copy** next to the number, paste it in PhonePe's search and type the amount.
 4. Check the name and amount in PhonePe, then enter your PIN.
 5. When PhonePe shows success, come back and click **Save Partial Payment** for a part, or **Complete Payment** for the whole balance.
 
@@ -340,7 +341,7 @@ Shows the salary for each worker for the month.
 
 Example: 20 present days and 2 half days at ₹500 is 21 x 500 = ₹10,500.
 
-- **Pay** shows a QR code for paying that worker through PhonePe. On a phone you can also save it as a picture, or copy the UPI ID. You can change the amount. Save the worker's UPI ID or QR code the first time.
+- **Pay** shows a QR code for paying that worker through PhonePe. On a phone you can also save it as a picture, or copy the UPI ID. You can change the amount. You can also copy the worker's PhonePe or contact number. The UPI ID, QR code and PhonePe number are optional.
 - The app does not record whether the salary was paid.
 - If you change a worker's daily salary, the salary for past months also changes. Download the old sheets first.
 - **Print** opens the sheet in a new tab, ready to print.

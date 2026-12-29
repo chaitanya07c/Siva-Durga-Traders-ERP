@@ -7,6 +7,7 @@ import { savePaymentQr } from "@/lib/savePaymentQr"
 import { savedUpiQr, upiQrWithAmount } from "@/lib/upiQr"
 import type { UpiQr } from "@/lib/upiQr"
 import { AddUpiQr } from "./AddUpiQr"
+import { PhonePeNumber } from "./PhonePeNumber"
 
 // The usual daily limit for paying a person by UPI.
 const USUAL_UPI_LIMIT = 100000
@@ -21,20 +22,24 @@ type Props = {
   upiId: string | null | undefined
   /** The text of their own QR code, if it was added from a photo. */
   upiQr: string | null | undefined
+  phonePeNumber: string | null | undefined
   mobile: string | null | undefined
   amount: number
   /** What to do in this app once PhonePe shows success, because the app cannot see the payment. */
   afterPaying: string
   /** Saves the UPI ID on the shop or worker. Throws if it could not be saved. */
   onSaveUpiId: (upiId: string, upiQr: string | null) => Promise<void>
+  /** Saves or clears the PhonePe number. Throws if it could not be saved. */
+  onSavePhonePeNumber: (phonePeNumber: string | null) => Promise<void>
 }
 
 /**
  * Helps pay a shop or worker through PhonePe with a QR code to scan. On a phone the QR code can
- * also be saved as a picture and opened in PhonePe, and the UPI ID or mobile number can be copied.
+ * also be saved as a picture and opened in PhonePe, and the UPI ID can be copied. The PhonePe or
+ * contact number can always be copied.
  * There is no direct link, because PhonePe declines payments to a person that start from a website.
  */
-export function PayWithPhonePe({ lang, payeeName, upiId, upiQr, mobile, amount, afterPaying, onSaveUpiId }: Props) {
+export function PayWithPhonePe({ lang, payeeName, upiId, upiQr, phonePeNumber, mobile, amount, afterPaying, onSaveUpiId, onSavePhonePeNumber }: Props) {
   const text = (en: string, te: string) => (lang === "te" ? te : en)
   const [draft, setDraft] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -43,9 +48,10 @@ export function PayWithPhonePe({ lang, payeeName, upiId, upiQr, mobile, amount, 
   const qrImage = useRef<SVGSVGElement>(null)
 
   const onPhone = isPhone()
-  const mobileNumber = mobile?.trim() || ""
+  const hasNumber = Boolean(phonePeNumber?.trim() || mobile?.trim())
   const savedId = upiId?.trim() || ""
-  const editing = !savedId || draft !== null
+  // The UPI ID is optional: a number is enough to pay, so its box opens only when asked for.
+  const editing = draft !== null || (!savedId && !hasNumber)
   const ownQr = savedUpiQr(upiQr, savedId)
   // A signed QR code only works unchanged, so its amount has to be typed in PhonePe.
   const original = ownQr && (ownQr.signed || showOriginal) ? ownQr : null
@@ -99,15 +105,20 @@ export function PayWithPhonePe({ lang, payeeName, upiId, upiQr, mobile, amount, 
   }
 
   const copyButton = "w-full flex items-center justify-center rounded-xl py-3 text-sm font-semibold"
-  const mobileButton = onPhone && mobileNumber && amount > 0 && (
-    <button type="button" onClick={() => copy(mobileNumber)} className={`${copyButton} border hover:bg-muted`}>
-      <Copy className="w-4 h-4 mr-2 shrink-0" />
-      {text(`Copy mobile number ${mobileNumber}`, `మొబైల్ నంబర్ ${mobileNumber} కాపీ చేయండి`)}
-    </button>
+  const numberPart = !scanned && (
+    <div className={savedId ? "border-t pt-3" : "space-y-2"}>
+      <PhonePeNumber lang={lang} phonePeNumber={phonePeNumber} mobile={mobile} onCopy={copy} onSave={onSavePhonePeNumber} />
+      {!savedId && hasNumber && amount > 0 && (
+        <p className="text-sm">
+          {text(`Copy the number, paste it in PhonePe's search and pay ${amountLabel}.`, `నంబర్ కాపీ చేసి, PhonePe సెర్చ్‌లో పేస్ట్ చేసి ${amountLabel} చెల్లించండి.`)}
+        </p>
+      )}
+    </div>
   )
 
   return (
     <section className="border rounded-xl p-4 space-y-3 bg-card text-foreground" aria-label="PhonePe">
+      {!savedId && numberPart}
       {scanned ? (
         <div className="space-y-3" role="status">
           <p className="text-sm font-semibold">{text(`Is this the QR code of ${payeeName}?`, `ఇది ${payeeName} QR కోడేనా?`)}</p>
@@ -163,13 +174,16 @@ export function PayWithPhonePe({ lang, payeeName, upiId, upiQr, mobile, amount, 
           </p>
           <p className="text-sm">{text("Or add their QR code:", "లేదా వారి QR కోడ్ జోడించండి:")}</p>
           <AddUpiQr lang={lang} onFound={setScanned} />
-          {savedId && (
+          {(savedId || hasNumber) && (
             <button type="button" onClick={() => setDraft(null)} className="text-xs font-medium underline">
-              {text("Keep the saved UPI ID", "సేవ్ చేసిన UPI ID ఉంచండి")}
+              {savedId ? text("Keep the saved UPI ID", "సేవ్ చేసిన UPI ID ఉంచండి") : text("Cancel", "రద్దు చేయండి")}
             </button>
           )}
-          {!savedId && mobileButton}
         </div>
+      ) : !savedId ? (
+        <button type="button" onClick={() => setDraft("")} className={`${copyButton} border hover:bg-muted`}>
+          {text("Add UPI ID or QR code (optional)", "UPI ID లేదా QR కోడ్ జోడించండి (ఐచ్ఛికం)")}
+        </button>
       ) : (
         <>
           <div className="flex items-center justify-between gap-2 text-sm">
@@ -226,23 +240,22 @@ export function PayWithPhonePe({ lang, payeeName, upiId, upiQr, mobile, amount, 
                     <Copy className="w-4 h-4 mr-2 shrink-0" />
                     {text("Copy UPI ID for PhonePe", "PhonePe కోసం UPI ID కాపీ చేయండి")}
                   </button>
-                  {mobileButton}
                 </div>
               )}
             </div>
           )}
-
-          {amount > USUAL_UPI_LIMIT && (
-            <p className="text-xs text-orange-700 dark:text-orange-300">
-              {text(
-                "UPI usually allows up to ₹1,00,000 a day. You may need to pay in parts.",
-                "UPI లో సాధారణంగా రోజుకు ₹1,00,000 వరకే పంపవచ్చు. విడతలుగా చెల్లించాల్సి రావచ్చు."
-              )}
-            </p>
-          )}
         </>
       )}
-      {!scanned && amount > 0 && (savedId || mobileButton) && <p className="text-xs text-muted-foreground">{afterPaying}</p>}
+      {savedId && numberPart}
+      {!scanned && amount > USUAL_UPI_LIMIT && (
+        <p className="text-xs text-orange-700 dark:text-orange-300">
+          {text(
+            "UPI usually allows up to ₹1,00,000 a day. You may need to pay in parts.",
+            "UPI లో సాధారణంగా రోజుకు ₹1,00,000 వరకే పంపవచ్చు. విడతలుగా చెల్లించాల్సి రావచ్చు."
+          )}
+        </p>
+      )}
+      {!scanned && amount > 0 && (savedId || hasNumber) && <p className="text-xs text-muted-foreground">{afterPaying}</p>}
     </section>
   )
 }
