@@ -1,14 +1,18 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { QRCodeSVG } from "qrcode.react"
-import { Copy, Pencil } from "lucide-react"
+import { Copy, Download, Pencil } from "lucide-react"
 import { toast } from "sonner"
 import { isPhone, isUpiId, upiQrText } from "@/lib/upi"
+import { savePaymentQr } from "@/lib/savePaymentQr"
 import { savedUpiQr, upiQrWithAmount } from "@/lib/upiQr"
 import type { UpiQr } from "@/lib/upiQr"
 import { AddUpiQr } from "./AddUpiQr"
 
 // The usual daily limit for paying a person by UPI.
 const USUAL_UPI_LIMIT = 100000
+// Since April 2025 a QR picture opened from the gallery can pay a business that is not verified
+// only up to this amount. Scanning with the camera does not have this limit.
+const SAVED_QR_LIMIT = 2000
 
 type Props = {
   lang: "en" | "te"
@@ -26,9 +30,9 @@ type Props = {
 }
 
 /**
- * Helps pay a shop or worker through PhonePe. A computer shows a QR code to scan. A phone gets
- * buttons that copy the UPI ID or mobile number, because PhonePe declines payments to a person
- * that start from a link on a website.
+ * Helps pay a shop or worker through PhonePe with a QR code to scan. On a phone the QR code can
+ * also be saved as a picture and opened in PhonePe, and the UPI ID or mobile number can be copied.
+ * There is no direct link, because PhonePe declines payments to a person that start from a website.
  */
 export function PayWithPhonePe({ lang, payeeName, upiId, upiQr, mobile, amount, afterPaying, onSaveUpiId }: Props) {
   const text = (en: string, te: string) => (lang === "te" ? te : en)
@@ -36,6 +40,7 @@ export function PayWithPhonePe({ lang, payeeName, upiId, upiQr, mobile, amount, 
   const [saving, setSaving] = useState(false)
   const [scanned, setScanned] = useState<UpiQr | null>(null)
   const [showOriginal, setShowOriginal] = useState(false)
+  const qrImage = useRef<SVGSVGElement>(null)
 
   const onPhone = isPhone()
   const mobileNumber = mobile?.trim() || ""
@@ -74,6 +79,22 @@ export function PayWithPhonePe({ lang, payeeName, upiId, upiQr, mobile, amount, 
       toast.success(text(`Copied. Paste it in PhonePe's search and pay ${amountLabel}.`, `కాపీ అయింది. PhonePe సెర్చ్‌లో పేస్ట్ చేసి ${amountLabel} చెల్లించండి.`))
     } catch {
       toast.error(text("Could not copy.", "కాపీ కాలేదు."))
+    }
+  }
+
+  const savePicture = async () => {
+    if (!qrImage.current) return
+    try {
+      const saved = await savePaymentQr({
+        qr: qrImage.current,
+        // A code without the amount inside says so, so that nobody expects it to be filled in.
+        lines: [payeeName, original ? `Type ${amountLabel}` : amountLabel],
+        filename: `${payeeName.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "Payment"}-QR-${amount}.png`,
+      })
+      if (saved) toast.success(text("QR picture saved. In PhonePe, open the scanner and choose it from the gallery.", "QR చిత్రం సేవ్ అయింది. PhonePe స్కానర్ తెరిచి, గ్యాలరీ నుండి దాన్ని ఎంచుకోండి."))
+    } catch (err) {
+      console.error("Saving the QR picture failed:", err)
+      toast.error(text("The QR picture was not saved. Take a screenshot instead.", "QR చిత్రం సేవ్ కాలేదు. బదులుగా స్క్రీన్‌షాట్ తీయండి."))
     }
   }
 
@@ -165,25 +186,20 @@ export function PayWithPhonePe({ lang, payeeName, upiId, upiQr, mobile, amount, 
 
           {amount <= 0 ? (
             <p className="text-sm text-muted-foreground">{text("Enter an amount to pay.", "చెల్లించే మొత్తం నమోదు చేయండి.")}</p>
-          ) : onPhone ? (
-            <div className="space-y-2">
-              <p className="text-sm">{text(`Amount to pay: ${amountLabel}`, `చెల్లించే మొత్తం: ${amountLabel}`)}</p>
-              <button type="button" onClick={() => copy(savedId)} className={`${copyButton} text-white bg-[#5f259f] hover:bg-[#4f1f85]`}>
-                <Copy className="w-4 h-4 mr-2 shrink-0" />
-                {text("Copy UPI ID for PhonePe", "PhonePe కోసం UPI ID కాపీ చేయండి")}
-              </button>
-              {mobileButton}
-            </div>
           ) : (
             <div className="flex flex-col items-center gap-2">
               <p className="text-sm font-medium text-center">
-                {original
-                  ? text(`Scan with PhonePe on your phone, then type ${amountLabel}`, `మీ ఫోన్‌లోని PhonePe తో స్కాన్ చేసి, ${amountLabel} టైప్ చేయండి`)
-                  : text(`Scan with PhonePe on your phone to pay ${amountLabel}`, `${amountLabel} చెల్లించడానికి మీ ఫోన్‌లోని PhonePe తో స్కాన్ చేయండి`)}
+                {onPhone
+                  ? original
+                    ? text(`Scan from another phone, or save the picture and open it in PhonePe. Then type ${amountLabel}.`, `వేరే ఫోన్‌తో స్కాన్ చేయండి, లేదా చిత్రం సేవ్ చేసి PhonePe లో తెరవండి. తర్వాత ${amountLabel} టైప్ చేయండి.`)
+                    : text(`To pay ${amountLabel}, scan from another phone, or save the picture and open it in PhonePe.`, `${amountLabel} చెల్లించడానికి వేరే ఫోన్‌తో స్కాన్ చేయండి, లేదా చిత్రం సేవ్ చేసి PhonePe లో తెరవండి.`)
+                  : original
+                    ? text(`Scan with PhonePe on your phone, then type ${amountLabel}`, `మీ ఫోన్‌లోని PhonePe తో స్కాన్ చేసి, ${amountLabel} టైప్ చేయండి`)
+                    : text(`Scan with PhonePe on your phone to pay ${amountLabel}`, `${amountLabel} చెల్లించడానికి మీ ఫోన్‌లోని PhonePe తో స్కాన్ చేయండి`)}
               </p>
               {/* White edge and black squares in every theme, so that phones can read it. */}
               <div className="bg-white p-3 rounded-lg border">
-                <QRCodeSVG value={qrText} size={qrText.length > 150 ? 232 : 176} title={text("Payment QR code", "చెల్లింపు QR కోడ్")} />
+                <QRCodeSVG ref={qrImage} value={qrText} size={qrText.length > 150 ? 232 : 176} title={text("Payment QR code", "చెల్లింపు QR కోడ్")} />
               </div>
               {ownQr && !ownQr.signed && (
                 <button type="button" onClick={() => setShowOriginal(!showOriginal)} className="text-xs font-medium underline">
@@ -191,6 +207,27 @@ export function PayWithPhonePe({ lang, payeeName, upiId, upiQr, mobile, amount, 
                     ? text("Fill in the amount for me", "మొత్తం నింపిన QR చూపించండి")
                     : text("Does PhonePe refuse it? Show their original QR code", "PhonePe తిరస్కరిస్తోందా? వారి అసలు QR కోడ్ చూపించండి")}
                 </button>
+              )}
+              {onPhone && (
+                <div className="w-full space-y-2 pt-1">
+                  <button type="button" onClick={savePicture} className={`${copyButton} text-white bg-[#5f259f] hover:bg-[#4f1f85]`}>
+                    <Download className="w-4 h-4 mr-2 shrink-0" />
+                    {text("Save QR picture", "QR చిత్రం సేవ్ చేయండి")}
+                  </button>
+                  {amount > SAVED_QR_LIMIT && (
+                    <p className="text-xs text-orange-700 dark:text-orange-300">
+                      {text(
+                        "Above ₹2,000, a saved picture may be refused for some shops. Then scan from another phone, or copy the UPI ID.",
+                        "₹2,000 దాటితే, కొన్ని షాపులకు సేవ్ చేసిన చిత్రం తిరస్కరించవచ్చు. అప్పుడు వేరే ఫోన్‌తో స్కాన్ చేయండి, లేదా UPI ID కాపీ చేయండి."
+                      )}
+                    </p>
+                  )}
+                  <button type="button" onClick={() => copy(savedId)} className={`${copyButton} border hover:bg-muted`}>
+                    <Copy className="w-4 h-4 mr-2 shrink-0" />
+                    {text("Copy UPI ID for PhonePe", "PhonePe కోసం UPI ID కాపీ చేయండి")}
+                  </button>
+                  {mobileButton}
+                </div>
               )}
             </div>
           )}
