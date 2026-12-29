@@ -1191,6 +1191,12 @@ export function Payments() {
                   <span className="font-bold text-base text-foreground">
                     {detailsModal.session.shop_name}
                   </span>
+                  <span className="block text-sm text-muted-foreground mt-0.5">
+                    {lang === 'te' ? "ఫోన్ నంబరు: " : "Phone No: "}
+                    <span className="font-semibold text-foreground whitespace-nowrap">
+                      {shops.find(sh => sh.id === detailsModal.session.shop_id)?.mobile || detailsModal.bills[0]?.shop?.mobile || '-'}
+                    </span>
+                  </span>
                 </div>
                 <div className="flex items-center gap-3 text-xs font-semibold text-muted-foreground">
                   <div>
@@ -1256,12 +1262,16 @@ export function Payments() {
                           </div>
                           <div className="p-4 space-y-3">
                             {/* Shop Name & Bill Date Sub-Header */}
-                            <div className="flex flex-wrap justify-between items-center bg-slate-50 border rounded-lg p-2.5 px-3 text-xs">
+                            <div className="flex flex-wrap justify-between items-center gap-x-4 gap-y-1 bg-slate-50 border rounded-lg p-2.5 px-3 text-xs">
                               <div className="flex items-center gap-1.5">
                                 <span className="text-muted-foreground font-medium">{lang === 'te' ? "దుకాణం పేరు:" : "Shop Name:"}</span>
                                 <span className="font-bold text-foreground">
                                   {bill.shop ? (lang === 'te' && bill.shop.name_te ? bill.shop.name_te : bill.shop.name) : detailsModal.session.shop_name}
                                 </span>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-muted-foreground font-medium">{lang === 'te' ? "ఫోన్ నంబరు:" : "Phone No:"}</span>
+                                <span className="font-bold text-foreground whitespace-nowrap">{bill.shop?.mobile || '-'}</span>
                               </div>
                               <div className="flex items-center gap-1.5">
                                 <span className="text-muted-foreground font-medium">{lang === 'te' ? "బిల్లు తేదీ:" : "Bill Date:"}</span>
