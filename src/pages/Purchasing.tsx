@@ -4,8 +4,9 @@ import { supabase } from "@/lib/supabase"
 import type { Shop } from "@/types/database"
 import { toast } from "sonner"
 import { useSearchParams, useOutletContext } from "react-router-dom"
-import { generateCombinedPDF, shareWhatsApp, buildCurrentSession } from "@/lib/pdfUtils"
+import { generateCombinedPDF, buildCombinedBill, buildCurrentSession } from "@/lib/pdfUtils"
 import { Printer, Download, Share2, Save, StoreIcon, CheckCircle2, Search, Mic } from "lucide-react"
+import { WhatsAppBill, type WhatsAppBillRequest } from "@/components/WhatsAppBill"
 import { t } from "@/lib/i18n"
 import { getItemUnit, toLocalDateString } from "@/lib/utils"
 import { NOT_DELETED_SHOP } from "@/lib/shops"
@@ -101,6 +102,7 @@ export function Purchasing() {
   const [remarks, setRemarks] = useState("")
   const [showBeerRow, setShowBeerRow] = useState(false)
 
+  const [whatsAppBill, setWhatsAppBill] = useState<WhatsAppBillRequest | null>(null)
   const [savedBillId, setSavedBillId] = useState<string | null>(null)
   const [currentSessionId, setCurrentSessionId] = useState<string>(crypto.randomUUID())
 
@@ -295,12 +297,15 @@ export function Purchasing() {
     }
   }
 
-  const handleWhatsAppAction = async () => {
+  const handleWhatsAppAction = () => {
     if (!selectedShopId) return
-    const session = await buildCurrentSession(currentSessionId)
-    if (session) {
-      await shareWhatsApp(session, lang)
-    }
+    setWhatsAppBill({
+      shop: shops.find(s => s.id === selectedShopId),
+      load: async () => {
+        const session = await buildCurrentSession(currentSessionId)
+        return session ? buildCombinedBill(session, lang) : undefined
+      }
+    })
   }
 
   const resetFormForAnotherShopBill = () => {
@@ -584,6 +589,15 @@ export function Purchasing() {
           </div>
         </div>
       </div>
+
+      {whatsAppBill && (
+        <WhatsAppBill
+          {...whatsAppBill}
+          lang={lang}
+          onClose={() => setWhatsAppBill(null)}
+          onNumberSaved={(shopId, whatsapp) => setShops(prev => prev.map(s => (s.id === shopId ? { ...s, whatsapp } : s)))}
+        />
+      )}
     </div>
   )
 }

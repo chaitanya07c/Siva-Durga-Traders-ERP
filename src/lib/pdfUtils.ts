@@ -128,13 +128,13 @@ const isValidFieldValue = (val: unknown): val is string => {
 
 // Header drawing is now imported from pdfTemplate.ts
 
-export const generateCombinedPDF = async (
+/** Reads a shop's bills and works out what the PDF and the WhatsApp message show. */
+export const buildCombinedBill = async (
   session: GroupedSession, 
-  action: 'download' | 'print' | 'blob', 
   lang: 'en' | 'te' = 'en',
   preloadedBills?: BillBreakdown[],
   preloadedShop?: Shop
-): Promise<Blob | undefined> => {
+): Promise<PDFDocumentData | undefined> => {
   const toastId = toast.loading("Generating PDF...")
   try {
     let bills = preloadedBills
@@ -287,6 +287,7 @@ export const generateCombinedPDF = async (
         overallAmount: overallBillAmount,
         advanceAmount: totalAdvance,
         balanceAmount: balance,
+        amountDue: session.status === 'Completed' ? 0 : Math.max(0, Number((overallBillAmount - (totalPaid - totalAdvance)).toFixed(2))),
         partialPaid: totalHistoryPaid > 0 ? totalHistoryPaid : legacyPartial,
         status: paymentStatus,
         paymentDate: effectivePaymentDate,
@@ -296,7 +297,7 @@ export const generateCombinedPDF = async (
     }
 
     toast.dismiss(toastId)
-    return await generateProfessionalPDF(documentData, action)
+    return documentData
   } catch (error) {
     console.error("Failed to generate Combined PDF:", error)
     toast.dismiss(toastId)
@@ -304,56 +305,15 @@ export const generateCombinedPDF = async (
   }
 }
 
-export const shareWhatsApp = async (
+export const generateCombinedPDF = async (
   session: GroupedSession, 
+  action: 'download' | 'print' | 'blob', 
   lang: 'en' | 'te' = 'en',
   preloadedBills?: BillBreakdown[],
   preloadedShop?: Shop
-) => {
-  const toastId = toast.loading("Preparing PDF for sharing...")
-  try {
-    let shop = preloadedShop
-    if (!shop) {
-      const breakdown = await fetchBillBreakdowns(session, lang)
-      shop = breakdown.shop
-    }
-    const pdfBlob = await generateCombinedPDF(session, 'blob', lang, preloadedBills, shop)
-    
-    if (!pdfBlob) {
-      toast.dismiss(toastId)
-      toast.error("Failed to generate PDF")
-      return
-    }
-
-    const file = new File(
-      [pdfBlob],
-      `${shop?.name || 'Shop'}.pdf`,
-      { type: "application/pdf" }
-    )
-
-    toast.dismiss(toastId)
-
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({
-          files: [file]
-        })
-      } catch (shareErr: any) {
-        if (shareErr.name !== 'AbortError') {
-          console.error("WhatsApp share failed:", shareErr)
-          toast.error("Sharing failed. Downloading instead.")
-          await generateCombinedPDF(session, 'download', lang, preloadedBills, shop)
-        }
-      }
-    } else {
-      await generateCombinedPDF(session, 'download', lang, preloadedBills, shop)
-      alert("Your browser doesn't support direct PDF sharing.")
-    }
-  } catch (error) {
-    console.error("Failed to share via WhatsApp:", error)
-    toast.dismiss(toastId)
-    toast.error("Error sharing PDF")
-  }
+): Promise<Blob | undefined> => {
+  const bill = await buildCombinedBill(session, lang, preloadedBills, preloadedShop)
+  return bill && generateProfessionalPDF(bill, action)
 }
 
 export const buildCurrentSession = async (session_id: string): Promise<GroupedSession | null> => {
@@ -404,15 +364,15 @@ export const getCombinableGroupShops = (allShops: Shop[], targetShop: Shop): Sho
   return getCombinableShops(targetShop, allShops)
 }
 
-export const generateCombinedGroupPDF = async (
+/** The same as buildCombinedBill, for the bills of several linked shops. */
+export const buildCombinedGroupBill = async (
   shopsInGroup: Shop[], 
-  action: 'download' | 'print' | 'blob', 
   lang: 'en' | 'te' = 'en',
   targetShop: Shop,
   billIds?: string[],
   preloadedBills?: BillBreakdown[],
   _date?: string
-): Promise<Blob | undefined> => {
+): Promise<PDFDocumentData | undefined> => {
   const toastId = toast.loading("Generating Combined PDF...")
   try {
     const shopIds = shopsInGroup.map(s => s.id)
@@ -627,6 +587,7 @@ export const generateCombinedGroupPDF = async (
         overallAmount: overallBillAmount,
         advanceAmount: totalAdvance,
         balanceAmount: balanceAmount,
+        amountDue: Math.max(0, Number((overallBillAmount - (totalPaid - totalAdvance)).toFixed(2))),
         partialPaid: partialPaymentsSum,
         status: paymentStatus,
         paymentHistory
@@ -634,7 +595,7 @@ export const generateCombinedGroupPDF = async (
     }
 
     toast.dismiss(toastId)
-    return await generateProfessionalPDF(documentData, action)
+    return documentData
   } catch (error) {
     console.error("Failed to generate Combined PDF:", error)
     toast.dismiss(toastId)
@@ -642,50 +603,15 @@ export const generateCombinedGroupPDF = async (
   }
 }
 
-export const shareCombinedGroupWhatsApp = async (
+export const generateCombinedGroupPDF = async (
   shopsInGroup: Shop[], 
+  action: 'download' | 'print' | 'blob', 
   lang: 'en' | 'te' = 'en',
   targetShop: Shop,
   billIds?: string[],
   preloadedBills?: BillBreakdown[],
   date?: string
-) => {
-  const toastId = toast.loading("Preparing combined PDF for WhatsApp sharing...")
-  try {
-    const pdfBlob = await generateCombinedGroupPDF(shopsInGroup, 'blob', lang, targetShop, billIds, preloadedBills, date)
-    if (!pdfBlob) {
-      toast.dismiss(toastId)
-      toast.error("Failed to generate PDF")
-      return
-    }
-
-    const file = new File(
-      [pdfBlob],
-      `${targetShop?.name || 'Group'}.pdf`,
-      { type: "application/pdf" }
-    )
-
-    toast.dismiss(toastId)
-
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({
-          files: [file]
-        })
-      } catch (shareErr: any) {
-        if (shareErr.name !== 'AbortError') {
-          console.error("WhatsApp share failed:", shareErr)
-          toast.error("Sharing failed. Downloading instead.")
-          await generateCombinedGroupPDF(shopsInGroup, 'download', lang, targetShop, billIds, preloadedBills, date)
-        }
-      }
-    } else {
-      await generateCombinedGroupPDF(shopsInGroup, 'download', lang, targetShop, billIds, preloadedBills, date)
-      alert("Your browser doesn't support direct PDF sharing.")
-    }
-  } catch (error) {
-    console.error("Error sharing Combined PDF:", error)
-    toast.dismiss(toastId)
-    toast.error("Error sharing PDF")
-  }
+): Promise<Blob | undefined> => {
+  const bill = await buildCombinedGroupBill(shopsInGroup, lang, targetShop, billIds, preloadedBills, date)
+  return bill && generateProfessionalPDF(bill, action)
 }

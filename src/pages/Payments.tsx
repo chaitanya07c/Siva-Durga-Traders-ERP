@@ -7,13 +7,14 @@ import { Printer, Download, Share2, CheckCircle2, Eye, Clock, Search, Wallet, Tr
 import { toast } from "sonner"
 import { addToRecycleBin } from "@/lib/recycleBin"
 import { PayWithPhonePe } from "@/components/PayWithPhonePe"
+import { WhatsAppBill, type WhatsAppBillRequest } from "@/components/WhatsAppBill"
 import { 
   fetchBillBreakdowns, 
   generateCombinedPDF, 
-  shareWhatsApp, 
+  buildCombinedBill, 
   formatQuantity,
   generateCombinedGroupPDF,
-  shareCombinedGroupWhatsApp
+  buildCombinedGroupBill
 } from "@/lib/pdfUtils"
 import type { GroupedSession, BillBreakdown } from "@/lib/pdfUtils"
 import type { Shop } from "@/types/database"
@@ -65,6 +66,7 @@ export function Payments() {
   const [paymentModal, setPaymentModal] = useState<GroupedSession | null>(null)
   const [paymentInputAmount, setPaymentInputAmount] = useState<number>(0)
   const [exportPromptSession, setExportPromptSession] = useState<GroupedSession | null>(null)
+  const [whatsAppBill, setWhatsAppBill] = useState<WhatsAppBillRequest | null>(null)
   const [groupExportPrompt, setGroupExportPrompt] = useState<{ 
     shopsInGroup: Shop[], 
     targetShop: Shop, 
@@ -1435,9 +1437,9 @@ export function Payments() {
                   const targetShop = shops.find(sh => sh.id === s.shop_id)
                   if ((s as any).isCombinedGroup) {
                     const groupTargetShop = targetShop || (s as any).shopsInGroup[0]
-                    shareCombinedGroupWhatsApp((s as any).shopsInGroup, lang, groupTargetShop, s.bill_ids, detailsModal.bills, s.date)
+                    setWhatsAppBill({ shop: groupTargetShop, load: () => buildCombinedGroupBill((s as any).shopsInGroup, lang, groupTargetShop, s.bill_ids, detailsModal.bills, s.date) })
                   } else {
-                    shareWhatsApp(s, lang, detailsModal.bills, targetShop)
+                    setWhatsAppBill({ shop: targetShop, load: () => buildCombinedBill(s, lang, detailsModal.bills, targetShop) })
                   }
                 }}
                 className="max-sm:order-last max-sm:col-span-2 px-4 py-2 bg-green-50 text-green-700 hover:bg-green-100 rounded-lg font-medium text-sm flex items-center max-sm:justify-center transition-colors border border-green-200"
@@ -1607,7 +1609,10 @@ export function Payments() {
               <button onClick={() => generateCombinedPDF(exportPromptSession, 'print', lang, undefined, shops.find(sh => sh.id === exportPromptSession.shop_id))} className="w-full flex items-center justify-center py-3 bg-slate-100 hover:bg-slate-200 rounded-xl font-medium transition-colors">
                 <Printer className="w-5 h-5 mr-2" /> Print Bill
               </button>
-              <button onClick={() => shareWhatsApp(exportPromptSession, lang, undefined, shops.find(sh => sh.id === exportPromptSession.shop_id))} className="w-full flex items-center justify-center py-3 bg-green-50 text-green-700 hover:bg-green-100 rounded-xl font-medium transition-colors">
+              <button onClick={() => {
+                const shop = shops.find(sh => sh.id === exportPromptSession.shop_id)
+                setWhatsAppBill({ shop, load: () => buildCombinedBill(exportPromptSession, lang, undefined, shop) })
+              }} className="w-full flex items-center justify-center py-3 bg-green-50 text-green-700 hover:bg-green-100 rounded-xl font-medium transition-colors">
                 <Share2 className="w-5 h-5 mr-2" /> Share via WhatsApp
               </button>
               <button onClick={() => setExportPromptSession(null)} className="w-full py-2 text-sm text-slate-500 hover:text-slate-700 font-medium mt-2">
@@ -1646,7 +1651,7 @@ export function Payments() {
                 <Printer className="w-5 h-5 mr-2" /> {lang === 'te' ? "ప్రింట్ బిల్" : "Print Bill"}
               </button>
               <button 
-                onClick={() => shareCombinedGroupWhatsApp(groupExportPrompt.shopsInGroup, lang, groupExportPrompt.targetShop, groupExportPrompt.billIds, undefined, groupExportPrompt.date)} 
+                onClick={() => setWhatsAppBill({ shop: groupExportPrompt.targetShop, load: () => buildCombinedGroupBill(groupExportPrompt.shopsInGroup, lang, groupExportPrompt.targetShop, groupExportPrompt.billIds, undefined, groupExportPrompt.date) })}
                 className="w-full flex items-center justify-center py-3 bg-green-50 text-green-700 hover:bg-green-100 rounded-xl font-medium transition-colors"
               >
                 <Share2 className="w-5 h-5 mr-2" /> {lang === 'te' ? "వాట్సాప్ ద్వారా షేర్ చేయండి" : "Share via WhatsApp"}
@@ -1660,6 +1665,15 @@ export function Payments() {
             </div>
           </div>
         </div>
+      )}
+
+      {whatsAppBill && (
+        <WhatsAppBill
+          {...whatsAppBill}
+          lang={lang}
+          onClose={() => setWhatsAppBill(null)}
+          onNumberSaved={(shopId, whatsapp) => setShops(prev => prev.map(s => (s.id === shopId ? { ...s, whatsapp } : s)))}
+        />
       )}
 
       {/* Edit Bill Modal */}
